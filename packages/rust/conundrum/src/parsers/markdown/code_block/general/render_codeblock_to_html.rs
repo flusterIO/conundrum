@@ -41,8 +41,12 @@ pub fn render_general_codeblock_to_html(req: RenderCodeToHtmlReq) -> ConundrumMo
     })?;
 
     if req.code.inline {
-        x.replace_first("<pre", "<code class=\"not-prose text-sm px-1 py-0.5 rounded\" ");
-        x.replace_last("</pre>", "</code>");
+        if let Some(start) = x.find("<pre") {
+            x.replace_range(start..start + "<pre".len(), "<code class=\"not-prose text-sm px-1 py-0.5 rounded\" ");
+        }
+        if let Some(start) = x.rfind("</pre>") {
+            x.replace_range(start..start + "</pre>".len(), "</code>");
+        }
     }
 
     Ok(x)

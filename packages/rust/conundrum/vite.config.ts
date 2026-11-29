@@ -4,7 +4,7 @@ import tsconfigPaths from "vite-tsconfig-paths";
 import path from "path";
 import { viteSingleFile } from "vite-plugin-singlefile";
 
-const isProd = process.env.FLUSTER_PROD_BUILD === "true";
+const isProd = process.env.CDRM_PROD_BUILD === "true";
 
 
 const entries = {

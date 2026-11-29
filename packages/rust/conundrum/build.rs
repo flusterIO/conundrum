@@ -22,7 +22,7 @@ fn main() {
     let manifest_dir = env::var_os("CARGO_MANIFEST_DIR").expect("Cargo sets CARGO_MANIFEST_DIR");
     let manifest_dir = Path::new(&manifest_dir);
     let vendored_assets = manifest_dir.join("vendor/web_assets/dist");
-    let workspace_assets = manifest_dir.join("../conundrum_web_assets/dist");
+    let workspace_assets = manifest_dir.join("../../typescript/conundrum_web_assets/dist");
     let source = if vendored_assets.is_dir() {
         vendored_assets
     } else {

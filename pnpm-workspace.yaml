@@ -1,0 +1,7 @@
+packages:
+  - apps/*
+  - packages/rust/*
+  - packages/rust/wasm/*
+  - packages/rust/conundrum_lsp/lezer
+  - packages/swift/*
+  - packages/typescript/*

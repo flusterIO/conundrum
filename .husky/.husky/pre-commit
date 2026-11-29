@@ -1,0 +1,6 @@
+#!/bin/bash
+
+just format_package_jsons
+
+git add apps/*/package.json
+git add packages/*/*/package.json

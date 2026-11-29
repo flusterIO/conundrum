@@ -59,21 +59,25 @@ export const getNextJsPages = (
     }
     if (query.subject) {
         return {
-            results: output.files?.filter((f) => f.front_matter?.subject === query.subject),
-            exactMatch: false
-        }
+            results: output.files?.filter(
+                (f) => f.front_matter?.subject === query.subject,
+            ),
+            exactMatch: false,
+        };
     }
     if (query.topic) {
         return {
-            results: output.files?.filter((f) => f.front_matter?.topic === query.topic),
-            exactMatch: false
-        }
+            results: output.files?.filter(
+                (f) => f.front_matter?.topic === query.topic,
+            ),
+            exactMatch: false,
+        };
     }
     if (query.tags?.allOf) {
         return {
             results: output.files?.filter((f) =>
                 /* eslint-disable-next-line  --  */
-                query.tags?.allOf!.map((k) => f.keywords.includes(k)),
+                query.tags?.allOf!.map((k) => f.tags.includes(k)),
             ),
             exactMatch: false,
         };
@@ -83,7 +87,7 @@ export const getNextJsPages = (
             results: output.files?.filter((f) => {
                 /* eslint-disable-next-line  --  */
                 for (const k of query.tags!.anyOf!) {
-                    if (f.keywords.includes(k)) {
+                    if (f.tags.includes(k)) {
                         return true;
                     }
                 }

@@ -40,7 +40,6 @@ const config = {
         "license",
         "dum-commit",
     ],
-    dependencyTypes: ["prod", "dev", "peer"],
     semverGroups: [
         {
             label: "use exact version numbers in production",
@@ -57,6 +56,13 @@ const config = {
         },
     },
     versionGroups: [
+        {
+            label: "Ignore local pnpm links and workspace protocols",
+            dependencies: ["@conundrum/ts", "@conundrum/*"],
+            specifierTypes: ["link"],
+            packages: ["**"],
+            isIgnored: true,
+        },
         {
             dependencyTypes: ["dev"],
             dependencies: ["@types/react-dom"],

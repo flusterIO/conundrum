@@ -1,7 +1,8 @@
 import { z } from "zod";
 import { aiNotepadSchema } from "./repeated_schemas/ai_notepad";
+// import { UserWorkspace } from "../../code_gen/typeshare_db/conundrum_db";
 
-export const userWorkspaceSchema: z.ZodObject<UserWorkspaceConfig> = z
+export const userWorkspaceSchema = z
     .object({
         root: z.string(),
         label: z.string().nullable(),

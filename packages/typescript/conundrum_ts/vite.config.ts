@@ -4,7 +4,7 @@ import tsconfigPaths from "vite-tsconfig-paths";
 import react from "@vitejs/plugin-react";
 import path from "path";
 
-const isProd = process.env.FLUSTER_PROD_BUILD === "true";
+const isProd = process.env.CDRM_PROD_BUILD === "true";
 
 console.log("isProd: ", isProd);
 

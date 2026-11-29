@@ -2,7 +2,6 @@ import { handleConundrumTabClick } from "./component_glue/tabs/handle_tab_click"
 import { onCopyCodeBlockClick } from "./component_glue/code/on_copy_code";
 import { onCodeBlockContainerClick } from "./component_glue/code/on_codeblock_container_click";
 import { onAdmonitionHeadingClick } from "./component_glue/admonition/on_admonition_heading_click";
-import { type ConundrumWebClient } from "./conundrum_web";
 import { onLoad } from "./event_handlers/on_load";
 import { onResize } from "./event_handlers/on_resize";
 import { copyStringToClipboard } from "./utils/copy_string_to_clipboard";
@@ -12,6 +11,7 @@ import { onDictionaryEntryClick } from "./event_handlers/on_dictionary_entry_cli
 import { onTocItemClick } from "./event_handlers/on_toc_item_click";
 import { handleTagClick } from "./event_handlers/on_tag_click";
 export { attachConundrumWasm } from "./conundrum_web";
+import { type ConundrumWebClient } from "./conundrum_web";
 
 declare global {
     interface Window {

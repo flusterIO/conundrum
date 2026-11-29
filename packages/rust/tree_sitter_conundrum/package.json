@@ -34,7 +34,8 @@
   ],
   "dependencies": {
     "node-addon-api": "^8.5.0",
-    "node-gyp-build": "^4.8.4"
+    "node-gyp-build": "^4.8.4",
+    "node-gyp": "^12.3.0"
   },
   "devDependencies": {
     "prebuildify": "^6.0.1",
@@ -50,7 +51,7 @@
     }
   },
   "scripts": {
-    "install": "node-gyp-build",
+    "install": "node-gyp rebuild",
     "prestart": "tree-sitter build --wasm",
     "start": "tree-sitter playground",
     "test": "node --test bindings/node/*_test.js"

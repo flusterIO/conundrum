@@ -7,7 +7,7 @@ interface Configuration extends WebpackConfiguration {
     devServer?: WebpackDevServerConfiguration;
 }
 
-const isProd = process.env.FLUSTER_PROD_BUILD === "true";
+const isProd = process.env.CDRM_PROD_BUILD === "true";
 
 console.log("isProd: ", isProd)
 
