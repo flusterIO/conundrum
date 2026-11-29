@@ -1,26 +1,35 @@
 # Conundrum
 
+> If you want to see this language in action, checkout any of the articles in the [Fluster blog](https://flusterapp.com/blog) or the [Fluster application](https://apps.apple.com/us/app/fluster-academic-note-taking/id6782389505?mt=12) itself.
+
+![Screenshot](./docs/doc_assets/mockups/ipad/mockups/welcome_splitview.png)
+
+|                                                                                      |                                                                                         |
+| ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
+| ![Orbits & precession](./docs/doc_assets/mockups/ipad/mockups/welcome_splitview.png) | ![Minkowski interval](./docs/doc_assets/mockups/mac/mockups/mac_docs_example-front.png) |
+| **iPad:** A simple note demonstrating some components on iPad                        | **Mac:** The embedded documentation shown on MacOS (Fluster)                            |
+
 Conundrum is a modular toolkit for writing, structuring, and working with knowledge. It combines a language for rich documents with Rust libraries, data and search tools, developer interfaces, and a desktop dashboard. It began as part of Fluster and is now developed as an independent project.
 
 The project aims to make knowledge useful to both people and software: documents can contain structured entities and relationships, and applications can parse, render, query, and extend them.
 
 ## Repository contents
 
-| Path | Contents |
-| --- | --- |
-| `packages/rust/conundrum` | Core Conundrum language, parsing, and rendering library (`conundrum_lang`) |
-| `packages/rust/conundrum_db` | Data models, local database, and search functionality |
-| `packages/rust/conundrum_server_rs` | Server and tool integrations |
-| `packages/rust/conundrum_cli` | Command line application (`cdrm`) |
-| `packages/rust/conundrum_config`, `conundrum_fs` | Configuration and filesystem libraries |
-| `packages/rust/conundrum_macros`, `conundrum_macro_traits` | Procedural macros and their shared traits |
-| `packages/rust/conundrum_tools` | Reusable MCP tool definitions and integrations |
-| `packages/rust/conundrum_lsp` | Language Server Protocol support |
-| `packages/rust/wasm/conundrum_wasm` | WebAssembly bindings |
-| `packages/typescript` | TypeScript API, web assets, and web components |
-| `packages/swift/conundrum_swift` | Swift bindings |
-| `packages/python/conundrum_py` | Python bindings |
-| `apps/conundrum_dashboard` | Tauri desktop dashboard |
+| Path                                                       | Contents                                                                   |
+| ---------------------------------------------------------- | -------------------------------------------------------------------------- |
+| `packages/rust/conundrum`                                  | Core Conundrum language, parsing, and rendering library (`conundrum_lang`) |
+| `packages/rust/conundrum_db`                               | Data models, local database, and search functionality                      |
+| `packages/rust/conundrum_server_rs`                        | Server and tool integrations                                               |
+| `packages/rust/conundrum_cli`                              | Command line application (`cdrm`)                                          |
+| `packages/rust/conundrum_config`, `conundrum_fs`           | Configuration and filesystem libraries                                     |
+| `packages/rust/conundrum_macros`, `conundrum_macro_traits` | Procedural macros and their shared traits                                  |
+| `packages/rust/conundrum_tools`                            | Reusable MCP tool definitions and integrations                             |
+| `packages/rust/conundrum_lsp`                              | Language Server Protocol support                                           |
+| `packages/rust/wasm/conundrum_wasm`                        | WebAssembly bindings                                                       |
+| `packages/typescript`                                      | TypeScript API, web assets, and web components                             |
+| `packages/swift/conundrum_swift`                           | Swift bindings                                                             |
+| `packages/python/conundrum_py`                             | Python bindings                                                            |
+| `apps/conundrum_dashboard`                                 | Tauri desktop dashboard                                                    |
 
 The workspace manifest is `cargo.toml` at the repository root.
 
