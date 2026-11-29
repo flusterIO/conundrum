@@ -5,14 +5,15 @@
         "src/code_gen/"
     ],
     "scripts": {
-        "build": "vite build && pnpm copy:globalCSS",
-        "build:ipad": "vite build && pnpm copy:globalCSS",
-        "build:ipadProd": "CDRM_PROD_BUILD=true vite build && pnpm copy:globalCSS",
-        "build:mac": "vite build && pnpm copy:globalCSS",
-        "build:macProd": "CDRM_PROD_BUILD=true vite build && pnpm copy:globalCSS",
-        "build:vite": "vite build && pnpm copy:globalCSS",
+        "build": "vite build && pnpm copy:globalCSS && pnpm postcodegen",
+        "build:ipad": "vite build && pnpm copy:globalCSS && pnpm postcodegen",
+        "build:ipadProd": "CDRM_PROD_BUILD=true vite build && pnpm copy:globalCSS && pnpm postcodegen",
+        "build:mac": "vite build && pnpm copy:globalCSS && pnpm postcodegen",
+        "build:macProd": "CDRM_PROD_BUILD=true vite build && pnpm copy:globalCSS && pnpm postcodegen",
+        "build:vite": "vite build && pnpm copy:globalCSS && pnpm postcodegen",
         "copy:globalCSS": "mkdir -p ./dist && cp ../../rust/conundrum/src/output/html/standalone/conundrum.css ./dist/styles.css",
-        "typecheck": "tsc --noEmit"
+        "typecheck": "tsc --noEmit",
+        "postcodegen": "tsx ../../../scripts/post_codegen_cleanup/post_codegen_cleanup.ts"
     },
     "exports": {
         ".": {

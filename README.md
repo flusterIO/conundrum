@@ -1,13 +1,9 @@
 # Conundrum
 
-> If you want to see this language in action, checkout any of the articles in the [Fluster blog](https://flusterapp.com/blog) or the [Fluster application](https://apps.apple.com/us/app/fluster-academic-note-taking/id6782389505?mt=12) itself.
-
-![Screenshot](./docs/doc_assets/mockups/ipad/mockups/welcome_splitview.png)
-
 |                                                                                      |                                                                                         |
 | ------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------- |
 | ![Orbits & precession](./docs/doc_assets/mockups/ipad/mockups/welcome_splitview.png) | ![Minkowski interval](./docs/doc_assets/mockups/mac/mockups/mac_docs_example-front.png) |
-| **iPad:** A simple note demonstrating some components on iPad                        | **Mac:** The embedded documentation shown on MacOS (Fluster)                            |
+| **iPad:** A simple note demonstrating some components on iPad in Fluster             | **Mac:** The embedded documentation shown on MacOS (Fluster)                            |
 
 Conundrum is a modular toolkit for writing, structuring, and working with knowledge. It combines a language for rich documents with Rust libraries, data and search tools, developer interfaces, and a desktop dashboard. It began as part of Fluster and is now developed as an independent project.
 

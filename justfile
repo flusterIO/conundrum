@@ -31,6 +31,13 @@ build-wasm:
 build-typescript:
     cd {{workspace}}/packages/typescript/conundrum_ts && pnpm build
 
+post_codegen_cleanup:
+    tsx {{justfile_directory()}}/scripts/post_codegen_cleanup/post_codegen_cleanup.ts
+
+
+clear_macos_database:
+	trash "/Users/bigsexy/Library/Containers/com.fluster.flusterdesktop/Data/Library/Application Support/default.store"
+
 # Generate package documentation from the workspace sources.
 docs:
     cargo run -p conundrum_docgen
