@@ -34,7 +34,7 @@
                 "./src/output/html/standalone/conundrum_input.scss"
             ],
             "outputs": [
-                "../conundrum_web_assets/src/css/conundrum_input.scss"
+                "../../typescript/conundrum_web_assets/src/css/conundrum_input.scss"
             ],
         },
         "build:rust": {
