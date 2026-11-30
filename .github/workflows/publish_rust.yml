@@ -22,6 +22,8 @@ jobs:
           sudo apt-get install --yes protobuf-compiler pkg-config libwayland-dev libx11-dev libxss-dev libchafa-dev libglib2.0-dev
       - uses: dtolnay/rust-toolchain@nightly
         name: Install Rust toolchain
+      - name: Verify Cargo.lock matches workspace manifests
+        run: cargo metadata --locked --format-version 1 > /dev/null
       - name: Publish conundrum crates
         env:
           CARGO_REGISTRY_TOKEN: ${{ secrets.CARGO_REGISTRY_TOKEN }}
@@ -50,8 +52,20 @@ jobs:
             for attempt in 1 2 3; do
               if [[ "$crate" == "conundrum_lang" ]]; then
                 rm -rf packages/rust/conundrum/vendor/web_assets/dist
-                mkdir -p packages/rust/conundrum/vendor/web_assets
-                cp -R packages/typescript/conundrum_web_assets/dist packages/rust/conundrum/vendor/web_assets/dist
+                local assets="packages/rust/conundrum/vendor/web_assets/dist"
+                mkdir -p "$assets/js" "$assets/other/fonts"
+
+                # These JS bundles are checked-in outputs from the component build.
+                cp packages/typescript/conundrum_web_assets/src/js/*.es.js "$assets/js/"
+                cp packages/rust/conundrum/assets/fonts/Fira\ Code\ Regular\ Nerd\ Font\ Complete.ttf "$assets/other/fonts/Fira_Code_Regular.ttf"
+                cp packages/typescript/conundrum_frontend/public/*.woff2 "$assets/other/fonts/"
+
+                for asset in \
+                  js/footnotes.es.js js/code_block.es.js js/note_link.es.js \
+                  js/admonition.es.js js/tabs.es.js js/toc.es.js \
+                  other/fonts/Fira_Code_Regular.ttf other/fonts/KaTeX_Main-Regular.woff2; do
+                  test -s "$assets/$asset" || { echo "Required Conundrum asset was not staged: $asset" >&2; exit 1; }
+                done
                 git add -f packages/rust/conundrum/vendor/web_assets/dist
               fi
 
