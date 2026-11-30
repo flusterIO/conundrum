@@ -3189,7 +3189,7 @@ dependencies = [
 
 [[package]]
 name = "conundrum_cli"
-version = "0.1.1"
+version = "0.1.4"
 dependencies = [
  "anyhow",
  "assert_cmd",
@@ -3202,7 +3202,7 @@ dependencies = [
  "config",
  "conundrum_config",
  "conundrum_db",
- "conundrum_lang 0.1.1",
+ "conundrum_lang 0.1.4",
  "conundrum_server_rs",
  "directories",
  "dirs 6.0.0",
@@ -3245,13 +3245,13 @@ dependencies = [
 
 [[package]]
 name = "conundrum_config"
-version = "0.1.1"
+version = "0.1.4"
 dependencies = [
  "anyhow",
  "clap-verbosity",
  "config",
  "config-rs",
- "conundrum_lang 0.1.1",
+ "conundrum_lang 0.1.4",
  "env_filter 1.0.1",
  "env_logger 0.11.12",
  "figment-directory",
@@ -3278,7 +3278,7 @@ dependencies = [
 name = "conundrum_dashboard"
 version = "0.1.2"
 dependencies = [
- "conundrum_lang 0.1.1",
+ "conundrum_lang 0.1.4",
  "conundrum_server_rs",
  "serde",
  "serde_json",
@@ -3289,7 +3289,7 @@ dependencies = [
 
 [[package]]
 name = "conundrum_db"
-version = "0.1.2"
+version = "0.1.4"
 dependencies = [
  "apalis-cron",
  "arrow-array",
@@ -3302,8 +3302,8 @@ dependencies = [
  "chrono",
  "chrono-humanize",
  "conundrum_fs",
- "conundrum_lang 0.1.1",
- "conundrum_macros 0.1.2",
+ "conundrum_lang 0.1.4",
+ "conundrum_macros 0.1.4",
  "convert_case 0.11.0",
  "crossbeam",
  "dashmap 6.2.1",
@@ -3361,13 +3361,13 @@ dependencies = [
 
 [[package]]
 name = "conundrum_docgen"
-version = "0.0.3"
+version = "0.1.4"
 dependencies = [
  "askama 0.15.6",
  "clap",
  "conundrum_cli",
  "conundrum_config",
- "conundrum_lang 0.1.1",
+ "conundrum_lang 0.1.4",
  "css-color",
  "cssparser 0.36.0",
  "glob",
@@ -3394,12 +3394,12 @@ dependencies = [
 
 [[package]]
 name = "conundrum_fs"
-version = "0.1.1"
+version = "0.1.4"
 dependencies = [
  "anyhow",
  "arrow-schema",
  "conundrum_config",
- "conundrum_lang 0.1.1",
+ "conundrum_lang 0.1.4",
  "dirs 6.0.0",
  "fake",
  "filetime",
@@ -3425,6 +3425,140 @@ dependencies = [
 [[package]]
 name = "conundrum_lang"
 version = "0.1.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "8c1f94c48ae28e13dc2e79e3d6e319313f243f18fde92d2258402a8a4d7d1456"
+dependencies = [
+ "anyhow",
+ "arbitrary",
+ "arrow-array",
+ "arrow-schema",
+ "askama 0.15.6",
+ "askama-enum",
+ "askama-markdown-cmark",
+ "askama_derive 0.15.6",
+ "base64 0.22.1",
+ "bigdecimal",
+ "cfg-if",
+ "chrono",
+ "cli-table",
+ "codata",
+ "color-eyre",
+ "colorous",
+ "conundrum_macro_traits 0.1.1",
+ "conundrum_macros 0.1.2",
+ "convert_case 0.11.0",
+ "crossbeam",
+ "css-color",
+ "cssparser 0.36.0",
+ "dashmap 6.2.1",
+ "dashu",
+ "derive_more 2.1.1",
+ "derive_typst_intoval",
+ "devicons",
+ "dirs 6.0.0",
+ "dtoa",
+ "emoji",
+ "euclid 0.22.14",
+ "fake",
+ "flatbuffers",
+ "futures-util",
+ "fuzzy-matcher",
+ "getrandom 0.4.3",
+ "github-slugger",
+ "gix 0.87.1",
+ "go-away",
+ "googletest",
+ "gray_matter",
+ "hayagriva 0.10.1",
+ "humantime",
+ "icu",
+ "ignore",
+ "indoc 2.0.8",
+ "itertools 0.14.0",
+ "itoa",
+ "katex-rs",
+ "konst",
+ "lazy_static",
+ "lexical-parse-float",
+ "lexical-parse-integer",
+ "lexopt",
+ "lightningcss",
+ "log",
+ "lsp-types 0.97.0",
+ "lucide-icons",
+ "maud",
+ "memchr",
+ "miette",
+ "mmdflux",
+ "ndarray 0.17.2",
+ "nshare",
+ "num-bigint",
+ "num-format",
+ "num-traits",
+ "once_cell",
+ "palette",
+ "parking_lot 0.12.5",
+ "polars 0.39.2",
+ "pretty_assertions",
+ "prettyplease 0.2.37",
+ "qrcode",
+ "rand 0.10.4",
+ "ratatui",
+ "rayon",
+ "regex",
+ "rig",
+ "rig-lancedb",
+ "rig-memory",
+ "rust-embed",
+ "rust-fuzzy-search",
+ "rust_decimal",
+ "schemars 1.2.3",
+ "scraper 0.26.0",
+ "serde",
+ "serde-wasm-bindgen",
+ "serde_arrow",
+ "serde_json",
+ "serde_with",
+ "shlex 1.3.0",
+ "smallvec",
+ "specta",
+ "static_assertions",
+ "strum 0.27.2",
+ "strum_macros 0.27.2",
+ "syn 2.0.119",
+ "syntect",
+ "syntect-assets",
+ "tabled",
+ "test-case",
+ "text-splitter 0.30.1",
+ "text_trees",
+ "textwrap",
+ "thiserror 2.0.21",
+ "tokio",
+ "tower-lsp",
+ "trybuild",
+ "tsify",
+ "tw_merge",
+ "twemoji-assets",
+ "typeshare",
+ "typst",
+ "typst-as-lib",
+ "typst-html",
+ "unicode-case-mapping",
+ "unicode-segmentation",
+ "uniffi",
+ "uuid",
+ "wasm-bindgen",
+ "wildmatch",
+ "winnow 0.7.15",
+ "yewdux",
+ "zeroize",
+ "zeroize_derive",
+]
+
+[[package]]
+name = "conundrum_lang"
+version = "0.1.4"
 dependencies = [
  "anyhow",
  "arbitrary",
@@ -3444,8 +3578,8 @@ dependencies = [
  "codata",
  "color-eyre",
  "colorous",
- "conundrum_macro_traits 0.1.1",
- "conundrum_macros 0.1.2",
+ "conundrum_macro_traits 0.1.4",
+ "conundrum_macros 0.1.4",
  "convert_case 0.11.0",
  "criterion",
  "crossbeam",
@@ -3565,145 +3699,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "conundrum_lang"
-version = "0.1.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8c1f94c48ae28e13dc2e79e3d6e319313f243f18fde92d2258402a8a4d7d1456"
-dependencies = [
- "anyhow",
- "arbitrary",
- "arrow-array",
- "arrow-schema",
- "askama 0.15.6",
- "askama-enum",
- "askama-markdown-cmark",
- "askama_derive 0.15.6",
- "base64 0.22.1",
- "bigdecimal",
- "cfg-if",
- "chrono",
- "cli-table",
- "codata",
- "color-eyre",
- "colorous",
- "conundrum_macro_traits 0.1.1 (registry+https://github.com/rust-lang/crates.io-index)",
- "conundrum_macros 0.1.2 (registry+https://github.com/rust-lang/crates.io-index)",
- "convert_case 0.11.0",
- "crossbeam",
- "css-color",
- "cssparser 0.36.0",
- "dashmap 6.2.1",
- "dashu",
- "derive_more 2.1.1",
- "derive_typst_intoval",
- "devicons",
- "dirs 6.0.0",
- "dtoa",
- "emoji",
- "euclid 0.22.14",
- "fake",
- "flatbuffers",
- "futures-util",
- "fuzzy-matcher",
- "getrandom 0.4.3",
- "github-slugger",
- "gix 0.87.1",
- "go-away",
- "googletest",
- "gray_matter",
- "hayagriva 0.10.1",
- "humantime",
- "icu",
- "ignore",
- "indoc 2.0.8",
- "itertools 0.14.0",
- "itoa",
- "katex-rs",
- "konst",
- "lazy_static",
- "lexical-parse-float",
- "lexical-parse-integer",
- "lexopt",
- "lightningcss",
- "log",
- "lsp-types 0.97.0",
- "lucide-icons",
- "maud",
- "memchr",
- "miette",
- "mmdflux",
- "ndarray 0.17.2",
- "nshare",
- "num-bigint",
- "num-format",
- "num-traits",
- "once_cell",
- "palette",
- "parking_lot 0.12.5",
- "polars 0.39.2",
- "pretty_assertions",
- "prettyplease 0.2.37",
- "qrcode",
- "rand 0.10.4",
- "ratatui",
- "rayon",
- "regex",
- "rig",
- "rig-lancedb",
- "rig-memory",
- "rust-embed",
- "rust-fuzzy-search",
- "rust_decimal",
- "schemars 1.2.3",
- "scraper 0.26.0",
- "serde",
- "serde-wasm-bindgen",
- "serde_arrow",
- "serde_json",
- "serde_with",
- "shlex 1.3.0",
- "smallvec",
- "specta",
- "static_assertions",
- "strum 0.27.2",
- "strum_macros 0.27.2",
- "syn 2.0.119",
- "syntect",
- "syntect-assets",
- "tabled",
- "test-case",
- "text-splitter 0.30.1",
- "text_trees",
- "textwrap",
- "thiserror 2.0.21",
- "tokio",
- "tower-lsp",
- "trybuild",
- "tsify",
- "tw_merge",
- "twemoji-assets",
- "typeshare",
- "typst",
- "typst-as-lib",
- "typst-html",
- "unicode-case-mapping",
- "unicode-segmentation",
- "uniffi",
- "uuid",
- "wasm-bindgen",
- "wildmatch",
- "winnow 0.7.15",
- "yewdux",
- "zeroize",
- "zeroize_derive",
-]
-
-[[package]]
 name = "conundrum_lsp"
-version = "0.0.3"
+version = "0.1.4"
 dependencies = [
  "ariadne",
- "conundrum_lang 0.1.1",
+ "conundrum_lang 0.1.4",
  "lsp-types 0.97.0",
  "miette",
  "tokio",
@@ -3715,16 +3715,18 @@ dependencies = [
 [[package]]
 name = "conundrum_macro_traits"
 version = "0.1.1"
-
-[[package]]
-name = "conundrum_macro_traits"
-version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "9ccb04081a4bc4ad869ab97ec69e0a145809041d6daa07cdccb943c9b917f45f"
 
 [[package]]
+name = "conundrum_macro_traits"
+version = "0.1.4"
+
+[[package]]
 name = "conundrum_macros"
 version = "0.1.2"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "19528358c9b7ea0449895e722d2bf4291ce33b95720770f567d2d8c50a55b03d"
 dependencies = [
  "conundrum_macro_traits 0.1.1",
  "convert_case 0.11.0",
@@ -3739,11 +3741,9 @@ dependencies = [
 
 [[package]]
 name = "conundrum_macros"
-version = "0.1.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "19528358c9b7ea0449895e722d2bf4291ce33b95720770f567d2d8c50a55b03d"
+version = "0.1.4"
 dependencies = [
- "conundrum_macro_traits 0.1.1 (registry+https://github.com/rust-lang/crates.io-index)",
+ "conundrum_macro_traits 0.1.4",
  "convert_case 0.11.0",
  "env_filter 1.0.1",
  "log",
@@ -3759,7 +3759,7 @@ name = "conundrum_py"
 version = "0.1.2"
 dependencies = [
  "conundrum_db",
- "conundrum_lang 0.1.1",
+ "conundrum_lang 0.1.4",
  "conundrum_server_rs",
  "polars 0.55.2",
  "pyo3",
@@ -3768,7 +3768,7 @@ dependencies = [
 
 [[package]]
 name = "conundrum_server_rs"
-version = "0.1.1"
+version = "0.1.4"
 dependencies = [
  "anyhow",
  "arrow-array",
@@ -3782,7 +3782,7 @@ dependencies = [
  "color-eyre",
  "conundrum_db",
  "conundrum_fs",
- "conundrum_lang 0.1.1",
+ "conundrum_lang 0.1.4",
  "conundrum_tools",
  "crossbeam",
  "dashmap 6.2.1",
@@ -3841,16 +3841,16 @@ dependencies = [
 
 [[package]]
 name = "conundrum_swift"
-version = "0.1.0"
+version = "0.1.4"
 dependencies = [
- "conundrum_lang 0.1.1",
+ "conundrum_lang 0.1.4",
  "tokio",
  "uniffi",
 ]
 
 [[package]]
 name = "conundrum_tools"
-version = "0.1.1"
+version = "0.1.4"
 dependencies = [
  "lancedb",
  "pretty_env_logger",
@@ -3863,9 +3863,9 @@ dependencies = [
 
 [[package]]
 name = "conundrum_wasm"
-version = "0.0.3"
+version = "0.1.4"
 dependencies = [
- "conundrum_lang 0.1.1",
+ "conundrum_lang 0.1.4",
  "getrandom 0.3.4",
  "gloo",
  "js-sys",
@@ -6524,7 +6524,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0dec0f7f374581f18f37304bb2c70b8dd84ae67aaa261b01666014c4d79a5d48"
 dependencies = [
  "chrono",
- "conundrum_lang 0.1.1 (registry+https://github.com/rust-lang/crates.io-index)",
+ "conundrum_lang 0.1.1",
  "crossbeam",
  "crossbeam-channel",
  "dirs 6.0.0",
