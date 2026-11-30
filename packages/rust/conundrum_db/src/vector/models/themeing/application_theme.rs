@@ -6,8 +6,8 @@ use conundrum_lang::{
     lifted_models::primitives::case_insensitive_string::CaseInsensitiveString,
     output::html::web_specific_traits::css_value_representable::CSSVariablePairRepresentable,
     parsers::conundrum::color::{
-        color_pair::ColorPair, color_scheme_group::ColorSchemeGroup, conundrum_color::ConundrumColor,
-        css_color::CssColor,
+        color_pair::ColorPair, color_scheme_group::ColorSchemeGroup,
+        conundrum_color::ConundrumColor,
     },
 };
 use conundrum_macros::DatabaseEntity;
@@ -33,17 +33,33 @@ pub struct ApplicationTheme {
 }
 
 impl ApplicationTheme {
-    pub fn get_emphasis_map(self) -> HashMap<Emphasis, ColorSchemeGroup<ColorPair<ConundrumColor>>> {
+    pub fn get_emphasis_map(
+        self,
+    ) -> HashMap<Emphasis, ColorSchemeGroup<ColorPair<ConundrumColor>>> {
         let mut map = HashMap::new();
         for em in Emphasis::iter() {
             let color_group = em.to_css_variable_group();
-            map.insert(em.clone(),
-                       ColorSchemeGroup { light: ColorPair { background: ConundrumColor(color_group.background
-                                                                                                   .clone()),
-                                                             foreground: ConundrumColor(color_group.foreground
-                                                                                                   .clone()) },
-                                          dark: ColorPair { background: ConundrumColor(color_group.background),
-                                                            foreground: ConundrumColor(color_group.foreground) } });
+            map.insert(
+                em.clone(),
+                ColorSchemeGroup {
+                    light: ColorPair {
+                        background: ConundrumColor::CSSVariable(
+                            color_group.background.clone().try_into().unwrap_or_default(),
+                        ),
+                        foreground: ConundrumColor::CSSVariable(
+                            color_group.foreground.clone().try_into().unwrap_or_default(),
+                        ),
+                    },
+                    dark: ColorPair {
+                        background: ConundrumColor::CSSVariable(
+                            color_group.background.try_into().unwrap_or_default(),
+                        ),
+                        foreground: ConundrumColor::CSSVariable(
+                            color_group.foreground.try_into().unwrap_or_default(),
+                        ),
+                    },
+                },
+            );
         }
         map.clone()
     }

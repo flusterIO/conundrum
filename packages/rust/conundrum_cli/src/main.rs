@@ -1,7 +1,7 @@
 use crate::commands::{
     compile_project::compile_directory,
     initialize_local_environment::initialize_local_environment::initialize_local_environment,
-    parse_conundrum::parse_conundrum, watch::watch_directory,
+    parse_conundrum::parse_conundrum, server::run_server::run_server, watch::watch_directory,
 };
 use clap::{Parser, Subcommand};
 use conundrum_config::{ecosystem::project::project_config::ProjectConfig, traits::config_file::ConfigFile};
@@ -10,7 +10,7 @@ mod environments;
 mod errors;
 mod models;
 mod utils;
-use clap_verbosity::{ErrorLevel, InfoLevel, Verbosity};
+use clap_verbosity::{InfoLevel, Verbosity};
 
 /// A simple CLI application built with Clap.
 #[derive(Parser, Debug)]
@@ -19,12 +19,12 @@ struct Args {
     #[command(subcommand)]
     command: Option<Commands>,
     #[command(flatten)]
-    verbose: Verbosity<ErrorLevel>,
+    verbose: Verbosity<InfoLevel>,
 }
 
 #[derive(Subcommand, Debug)]
 enum Commands {
-    ParseConundrum {
+    ParseSingleFile {
         file_path: String,
         output: String,
     },
@@ -35,6 +35,7 @@ enum Commands {
     CompileProject {
         config: Option<String>,
     },
+    RunServer,
 }
 
 #[tokio::main]
@@ -42,7 +43,7 @@ async fn main() {
     let args = Args::parse();
     pretty_env_logger::formatted_builder().filter_level(args.verbose.log_level_filter()).init();
     match &args.command {
-        Some(Commands::ParseConundrum { file_path,
+        Some(Commands::ParseSingleFile { file_path,
                                         output, }) => {
             let _ = parse_conundrum(file_path.as_str(), output.as_str()).await;
         }
@@ -71,6 +72,11 @@ async fn main() {
                 }
             } else {
                 println!("There was an error parsing your config. Conundrum is still in it's very early stages, so this might be an issue on our end and there unfortunately isn't much documentation yet. If you're familiar with Rust, you can examine the `ProjectConfig` type, as that is exactly the structure of the json file.")
+            }
+        }
+        Some(Commands::RunServer) => {
+            if let Err(err) = run_server().await {
+                eprintln!("Server error: {:#}", err);
             }
         }
         None => {

@@ -28,9 +28,9 @@ tui-checkbox = "0.4.3"
 tui-nodes = "0.10.0"
 tui-piechart = "0.3.1"
 tui-scrollview = "0.6.2"
-conundrum_lang = { path = "../conundrum/", version = "0.1.1" }
-conundrum_db = { path = "../conundrum_db/", version = "0.1.2" }
-conundrum_server_rs = { path = "../conundrum_server_rs/", version = "0.1.1" }
+conundrum_lang = { path = "../conundrum/", version = "0" }
+conundrum_db = { path = "../conundrum_db/", version = "0" }
+cdrm_server_lib = { package = "conundrum_server_rs", path = "../conundrum_server_rs/", version = "0" }
 anyhow = "1.0.102"
 serde.workspace = true
 thiserror.workspace = true

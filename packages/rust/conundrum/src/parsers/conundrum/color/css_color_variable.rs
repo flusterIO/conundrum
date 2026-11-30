@@ -16,14 +16,25 @@ use crate::{
 };
 
 #[typeshare]
-#[derive(Debug, Serialize, Deserialize, Clone)]
+#[derive(Debug, Serialize, Deserialize, Clone, specta::Type)]
 pub struct CSSColorVariable(pub String);
+
+impl fake::Dummy<fake::Faker> for CSSColorVariable {
+    fn dummy_with_rng<R: fake::rand::prelude::RngExt + ?Sized>(
+        _: &fake::Faker,
+        rng: &mut R,
+    ) -> Self {
+        Self("#fff".to_string())
+    }
+}
 
 impl HtmlSafe for CSSColorVariable {}
 
 impl ToTextRepresentation for CSSColorVariable {
     fn to_text_repr(&self) -> String {
-        css_variable_to_emphasis(self.0.as_str()).map(|item| item.to_text_repr()).unwrap_or_else(|| self.0.clone())
+        css_variable_to_emphasis(self.0.as_str())
+            .map(|item| item.to_text_repr())
+            .unwrap_or_else(|| self.0.clone())
     }
 }
 
@@ -40,7 +51,9 @@ impl TryFrom<String> for CSSColorVariable {
         if value.starts_with("--") {
             Ok(Self(value))
         } else {
-            Err(ErrMode::Backtrack(ConundrumErrorVariant::InvalidCSSVariableSyntax(value)))
+            Err(ErrMode::Backtrack(
+                ConundrumErrorVariant::InvalidCSSVariableSyntax(value),
+            ))
         }
     }
 }

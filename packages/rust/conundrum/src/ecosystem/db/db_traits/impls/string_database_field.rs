@@ -16,18 +16,16 @@ impl DatabaseFieldLarge for String {
     }
 }
 
-impl DatabaseField for Vec<String> {
-    fn field_definition(field_key: &'static str, nullable: bool) -> Field {
-        Field::new(field_key.to_string(),
-                   arrow_schema::DataType::List(Arc::new(Field::new("item", arrow_schema::DataType::Utf8, true))),
-                   nullable)
-    }
-}
-
 impl DatabaseFieldLarge for Vec<String> {
     fn field_definition_large(field_key: &'static str, nullable: bool) -> Field {
-        Field::new(field_key.to_string(),
-                   arrow_schema::DataType::LargeList(Arc::new(Field::new("item", arrow_schema::DataType::Utf8, true))),
-                   nullable)
+        Field::new(
+            field_key.to_string(),
+            arrow_schema::DataType::LargeList(Arc::new(Field::new(
+                "item",
+                arrow_schema::DataType::Utf8,
+                true,
+            ))),
+            nullable,
+        )
     }
 }

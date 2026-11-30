@@ -28,7 +28,9 @@ use crate::{
             },
             traits::{
                 conundrum_input::ConundrumInput,
-                conundrum_template::{CDRMTemplateRepresentableWithParam, HTMLTemplateRepresentable},
+                conundrum_template::{
+                    CDRMTemplateRepresentableWithParam, HTMLTemplateRepresentable,
+                },
             },
         },
     },
@@ -37,9 +39,13 @@ use crate::{
     },
     parsers::{
         conundrum::{
-            color::{color_pair::ColorPair, conundrum_color::ConundrumColor, css_color_variable::CSSColorVariable},
+            color::{
+                color_pair::ColorPair, conundrum_color::ConundrumColor,
+                css_color_variable::CSSColorVariable,
+            },
             logic::{
-                object::object::ConundrumObject, string::conundrum_string::ConundrumString, token::ConundrumLogicToken,
+                object::object::ConundrumObject, string::conundrum_string::ConundrumString,
+                token::ConundrumLogicToken,
             },
         },
         javascript::parsed_javascript_elements::ParsedJavascriptElement,
@@ -53,18 +59,22 @@ use crate::{
 /// the default color values.
 /// The emphasis documentation can be viewed via the `Emphasis??` command.
 #[typeshare::typeshare]
-#[derive(Serialize,
-           Deserialize,
-           uniffi::Enum,
-           EnumIter,
-           PartialEq,
-           Eq,
-           Hash,
-           Default,
-           Debug,
-           strum_macros::Display,
-           strum_macros::EnumString,
-           Clone)]
+#[derive(
+    Serialize,
+    Deserialize,
+    uniffi::Enum,
+    EnumIter,
+    PartialEq,
+    Eq,
+    Hash,
+    Default,
+    Debug,
+    strum_macros::Display,
+    strum_macros::EnumString,
+    fake::Dummy,
+    Clone,
+    specta::Type,
+)]
 pub enum Emphasis {
     #[serde(rename = "info")]
     #[strum(to_string = "info")]
@@ -108,8 +118,10 @@ impl ConundrumParser<Emphasis> for Emphasis {
 
 impl CDRMTemplateRepresentableWithParam<CDRMEmphasisTemplate, SizablePropsGroup> for Emphasis {
     fn as_cdrm_template(&self, param: SizablePropsGroup) -> CDRMEmphasisTemplate {
-        CDRMEmphasisTemplate { emphasis: self.clone(),
-                               sizable: param }
+        CDRMEmphasisTemplate {
+            emphasis: self.clone(),
+            sizable: param,
+        }
     }
 }
 
@@ -134,17 +146,19 @@ impl From<&TaskListCompletionToken> for Emphasis {
 impl TryFrom<ConundrumString> for Emphasis {
     type Error = ErrMode<ConundrumErrorVariant>;
 
-    fn try_from(value: ConundrumString) -> Result<Self, <Emphasis as TryFrom<ConundrumString>>::Error> {
+    fn try_from(
+        value: ConundrumString,
+    ) -> Result<Self, <Emphasis as TryFrom<ConundrumString>>::Error> {
         for emph in Self::iter() {
             if value == emph.to_string() {
                 return Ok(emph);
             }
         }
         css_variable_to_emphasis(&value.0).ok_or_else(|| {
-                                              ErrMode::Backtrack(
-                ConundrumErrorVariant::InternalParserError(ConundrumError::from_message("String is not an emphasis"))
-                )
-                                          })
+            ErrMode::Backtrack(ConundrumErrorVariant::InternalParserError(
+                ConundrumError::from_message("String is not an emphasis"),
+            ))
+        })
     }
 }
 
@@ -194,10 +208,16 @@ impl Emphasis {
             Emphasis::Error => "text-emphasis-error! [&>p]:text-emphasis-error!".to_string(),
             Emphasis::Warn => "text-emphasis-warn! [&>p]:text-emphasis-warn!".to_string(),
             Emphasis::Success => "text-emphasis-success! [&>p]:text-emphasis-success!".to_string(),
-            Emphasis::Important => "text-emphasis-important! [&>p]:text-emphasis-important!".to_string(),
-            Emphasis::Research => "text-emphasis-research! [&>p]:text-emphasis-research!".to_string(),
+            Emphasis::Important => {
+                "text-emphasis-important! [&>p]:text-emphasis-important!".to_string()
+            }
+            Emphasis::Research => {
+                "text-emphasis-research! [&>p]:text-emphasis-research!".to_string()
+            }
             Emphasis::Primary => "text-primary! [&>p]:text-primary!".to_string(),
-            Emphasis::Highlight => "text-emphasis-highlight! [&>p]:text-emphasis-highlight!".to_string(),
+            Emphasis::Highlight => {
+                "text-emphasis-highlight! [&>p]:text-emphasis-highlight!".to_string()
+            }
             Emphasis::Card => "text-fd-card! [&>p]:text-fd-card!".to_string(),
         }
     }
@@ -234,24 +254,42 @@ impl Emphasis {
 impl CSSVariablePairRepresentable for Emphasis {
     fn to_css_variable_group(&self) -> ColorPair<String> {
         match self {
-            Emphasis::Info => ColorPair { background: "--color-emphasis-info".to_string(),
-                                          foreground: "--color-emphasis-info-foreground".to_string() },
-            Emphasis::Error => ColorPair { background: "--color-emphasis-error".to_string(),
-                                           foreground: "--color-emphasis-error-foreground".to_string() },
-            Emphasis::Warn => ColorPair { background: "--color-emphasis-warn".to_string(),
-                                          foreground: "--color-emphasis-warn-foreground".to_string() },
-            Emphasis::Success => ColorPair { background: "--color-emphasis-success".to_string(),
-                                             foreground: "--color-emphasis-success-foreground".to_string() },
-            Emphasis::Important => ColorPair { background: "--color-emphasis-important".to_string(),
-                                               foreground: "--color-emphasis-important-foreground".to_string() },
-            Emphasis::Research => ColorPair { background: "--color-emphasis-research".to_string(),
-                                              foreground: "--color-emphasis-research-foreground".to_string() },
-            Emphasis::Primary => ColorPair { background: "--color-emphasis-primary".to_string(),
-                                             foreground: "--color-emphasis-primary-foreground".to_string() },
-            Emphasis::Highlight => ColorPair { background: "--color-emphasis-highlight".to_string(),
-                                               foreground: "--color-emphasis-highlight-foreground".to_string() },
-            Emphasis::Card => ColorPair { background: "--color-fd-card".to_string(),
-                                          foreground: "--color-fd-card-foreground".to_string() },
+            Emphasis::Info => ColorPair {
+                background: "--color-emphasis-info".to_string(),
+                foreground: "--color-emphasis-info-foreground".to_string(),
+            },
+            Emphasis::Error => ColorPair {
+                background: "--color-emphasis-error".to_string(),
+                foreground: "--color-emphasis-error-foreground".to_string(),
+            },
+            Emphasis::Warn => ColorPair {
+                background: "--color-emphasis-warn".to_string(),
+                foreground: "--color-emphasis-warn-foreground".to_string(),
+            },
+            Emphasis::Success => ColorPair {
+                background: "--color-emphasis-success".to_string(),
+                foreground: "--color-emphasis-success-foreground".to_string(),
+            },
+            Emphasis::Important => ColorPair {
+                background: "--color-emphasis-important".to_string(),
+                foreground: "--color-emphasis-important-foreground".to_string(),
+            },
+            Emphasis::Research => ColorPair {
+                background: "--color-emphasis-research".to_string(),
+                foreground: "--color-emphasis-research-foreground".to_string(),
+            },
+            Emphasis::Primary => ColorPair {
+                background: "--color-emphasis-primary".to_string(),
+                foreground: "--color-emphasis-primary-foreground".to_string(),
+            },
+            Emphasis::Highlight => ColorPair {
+                background: "--color-emphasis-highlight".to_string(),
+                foreground: "--color-emphasis-highlight-foreground".to_string(),
+            },
+            Emphasis::Card => ColorPair {
+                background: "--color-fd-card".to_string(),
+                foreground: "--color-fd-card-foreground".to_string(),
+            },
         }
     }
 }
@@ -259,8 +297,14 @@ impl CSSVariablePairRepresentable for Emphasis {
 impl CSSInlineHtmlValuePairRepresentable<ConundrumColor> for Emphasis {
     fn as_inline_style_value_group(&self) -> ColorPair<ConundrumColor> {
         let group = self.to_css_variable_group();
-        ColorPair { background: ConundrumColor::CSSVariable(group.background.try_into().unwrap_or_default()),
-                    foreground: ConundrumColor::CSSVariable(group.foreground.try_into().unwrap_or_default()) }
+        ColorPair {
+            background: ConundrumColor::CSSVariable(
+                group.background.try_into().unwrap_or_default(),
+            ),
+            foreground: ConundrumColor::CSSVariable(
+                group.foreground.try_into().unwrap_or_default(),
+            ),
+        }
     }
 }
 
@@ -288,7 +332,9 @@ impl FromJsxPropsOptional for Emphasis {
     /// The `key` property doesn't matter at all for the Emphasis component as
     /// it can be applied as a series of booleans.
     fn from_jsx_props(data: &ConundrumObject, _: &str) -> ConundrumModalResult<Self>
-        where Self: Sized {
+    where
+        Self: Sized,
+    {
         for emph in Emphasis::iter() {
             #[allow(clippy::collapsible_if)]
             if let Some(emphasis) = data.data.get(emph.to_string().as_str()) {
@@ -298,32 +344,50 @@ impl FromJsxPropsOptional for Emphasis {
                             if b.value {
                                 Ok(emph)
                             } else {
-                                Err(ErrMode::Backtrack(ConundrumErrorVariant::InternalParserError(ConundrumError::from_message("Failed to gather emphasis."))))
+                                Err(ErrMode::Backtrack(
+                                    ConundrumErrorVariant::InternalParserError(
+                                        ConundrumError::from_message("Failed to gather emphasis."),
+                                    ),
+                                ))
                             }
                         }
-                        _ => {
-                            Err(ErrMode::Backtrack(ConundrumErrorVariant::InternalParserError(ConundrumError::from_message("Failed to gather emphasis."))))
-                        }
+                        _ => Err(ErrMode::Backtrack(
+                            ConundrumErrorVariant::InternalParserError(
+                                ConundrumError::from_message("Failed to gather emphasis."),
+                            ),
+                        )),
                     },
                     ParsedElement::Logic(l) => match l {
                         ConundrumLogicToken::Bool(b) => {
                             if b.0 {
                                 Ok(emph)
                             } else {
-                                Err(ErrMode::Backtrack(ConundrumErrorVariant::InternalParserError(ConundrumError::from_message("Failed to gather emphasis."))))
+                                Err(ErrMode::Backtrack(
+                                    ConundrumErrorVariant::InternalParserError(
+                                        ConundrumError::from_message("Failed to gather emphasis."),
+                                    ),
+                                ))
                             }
                         }
-                        _ => {
-                            Err(ErrMode::Backtrack(ConundrumErrorVariant::InternalParserError(ConundrumError::from_message("Failed to gather emphasis."))))
-                        }
+                        _ => Err(ErrMode::Backtrack(
+                            ConundrumErrorVariant::InternalParserError(
+                                ConundrumError::from_message("Failed to gather emphasis."),
+                            ),
+                        )),
                     },
-                    _ => {
-                        Err(ErrMode::Backtrack(ConundrumErrorVariant::InternalParserError(ConundrumError::from_message("Failed to gather emphasis."))))
-                    }
+                    _ => Err(ErrMode::Backtrack(
+                        ConundrumErrorVariant::InternalParserError(ConundrumError::from_message(
+                            "Failed to gather emphasis.",
+                        )),
+                    )),
                 };
             }
         }
-        Err(ErrMode::Backtrack(ConundrumErrorVariant::InternalParserError(ConundrumError::from_message("Failed to gather emphasis."))))
+        Err(ErrMode::Backtrack(
+            ConundrumErrorVariant::InternalParserError(ConundrumError::from_message(
+                "Failed to gather emphasis.",
+            )),
+        ))
     }
 }
 
@@ -347,18 +411,20 @@ mod tests {
     #[test]
     fn gets_jsx_from_props() {
         Emphasis::iter().for_each(|emph| {
-                            let data = DashMap::new();
-                            data.insert(emph.to_string(),
-                                        ParsedElement::Javascript(ParsedJavascriptElement::Boolean(JavascriptBooleanResult { value: true })));
+            let data = DashMap::new();
+            data.insert(
+                emph.to_string(),
+                ParsedElement::Javascript(ParsedJavascriptElement::Boolean(
+                    JavascriptBooleanResult { value: true },
+                )),
+            );
 
-                            let object = ConundrumObject {
-                                data
-                            };
+            let object = ConundrumObject { data };
 
-                            let res =
-                                Emphasis::from_jsx_props(&object, emph.to_string().as_str()).expect("Finds the emphasis when the emphasis exists.");
+            let res = Emphasis::from_jsx_props(&object, emph.to_string().as_str())
+                .expect("Finds the emphasis when the emphasis exists.");
 
-                            assert!(res == emph, "Returns the inserted emphasis.");
-                        });
+            assert!(res == emph, "Returns the inserted emphasis.");
+        });
     }
 }

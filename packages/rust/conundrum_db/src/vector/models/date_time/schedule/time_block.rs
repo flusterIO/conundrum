@@ -1,6 +1,6 @@
 use conundrum_lang::lifted_models::primitives::date_time::DateTime;
 
-#[derive(serde::Serialize, serde::Deserialize, Clone, Debug, specta::Type)]
+#[derive(serde::Serialize, serde::Deserialize, Clone, Debug, specta::Type, fake::Dummy)]
 pub struct TimeBlock {
     /// The time the event starts.
     pub start: DateTime,

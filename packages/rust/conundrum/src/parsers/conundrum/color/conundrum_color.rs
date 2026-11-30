@@ -1,5 +1,6 @@
 use std::fmt::Display;
 
+use crate::ecosystem::db::db_traits::db_field::DatabaseField;
 use anyhow::Result;
 use fake::Dummy;
 use lightningcss::traits::ToCss;
@@ -10,7 +11,8 @@ use winnow::{Parser, error::ErrMode};
 use crate::{
     lang::{
         lib::ui::{
-            ui_traits::to_text_representation::ToTextRepresentation, ui_types::emphasis::emphasis_model::Emphasis,
+            ui_traits::to_text_representation::ToTextRepresentation,
+            ui_types::emphasis::emphasis_model::Emphasis,
         },
         runtime::{
             state::conundrum_error_variant::{ConundrumErrorVariant, ConundrumModalResult},
@@ -19,11 +21,15 @@ use crate::{
     },
     output::html::{
         web_specific_models::lightning_css_printer_options::safari_specific_lightning_css_printer_options,
-        web_specific_traits::css_value_representable::{CSSInlineHtmlValuePairRepresentable, CSSValueRepresentable},
+        web_specific_traits::css_value_representable::{
+            CSSInlineHtmlValuePairRepresentable, CSSValueRepresentable,
+        },
     },
     parsers::{
         conundrum::{
-            color::{color_pair::ColorPair, css_color::CssColor, css_color_variable::CSSColorVariable},
+            color::{
+                color_pair::ColorPair, css_color::CssColor, css_color_variable::CSSColorVariable,
+            },
             logic::string::conundrum_string::ConundrumString,
         },
         parser_trait::ConundrumParser,
@@ -31,7 +37,7 @@ use crate::{
 };
 
 #[typeshare]
-#[derive(Debug, Serialize, serde::Deserialize, Clone)]
+#[derive(Debug, Serialize, serde::Deserialize, Clone, fake::Dummy, specta::Type)]
 #[serde(tag = "tag", content = "content")]
 pub enum ConundrumColor {
     Emphasis(Emphasis),
@@ -43,6 +49,12 @@ pub enum ConundrumColor {
     /// ConundrumColor::CSSVariable(String::from("--color-emphasis-warn"))
     /// ```
     CSSVariable(CSSColorVariable),
+}
+
+impl DatabaseField for ConundrumColor {
+    fn field_definition(field_key: &'static str, nullable: bool) -> arrow_schema::Field {
+        String::field_definition(field_key, nullable)
+    }
 }
 
 impl Display for ConundrumColor {
@@ -60,7 +72,8 @@ impl ConundrumColor {
         match self {
             Self::Emphasis(e) => e.to_string(),
             Self::Css(c) => {
-                c.0.to_css_string(safari_specific_lightning_css_printer_options()).unwrap_or_else(|_| "--".to_string())
+                c.0.to_css_string(safari_specific_lightning_css_printer_options())
+                    .unwrap_or_else(|_| "--".to_string())
             }
             Self::CSSVariable(c) => c.to_text_repr(),
         }
@@ -110,9 +123,11 @@ impl CSSInlineHtmlValuePairRepresentable<ConundrumColor> for ConundrumColor {
             Self::Css(c) => c.as_inline_style_value_group(),
             Self::CSSVariable(c) => {
                 let v = ConundrumColor::CSSVariable(c.clone());
-                ColorPair { // TODO: Derive the foreground color here.
-                            foreground: v.clone(),
-                            background: v }
+                ColorPair {
+                    // TODO: Derive the foreground color here.
+                    foreground: v.clone(),
+                    background: v,
+                }
             }
         }
     }
@@ -125,7 +140,9 @@ impl ConundrumParser<ConundrumColor> for ConundrumColor {
         } else if let Ok(css_color) = CssColor::parse_input_string.parse_next(input) {
             Ok(ConundrumColor::Css(css_color))
         } else {
-            Err(ErrMode::Backtrack(ConundrumErrorVariant::InvalidColor("unknown".to_string())))
+            Err(ErrMode::Backtrack(ConundrumErrorVariant::InvalidColor(
+                "unknown".to_string(),
+            )))
         }
     }
 

@@ -1,11 +1,11 @@
 use std::sync::Arc;
 
-use arrow_schema::Field;
+use arrow_schema::{DataType, Field};
 use conundrum_lang::{
     ecosystem::{
         db::{
             db_traits::{
-                db_entity::{DBEntity, DBSchema},
+                db_entity::{ArrowFields, DBEntity, DBSchema},
                 db_field::DatabaseField,
             },
             tables::DatabaseTable,
@@ -13,7 +13,9 @@ use conundrum_lang::{
         error_handling::db_error::DatabaseResult,
     },
     impl_default_crud,
-    lifted_models::primitives::{case_insensitive_string::CaseInsensitiveString, date_time::DateTime},
+    lifted_models::primitives::{
+        case_insensitive_string::CaseInsensitiveString, date_time::DateTime,
+    },
     testing::faker_generators::fake_words_as_string::fake_words_as_string,
 };
 use conundrum_macros::DatabaseEntity;
@@ -43,13 +45,22 @@ pub struct Tag {
     pub last_access: DateTime,
 }
 
+impl DatabaseField for Tag {
+    fn field_definition(field_key: &'static str, nullable: bool) -> Field {
+        let fields = Tag::arrow_fields().expect("Tag schema should be valid");
+        Field::new(field_key, DataType::Struct(fields.into()), nullable)
+    }
+}
+
 impl From<String> for Tag {
     fn from(value: String) -> Self {
-        Tag { value: CaseInsensitiveString::from(value),
-              location: TagLocation::Straggling,
-              ai: AIInteractions::default(),
-              ctime: DateTime::new_now(),
-              last_access: DateTime::new_now() }
+        Tag {
+            value: CaseInsensitiveString::from(value),
+            location: TagLocation::Straggling,
+            ai: AIInteractions::default(),
+            ctime: DateTime::new_now(),
+            last_access: DateTime::new_now(),
+        }
     }
 }
 
@@ -70,10 +81,11 @@ mod tests {
             test_tags.push(t);
         }
         let db = get_test_database().await;
-        Tag::save_many(test_tags, db.clone()).await
-                                             .inspect_err(|e| {
-                                                 println!("Error: {:?}", e);
-                                             })
-                                             .expect("Saves tags");
+        Tag::save_many(test_tags, db.clone())
+            .await
+            .inspect_err(|e| {
+                println!("Error: {:?}", e);
+            })
+            .expect("Saves tags");
     }
 }
