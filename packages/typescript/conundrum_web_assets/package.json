@@ -1,13 +1,23 @@
 {
-  "name": "@conundrum/webAssets",
+  "name": "@conundrum/web-assets",
+  "version": "0.0.1",
+  "description": "Prebuilt CSS and JavaScript glue for Conundrum's rendered components.",
+  "license": "MIT",
+  "homepage": "https://github.com/flusterIO/conundrum",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/flusterIO/conundrum.git",
+    "directory": "packages/typescript/conundrum_web_assets"
+  },
+  "sideEffects": [
+    "*.css"
+  ],
   "files": [
     "dist"
   ],
   "exports": {
-    "./styles.css": {
-      "import": "./dist/css/combined_component_glue.css",
-      "require": "./dist/css/combined_component_glue.css"
-    }
+    "./styles.css": "./dist/css/combined_component_glue.css",
+    "./package.json": "./package.json"
   },
   "packageManager": "pnpm@10.30.3"
 }

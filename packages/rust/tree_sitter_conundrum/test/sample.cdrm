@@ -1,0 +1,50 @@
+---
+title: Conundrum sample
+id: sample
+---
+
+# Sample {#sample}
+> Every construct the grammar knows, for checking highlights.
+
+--- Text ---
+
+Styled: _italic_ **bold** ***both*** ~~gone~~ `code{:python}` :rocket: [^1] \*escaped\*
+
+Math: $E = mc^2$ and $$\int_0^1 x\,dx$$
+
+$$ {#my-equation}
+\Delta\phi = \frac{6\pi GM}{a(1-e^2)c^2}
+$$
+
+Links: [web](https://flusterapp.com) [note](note:myNote) [heading](id:sample) [[cite:einstein1905]] [[#physics]]
+
+- Item
+- [ ] Todo
+- [x] Done
+1. First
+  A description
+
+| Name | Value |
+|:-----|------:|
+| a    | $1$   |
+
+```python -- title="example.py"
+print("hello")
+```
+
+<Card title="A card" large={2} sidebar>
+
+**Children** can hold any blocks.
+
+- Even lists
+</Card>
+
+See <EqRef id="my-equation" /> for details.
+
+<Admonition type="research">This is still speculative.</Admonition>
+
+---
+
+Docs?
+//**: Not rendered.
+[^1]: A footnote.

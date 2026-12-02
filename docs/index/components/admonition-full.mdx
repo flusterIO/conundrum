@@ -1,0 +1,77 @@
+## Admonition
+
+An 'admonition' is a component used to draw attention to important content. It can be made to be foldable, folded by default, and/or shifted off to the side on wide screens.
+
+```tsx
+<Admonition title="This is an admonition component" important foldable>
+    This is an admonition's body.
+</Admonition>
+```
+
+<Admonition title="This is an admonition component" important foldable>
+    This is an admonition's body.
+</Admonition>
+
+
+| Property | Type | Default |
+| -------- | ---- | ------- |
+| title | `string` | undefined (required) | 
+| children | mdx | undefined (required) | 
+| foldable | `boolean` | false | 
+| folded (default folded) | `boolean` | false | 
+
+The properties for this component also extend the `SizableObject` model and the `EmphasisMap` model. See the `Emphasis??` and `Sizable??` docs for more information.
+
+
+### Reference
+
+| | |
+| --- | --- |
+| Names | `Admonition` |
+| Categories | Layout, Attention |
+| Placement | Block |
+
+### Snippets
+
+`admonition`: An admonition that is not foldable.
+
+```md
+<Admonition title="Admonition Title">
+
+body
+
+</Admonition>
+```
+
+`admonition-sidebar`: An admonition that aligns to the side on wide viewports.
+
+```md
+<Admonition title="Admonition Title" sidebar right>
+
+body
+
+</Admonition>
+```
+
+`admonition-foldable`: An admonition that is foldable.
+
+```md
+<Admonition title="Admonition Title" foldable>
+
+body
+
+</Admonition>
+```
+
+`admonition-folded`: An admonition that is foldable and starts in a folded state.
+
+```md
+<Admonition title="Admonition Title" foldable folded>
+
+body
+
+</Admonition>
+```
+
+Each emphasis also has its own snippet: `admonition-info`, `admonition-error`, `admonition-warn`, `admonition-success`, `admonition-primary`, `admonition-important`, `admonition-research`, `admonition-highlight`, `admonition-card`.
+

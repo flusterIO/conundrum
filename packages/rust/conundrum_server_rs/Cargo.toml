@@ -46,7 +46,7 @@ glob-match = "0.2.1"
 ollama-rs = "0.3.5"
 langchain-rust = { version = "4.6.0", features = ["uuid", "ollama", "ollama-rs", "pdf-extract", "opensearch", "git", "fastembed"] }
 ignore = "0.4.31"
-conundrum_lang = {path = "../conundrum/", version = "0.1.1"}
+conundrum_lang = {path = "../conundrum/", version = "0.1.1", features = ["db"]}
 conundrum_fs = {path = "../conundrum_fs/", version = "0.1.1"}
 conundrum_db = {path = "../conundrum_db/", version = "0.1.2"}
 conundrum_tools = {path = "../conundrum_tools/", version = "0.1.1" }
@@ -78,6 +78,7 @@ rig-memory = "0.41.0"
 lancedb = "0.30.0"
 fake.workspace = true
 futures-util = "0.3.33"
+base64 = "0.22.1"
 async-stream = "0.3.6"
 test-log = "0.2.21"
 online = { version = "4.0.2", features = ["tokio", "tokio-runtime"] }

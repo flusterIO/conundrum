@@ -6,6 +6,8 @@ pub enum DocGenError {
     FailToVisitChildren,
     #[error("The {0} template failed to render.")]
     TemplateRenderError(String),
+    #[error("Could not write {0}.")]
+    WriteError(String),
 }
 
 pub type DocGenResult<T> = Result<T, DocGenError>;

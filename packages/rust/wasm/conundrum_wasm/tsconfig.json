@@ -10,7 +10,9 @@
             "node"
         ],
         "sourceMap": true,
-        "declaration": true
+        "declaration": true,
+        "strict": false,
+        "noUncheckedSideEffectImports": false
     },
     "include": [
         "src_typescript"

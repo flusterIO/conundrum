@@ -16,7 +16,9 @@ use crate::{
             mcp_tool_names::MCPToolNameList,
         },
     },
-    documentation::{emphasis::EmphasisDocs, highlight::HighlightDocs, underline::UnderlineDocs},
+    documentation::{
+        components::write_component_docs, emphasis::EmphasisDocs, highlight::HighlightDocs, underline::UnderlineDocs,
+    },
     errors::DocGenError,
     generated_generators::docgen_generators::run_generated_generators,
     methods::{
@@ -36,6 +38,11 @@ async fn main() {
     let filters = format!("warn,conundrum_server_rs={},conundrum_lang={},conundrum_db={},conundrum_fs={}",
                           &env_level, &env_level, &env_level, &env_level);
     pretty_env_logger::formatted_builder().parse_filters(filters.as_str()).init();
+    write_component_docs().expect("Writes component documentation without throwing an error.");
+    // `conundrum_docgen components` writes only the component documentation.
+    if std::env::args().nth(1).as_deref() == Some("components") {
+        return;
+    }
     if let Err(err) = write_supported_syntaxes() {
         eprintln!("Error: {:#?}", err);
     }
@@ -47,20 +54,28 @@ async fn main() {
                                              .expect("Writes rust emphasis parser without throwing an error.");
     ColorParserTemplate::gather_data().generate("packages/rust/conundrum/src/parsers/conundrum/color/color_parser.rs".to_string()).expect("Writes color parser without throwing an error.");
     EmphasisVariableMatch::gather_data().generate("packages/rust/conundrum/src/lang/lib/ui/ui_types/emphasis/variable_to_emphasis.rs".to_string()).expect("Writes css variable to emphasis without throwing an error.");
-    EmphasisDocs::gather_data().generate("docs/in_content_docs/emphasis-docs.mdx".to_string())
+    // In-content docs are written in Fluster's docs/in_content_docs, then embedded into the
+    // Conundrum crate by docgen:copyDocumentationToRust.
+    EmphasisDocs::gather_data().generate_in_fluster("docs/in_content_docs/emphasis-docs.mdx".to_string())
                                .expect("Writes emphasis docs without throwing an error.");
-    UnderlineDocs::gather_data().generate("docs/in_content_docs/components/underline.mdx".to_string())
+    UnderlineDocs::gather_data().generate_in_fluster("docs/in_content_docs/components/underline.mdx".to_string())
                                 .expect("Writes underline docs without throwing an error.");
-    HighlightDocs::gather_data().generate("docs/in_content_docs/components/highlight.mdx".to_string())
+    HighlightDocs::gather_data().generate_in_fluster("docs/in_content_docs/components/highlight.mdx".to_string())
                                 .expect("Writes highlight docs without throwing an error.");
     MCPToolNameList::gather_data().generate("packages/rust/conundrum_ts/src/code_gen/docgen/mcp_tool_names.ts".to_string())
         .expect("Failed to generated the MCPToolNameList typescript output.");
-    InitialNotePathsSwift::gather_data().generate("packages/swift/FlusterData/Sources/FlusterData/constants/initial_note_paths.swift".to_string())
+    InitialNotePathsSwift::gather_data().generate_in_fluster("packages/swift/FlusterData/Sources/FlusterData/constants/initial_note_paths.swift".to_string())
                                         .expect("Writes initial note paths to Swift");
-    let root = get_workspace_root();
-    let cdrm_path = std::path::Path::new(&root).join("packages").join("rust").join("conundrum").join("Cargo.toml");
-    let output_path = Builder::default().manifest_path(cdrm_path).build().unwrap();
-    println!("Wrote conundrum docs as json to {:?}", output_path);
+    // Rustdoc JSON needs a nightly toolchain, and nothing reads it yet (`parse_json_docs`
+    // below is commented out), so it only runs when asked for and never fails the build.
+    if std::env::var_os("CONUNDRUM_DOCGEN_RUSTDOC_JSON").is_some() {
+        let root = get_workspace_root();
+        let cdrm_path = std::path::Path::new(&root).join("packages").join("rust").join("conundrum").join("Cargo.toml");
+        match Builder::default().manifest_path(cdrm_path).build() {
+            Ok(output_path) => println!("Wrote conundrum docs as json to {:?}", output_path),
+            Err(err) => log::warn!("Skipped the rustdoc JSON output: {:?}", err),
+        }
+    }
     run_generated_generators().map_err(|e| {
                                   log::error!("Error: {}", e);
                                   DocGenError::GeneralError

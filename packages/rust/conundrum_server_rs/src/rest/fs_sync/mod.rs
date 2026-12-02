@@ -15,6 +15,9 @@
 //! 1. `POST /api/v1/fs_sync/manifest` → every note file with its SHA-256 hash.
 //! 2. `POST /api/v1/fs_sync/contents` → the contents of only the files the
 //!    client found to be new or changed.
+//! 3. `POST /api/v1/fs_sync/image_contents` → the same for image files, as
+//!    base64. Images only appear in the manifest when the client requests
+//!    their kinds.
 //!
 //! Bump [`models::FS_SYNC_PROTOCOL_VERSION`] whenever a response shape
 //! changes in a way older clients can't decode.

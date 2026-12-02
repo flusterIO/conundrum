@@ -2,6 +2,35 @@
     "name": "@conundrum/main",
     "version": "0.0.1",
     "description": "Don't use this directly, use the packages that depend on this like @conundrum/ts & @conundrum/wasm to setup your environment for Conundrum content.",
+    "license": "MIT",
+    "homepage": "https://github.com/flusterIO/conundrum",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/flusterIO/conundrum.git",
+        "directory": "packages/rust/conundrum"
+    },
+    "type": "module",
+    "sideEffects": [
+        "*.css",
+        "*.scss"
+    ],
+    "files": [
+        "src/output/html/standalone/conundrum.css",
+        "src/output/html/standalone/conundrum_input.scss"
+    ],
+    "exports": {
+        "./conundrum.css": {
+            "style": "./src/output/html/standalone/conundrum.css",
+            "import": "./src/output/html/standalone/conundrum.css",
+            "require": "./src/output/html/standalone/conundrum.css"
+        },
+        "./conundrum_input.scss": {
+            "style": "./src/output/html/standalone/conundrum_input.scss",
+            "import": "./src/output/html/standalone/conundrum_input.scss",
+            "require": "./src/output/html/standalone/conundrum_input.scss"
+        },
+        "./package.json": "./package.json"
+    },
     "keywords": [
         "academic",
         "fluster",
@@ -22,11 +51,6 @@
             "type": "github",
             "url": "https://github.com/flusterIO/fluster"
         }
-    ],
-    "type": "module",
-    "private": true,
-    "files": [
-        "src/output/html/standalone/conundrum.css"
     ],
     "scripts": {
         "build:rust": "cargo build --package conundrum_lang",
@@ -137,34 +161,19 @@
             ]
         }
     },
-    "types": "./dist/index.d.ts",
-    "main": "./dist/index.umd.js",
-    "exports": {
-        "./conundrum.css": {
-            "style": "./src/output/html/standalone/conundrum.css",
-            "import": "./src/output/html/standalone/conundrum.css",
-            "require": "./src/output/html/standalone/conundrum.css"
-        },
-        "./conundrum_input.scss": {
-            "style": "./src/output/html/standalone/conundrum_input.scss",
-            "import": "./src/output/html/standalone/conundrum_input.scss",
-            "require": "./src/output/html/standalone/conundrum_input.scss"
-        }
-    },
     "dependencies": {
-        "@conundrum/ts": "workspace:*",
         "@tailwindcss/container-queries": "0.1.1",
         "@tailwindcss/postcss": "4.1.10",
-        "motion": "12.39.0",
-        "react-player": "3.4.0",
-        "tailwind-merge": "3.3.0",
         "tailwindcss": "4.2.1"
     },
     "devDependencies": {
+        "@conundrum/ts": "workspace:*",
         "@tailwindcss/typography": "0.5.19",
-        "@tailwindcss/vite": "4.2.1"
+        "@tailwindcss/vite": "4.2.1",
+        "motion": "12.39.0",
+        "react-player": "3.4.0",
+        "tailwind-merge": "3.3.0"
     },
     "prettier": "../../shared_config/prettier.config.ts",
-    "packageManager": "pnpm@9.7.1",
-    "license": "MIT"
+    "packageManager": "pnpm@9.7.1"
 }

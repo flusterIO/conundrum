@@ -4,7 +4,19 @@
         "skipLibCheck": true,
         "module": "ESNext",
         "moduleResolution": "bundler",
-        "allowSyntheticDefaultImports": true
+        "allowSyntheticDefaultImports": true,
+        "strict": false,
+        "types": [
+            "*"
+        ],
+        "noUncheckedSideEffectImports": false,
+        "target": "ES2015",
+        "lib": [
+            "ES5",
+            "DOM",
+            "WebWorker.ImportScripts",
+            "ScriptHost"
+        ]
     },
     "include": [
         "vite.config.ts"

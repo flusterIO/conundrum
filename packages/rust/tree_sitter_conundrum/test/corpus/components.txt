@@ -1,0 +1,110 @@
+================================================================================
+Self-closing component inside a paragraph
+================================================================================
+
+See <EqRef id="my-equation" /> for details.
+
+--------------------------------------------------------------------------------
+
+(document
+  (paragraph
+    (component
+      (self_closing_tag
+        (tag_name)
+        (property
+          (property_name)
+          (string))))))
+
+================================================================================
+Component with properties and block children
+================================================================================
+
+<Card title="Hi" large={2} sidebar>
+
+**Bold** text
+
+- item
+</Card>
+
+--------------------------------------------------------------------------------
+
+(document
+  (paragraph
+    (component
+      (start_tag
+        (tag_name)
+        (property
+          (property_name)
+          (string))
+        (property
+          (property_name)
+          (expression))
+        (property
+          (property_name)))
+      (paragraph
+        (strong_emphasis))
+      (list_item
+        (list_marker))
+      (end_tag))))
+
+================================================================================
+Multi-line tag and nested components
+================================================================================
+
+<Grid large={2}>
+<Image
+    src="a.png"
+    centerSelf
+/>
+</Grid>
+
+--------------------------------------------------------------------------------
+
+(document
+  (paragraph
+    (component
+      (start_tag
+        (tag_name)
+        (property
+          (property_name)
+          (expression)))
+      (paragraph
+        (component
+          (self_closing_tag
+            (tag_name)
+            (property
+              (property_name)
+              (string))
+            (property
+              (property_name)))))
+      (end_tag))))
+
+================================================================================
+Inline component with children
+================================================================================
+
+<Admonition type="research">This is **speculative**.</Admonition>
+
+--------------------------------------------------------------------------------
+
+(document
+  (paragraph
+    (component
+      (start_tag
+        (tag_name)
+        (property
+          (property_name)
+          (string)))
+      (strong_emphasis)
+      (end_tag))))
+
+================================================================================
+Lowercase HTML stays text
+================================================================================
+
+Line one<br />
+
+--------------------------------------------------------------------------------
+
+(document
+  (paragraph))

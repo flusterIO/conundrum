@@ -1,5 +1,6 @@
 use std::fmt::Display;
 
+#[cfg(feature = "db")]
 use crate::ecosystem::db::db_traits::db_field::DatabaseField;
 use anyhow::Result;
 use fake::Dummy;
@@ -51,6 +52,7 @@ pub enum ConundrumColor {
     CSSVariable(CSSColorVariable),
 }
 
+#[cfg(feature = "db")]
 impl DatabaseField for ConundrumColor {
     fn field_definition(field_key: &'static str, nullable: bool) -> arrow_schema::Field {
         String::field_definition(field_key, nullable)

@@ -3,6 +3,8 @@ set dotenv-path := ".env.local"
 
 workspace := justfile_directory()
 
+fluster_repo := env("FLUSTER_IOS_ROOT")
+
 # List available commands.
 default:
     @just --list
@@ -10,6 +12,26 @@ default:
 # Format Rust code in the workspace.
 fmt:
     cargo fmt --all
+
+generate_readmes:
+	cd {{justfile_directory()}}/apps/conundrum_dashboard/src-tauri; cargo readme -o ../README.md
+	cd {{justfile_directory()}}/packages/rust/conundrum; cargo readme -o README.md
+	cd {{justfile_directory()}}/packages/rust/conundrum_macro_traits; cargo readme -o README.md
+	cd {{justfile_directory()}}/packages/rust/conundrum_logic; cargo readme -o README.md
+	cd {{justfile_directory()}}/packages/rust/conundrum_macros; cargo readme -o README.md
+	cd {{justfile_directory()}}/packages/rust/conundrum_workspace; cargo readme -o README.md
+	cd {{justfile_directory()}}/packages/rust/conundrum_docgen; cargo readme -o README.md
+	cd {{justfile_directory()}}/packages/rust/conundrum; cargo readme -o README.md
+	cd {{justfile_directory()}}/packages/rust/conundrum_fs; cargo readme -o README.md
+	cd {{justfile_directory()}}/packages/rust/conundrum_db; cargo readme -o README.md
+	cd {{justfile_directory()}}/packages/rust/conundrum_lsp; cargo readme -o README.md
+	cd {{justfile_directory()}}/packages/rust/conundrum_cli; cargo readme -o README.md
+	cd {{justfile_directory()}}/packages/rust/conundrum_swift; cargo readme -o README.md
+	cd {{justfile_directory()}}/packages/rust/conundrum_server_rs; cargo readme -o README.md
+	cd {{justfile_directory()}}/packages/rust/conundrum_config; cargo readme -o README.md
+
+docgen:
+    turbo docgen --force
 
 # Check every Rust package in the workspace.
 check:
@@ -37,6 +59,35 @@ post_codegen_cleanup:
 
 clear_macos_database:
 	trash "/Users/bigsexy/Library/Containers/com.fluster.flusterdesktop/Data/Library/Application Support/default.store"
+
+clean_both_repos:
+    cd {{justfile_directory()}}; cargo clean
+    cd {{fluster_repo}}; cargo clean
+
+# pnpm, not npm: only pnpm turns workspace:* dependencies into real versions when publishing.
+# To publish everything, use scripts/publish/npm/publish_all_cdrm.sh.
+publish_npm subpath access="public":
+    cd {{join(justfile_directory(), subpath)}}; pnpm publish --access {{access}} --no-git-checks
+
+# Rebuild the npm packages whose output the publish script checks. The wasm binary itself
+# (`pnpm build` in packages/rust/wasm/conundrum_wasm) is slow, so it isn't rebuilt here.
+build_npm_packages:
+    cd {{workspace}}/packages/rust/wasm/conundrum_wasm && pnpm build:ts
+    cd {{workspace}}/packages/typescript/conundrum_ts && pnpm build
+
+# Bump every npm package's version (patch, minor or major), then publish them all.
+publish_npm_bump level="patch": build_npm_packages
+    {{workspace}}/scripts/publish/npm/publish_all_cdrm.sh --bump {{level}}
+
+# Publish only the packages whose current version isn't on npm yet, e.g. to finish a
+# publish that failed part way. Never bumps a version.
+publish_npm_unpublished: build_npm_packages
+    {{workspace}}/scripts/publish/npm/publish_all_cdrm.sh
+
+# Build, pack and check every npm package without publishing anything.
+publish_npm_dry_run: build_npm_packages
+    {{workspace}}/scripts/publish/npm/publish_all_cdrm.sh --dry-run
+
 
 # Generate package documentation from the workspace sources.
 docs:

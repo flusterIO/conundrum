@@ -5,11 +5,17 @@ use crate::rest::fs_sync::note_file_kind::NoteFileKind;
 
 /// Incremented whenever a response shape changes incompatibly. Clients
 /// compare this against the version they were built for.
-pub const FS_SYNC_PROTOCOL_VERSION: u32 = 1;
+///
+/// - v2: image kinds in the manifest, and `POST /image_contents`.
+pub const FS_SYNC_PROTOCOL_VERSION: u32 = 2;
 
 /// Upper bound on the number of files a single `contents` request may ask
 /// for. Clients batch requests below this.
 pub const MAX_CONTENT_PATHS_PER_REQUEST: usize = 500;
+
+/// Upper bound on the number of files a single `image_contents` request may
+/// ask for. Lower than the text limit because images are much larger.
+pub const MAX_IMAGE_PATHS_PER_REQUEST: usize = 25;
 
 fn default_true() -> bool {
     true
@@ -23,7 +29,8 @@ pub struct ManifestRequest {
     pub respect_gitignore: bool,
     #[serde(default)]
     pub include_hidden: bool,
-    /// Kinds of files to include. Defaults to every [`NoteFileKind`].
+    /// Kinds of files to include. Defaults to the note kinds only
+    /// ([`NoteFileKind::notes`]); clients opt into images explicitly.
     #[serde(default)]
     pub file_kinds: Option<Vec<NoteFileKind>>,
 }
@@ -49,6 +56,7 @@ pub struct ManifestEntry {
     pub created_at_ms: Option<i64>,
     /// Lowercase hex SHA-256 of the raw file bytes.
     pub content_hash: String,
+    /// Empty for files that aren't notes, such as images.
     pub front_matter: ManifestFrontMatter,
 }
 
@@ -77,6 +85,24 @@ pub struct ContentsResponse {
 pub struct FileContent {
     pub relative_path: String,
     pub content: String,
+    pub content_hash: String,
+    pub modified_at_ms: i64,
+    pub created_at_ms: Option<i64>,
+}
+
+#[derive(Serialize, Debug, Clone)]
+pub struct ImageContentsResponse {
+    pub protocol_version: u32,
+    pub files: Vec<ImageContent>,
+    pub failures: Vec<FileIssue>,
+}
+
+#[derive(Serialize, Debug, Clone)]
+pub struct ImageContent {
+    pub relative_path: String,
+    pub file_kind: NoteFileKind,
+    /// The file's raw bytes, standard base64 with padding.
+    pub data_base64: String,
     pub content_hash: String,
     pub modified_at_ms: i64,
     pub created_at_ms: Option<i64>,

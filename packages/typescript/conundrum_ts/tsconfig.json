@@ -27,7 +27,11 @@
         "esModuleInterop": true,
         "verbatimModuleSyntax": false,
         "outDir": "dist",
-        "strict": true
+        "strict": true,
+        "types": [
+            "*"
+        ],
+        "noUncheckedSideEffectImports": false
     },
     "exclude": [
         "dist",

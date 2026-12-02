@@ -1,6 +1,6 @@
 use askama::Template;
 
-use crate::{traits::DocGenTemplate, workspace_utils::get_workspace_root_duplicate::get_workspace_root};
+use crate::{traits::DocGenTemplate, workspace_utils::get_workspace_root_duplicate::get_fluster_root};
 
 #[derive(Template)]
 #[template(path = "swift/get_initial_note_paths.txt", ext = "jinja")]
@@ -14,7 +14,8 @@ impl DocGenTemplate for InitialNotePathsSwift {
     }
 
     fn gather_data() -> Self {
-        let root = get_workspace_root();
+        // The seed notes are in Fluster's docs/seed.
+        let root = get_fluster_root();
         let dir_path = std::path::Path::new(&root).join("docs").join("seed");
         let dir_path_string = dir_path.to_str().expect("COnverts docs dir to string").to_string();
 

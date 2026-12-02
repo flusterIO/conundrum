@@ -1,7 +1,7 @@
 {
   "name": "@conundrum/frontend",
   "version": "1.0.0",
-  "description": "",
+  "description": "Some frontend components from the Conundrum ecosystem",
   "author": "",
   "type": "module",
   "scripts": {

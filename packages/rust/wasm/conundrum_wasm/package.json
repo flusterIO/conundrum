@@ -1,24 +1,41 @@
 {
     "name": "@conundrum/wasm",
     "version": "0.0.1",
-    "type": "module",
-    "scripts": {
-        "build": "RUSTFLAGS=\"-C target-feature=+atomics,+bulk-memory\" pnpm wasm-pack build --target web ./",
-        "build:ts": "tsc",
-        "buildProd": "CDRM_PROD_BUILD=true RUSTFLAGS=\"-C target-feature=+atomics,+bulk-memory\" pnpm wasm-pack build --target web ./",
-        "dev": "webpack serve"
+    "description": "The Conundrum parser compiled to WebAssembly, with TypeScript helpers.",
+    "license": "MIT",
+    "homepage": "https://github.com/flusterIO/conundrum",
+    "repository": {
+        "type": "git",
+        "url": "git+https://github.com/flusterIO/conundrum.git",
+        "directory": "packages/rust/wasm/conundrum_wasm"
     },
+    "type": "module",
+    "files": [
+        "pkg/conundrum_wasm.js",
+        "pkg/conundrum_wasm.d.ts",
+        "pkg/conundrum_wasm_bg.wasm",
+        "pkg/conundrum_wasm_bg.wasm.d.ts",
+        "dist"
+    ],
+    "module": "./pkg/conundrum_wasm.js",
+    "types": "./pkg/conundrum_wasm.d.ts",
     "exports": {
         ".": {
             "types": "./pkg/conundrum_wasm.d.ts",
-            "import": "./pkg/conundrum_wasm.js",
-            "require": "./pkg/conundrum_wasm.js"
+            "default": "./pkg/conundrum_wasm.js"
         },
         "./ts": {
             "types": "./dist/index.d.ts",
-            "import": "./dist/index.js",
-            "require": "./dist/index.js"
-        }
+            "default": "./dist/index.js"
+        },
+        "./conundrum_wasm_bg.wasm": "./pkg/conundrum_wasm_bg.wasm",
+        "./package.json": "./package.json"
+    },
+    "scripts": {
+        "build": "RUSTFLAGS=\"-C target-feature=+atomics,+bulk-memory\" pnpm wasm-pack build --target web ./ && rm -f pkg/.gitignore",
+        "build:ts": "tsc",
+        "buildProd": "CDRM_PROD_BUILD=true RUSTFLAGS=\"-C target-feature=+atomics,+bulk-memory\" pnpm wasm-pack build --target web ./ && rm -f pkg/.gitignore",
+        "dev": "webpack serve"
     },
     "dependencies": {
         "ghostty-web": "0.4.0"
@@ -31,7 +48,9 @@
         "ts-node": "10.9.2",
         "webpack": "5.105.4",
         "webpack-cli": "6.0.1",
-        "webpack-dev-server": "5.2.3"
+        "webpack-dev-server": "5.2.3",
+        "typescript": "npm:@typescript/typescript6@^6.0.2",
+        "@typescript/native": "npm:typescript@^7.0.2"
     },
     "packageManager": "pnpm@9.7.1"
 }

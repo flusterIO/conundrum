@@ -41,9 +41,19 @@ export default defineConfig({
                     __dirname,
                     "./src/prebuilt_ui/blog/index_ssr.ts",
                 ),
+                codegenTypeshare: path.resolve(__dirname, "./src/code_gen/typeshare/conundrum.ts"),
+                codegenTypeshareServer: path.resolve(
+                    __dirname,
+                    "./src/code_gen/typeshare_server/conundrum_server_rs.ts",
+                ),
+                codegenTypeshareDb: path.resolve(__dirname, "./src/code_gen/typeshare_db/conundrum_db.ts"),
+                codegenDocgen: path.resolve(__dirname, "./src/code_gen/docgen/index.ts"),
             },
+            // .mjs/.cjs so Node reads each format correctly without a "type" field (a
+            // CommonJS file named .js inside a "type": "module" package, or the reverse,
+            // fails to load).
             fileName(format, entryName) {
-                return `${entryName}.${format}.js`;
+                return `${entryName}.${format === "es" ? "mjs" : "cjs"}`;
             },
             name: "@conundrum/ts",
         },

@@ -1,4 +1,4 @@
-use rust_embed::Embed;
+use rust_embed::RustEmbed;
 
 use crate::{
     embedded::{
@@ -8,28 +8,24 @@ use crate::{
     output::general::component_constants::component_ids::EmbeddableComponentId,
 };
 
-/// A simple lookup table for the embedded component-specific documentation.
-#[derive(Embed)]
-#[folder = "src/embedded/component_docs/"]
+/// A simple lookup table for the embedded component-specific documentation, written by
+/// `conundrum_docgen` to `docs/index/components/` at the repository root as
+/// `<id>-<format>.mdx` (see [`EmbeddableComponentId::to_embedded_file_name`]).
+#[derive(RustEmbed)]
+#[folder = "../../../docs/index/components/"]
 pub struct EmbeddedComponentDocs;
 
 impl EmbeddedComponentDocs {
     pub fn read_string(fp: &str) -> Option<String> {
-        if let Some(res) = EmbeddedComponentDocs::get(fp)
-           && let Ok(body) = std::str::from_utf8(res.data.as_ref())
-        {
-            Some(body.to_string())
-        } else {
-            None
-        }
+        EmbeddedComponentDocs::get(fp)
+            .and_then(|file| String::from_utf8(file.data.into_owned()).ok())
     }
 
-    pub fn get_incontent_docs_by_id(id: &EmbeddableComponentId, format: &InContentDocumentationFormat) -> String {
-        if let Some(res) = EmbeddedComponentDocs::get(&id.to_embedded_file_name(format))
-           && let Ok(body) = std::str::from_utf8(res.data.as_ref())
-        {
-            return body.to_string();
-        }
-        MDX_DOCUMENTATION_ERROR_TEXT.to_string()
+    pub fn get_incontent_docs_by_id(
+        id: &EmbeddableComponentId,
+        format: &InContentDocumentationFormat,
+    ) -> String {
+        Self::read_string(&id.to_embedded_file_name(format))
+            .unwrap_or_else(|| MDX_DOCUMENTATION_ERROR_TEXT.to_string())
     }
 }

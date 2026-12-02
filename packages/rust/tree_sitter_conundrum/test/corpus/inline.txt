@@ -1,0 +1,68 @@
+================================================================================
+Emphasis, code, emoji and footnotes
+================================================================================
+
+Use `x = 1{:python}` with _it_ **bold** ***both*** ~~no~~ :rocket: [^1]
+
+--------------------------------------------------------------------------------
+
+(document
+  (paragraph
+    (code_span
+      (code_span_delimiter)
+      (code_span_content)
+      (code_span_language)
+      (code_span_delimiter))
+    (emphasis)
+    (strong_emphasis)
+    (strong_emphasis_italic)
+    (strikethrough)
+    (emoji)
+    (footnote_reference)))
+
+================================================================================
+Code span whose content looks like a language
+================================================================================
+
+Use `{:myLanguage}{:shell}` and `a {b} c` and `{:python}`
+
+--------------------------------------------------------------------------------
+
+(document
+  (paragraph
+    (code_span
+      (code_span_delimiter)
+      (code_span_content)
+      (code_span_language)
+      (code_span_delimiter))
+    (code_span
+      (code_span_delimiter)
+      (code_span_content)
+      (code_span_delimiter))
+    (code_span
+      (code_span_delimiter)
+      (code_span_language)
+      (code_span_delimiter))))
+
+================================================================================
+Math, citations, tags and links
+================================================================================
+
+$E=mc^2$ [[cite:einstein]] [[#physics]] [note](note:abc) [h](id:top) [web](https://x.com)
+
+--------------------------------------------------------------------------------
+
+(document
+  (paragraph
+    (inline_math)
+    (citation)
+    (tag)
+    (link
+      (link_text)
+      (note_destination))
+    (link
+      (link_text)
+      (id_destination))
+    (link
+      (link_text)
+      (link_destination))))

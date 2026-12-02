@@ -1,5 +1,6 @@
 import { execReplacers, Replacer, ReplacerData } from "./exec_replacer";
 
+// This HEADING_MARKER must match the string applied in the Fluster package.
 export const HEADING_MARKER =
     "// This note has been modified by the build script. All work done here will be lost.";
 

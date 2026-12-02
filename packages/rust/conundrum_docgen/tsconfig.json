@@ -6,6 +6,12 @@
         "module": "ESNext",
         "strictNullChecks": true,
         "allowSyntheticDefaultImports": true,
-        "moduleResolution": "bundler"
+        "moduleResolution": "bundler",
+        "strict": false,
+        "types": [
+            "*"
+        ],
+        "noUncheckedSideEffectImports": false,
+        "target": "ES2015"
     }
 }

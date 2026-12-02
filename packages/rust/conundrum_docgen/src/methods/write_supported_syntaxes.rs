@@ -4,7 +4,7 @@ use askama::{Result, Template};
 use conundrum_lang::lang::runtime::queries::code::get_supported_syntaxes::get_supported_syntaxes;
 use tabled::{Table, settings::Style};
 
-use crate::workspace_utils::get_workspace_root_duplicate::get_workspace_root;
+use crate::workspace_utils::get_workspace_root_duplicate::get_fluster_root;
 
 #[derive(Clone, tabled::Tabled)]
 pub struct SupportedThemeEnumVariant {
@@ -66,7 +66,7 @@ pub fn write_supported_syntaxes() -> Result<(), std::io::Error> {
     let docs_content = templ.render().expect("Renders supported syntax documentation without throwing an error.");
 
     let output_path =
-        std::path::Path::new(&get_workspace_root()).join("docs").join("in_content_docs").join("supported-syntaxes.mdx");
+        std::path::Path::new(&get_fluster_root()).join("docs").join("in_content_docs").join("supported-syntaxes.mdx");
 
     std::fs::write(output_path, docs_content)?;
     Ok(())

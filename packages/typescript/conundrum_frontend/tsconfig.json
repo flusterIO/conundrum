@@ -5,7 +5,6 @@
         "vite-env.d.ts"
     ],
     "compilerOptions": {
-        "baseUrl": ".",
         "strictNullChecks": true,
         "esModuleInterop": true,
         "moduleResolution": "bundler",
@@ -20,7 +19,15 @@
             ],
             "#/*": [
                 "./src/features/*"
+            ],
+            "*": [
+                "./*"
             ]
-        }
+        },
+        "strict": false,
+        "types": [
+            "*"
+        ],
+        "noUncheckedSideEffectImports": false
     }
 }

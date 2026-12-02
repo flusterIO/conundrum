@@ -1,8 +1,10 @@
+#[cfg(feature = "db")]
 use arrow_schema::{DataType, Field, Fields};
 use serde::{Deserialize, Serialize};
 
+#[cfg(feature = "db")]
+use crate::ecosystem::db::db_traits::db_field::DatabaseField;
 use crate::{
-    ecosystem::db::db_traits::db_field::DatabaseField,
     lang::lib::ui::ui_types::emphasis::emphasis_model::Emphasis,
     output::html::web_specific_traits::css_value_representable::CSSInlineHtmlValuePairRepresentable,
     parsers::conundrum::color::{color_pair::ColorPair, conundrum_color::ConundrumColor},
@@ -14,6 +16,7 @@ pub struct ColorSchemeGroup<T> {
     pub dark: T,
 }
 
+#[cfg(feature = "db")]
 impl<T: DatabaseField> DatabaseField for ColorSchemeGroup<T> {
     fn field_definition(field_key: &'static str, nullable: bool) -> Field {
         Field::new(

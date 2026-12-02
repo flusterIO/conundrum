@@ -1,6 +1,13 @@
 {
     "compilerOptions": {
         "target": "ESNext",
-        "allowSyntheticDefaultImports": true
+        "allowSyntheticDefaultImports": true,
+        "strict": false,
+        "types": [
+            "*"
+        ],
+        "noUncheckedSideEffectImports": false,
+        "module": "ES2015",
+        "moduleResolution": "bundler"
     }
 }

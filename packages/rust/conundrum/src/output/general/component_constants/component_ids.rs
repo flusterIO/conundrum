@@ -122,14 +122,10 @@ mod tests {
     #[test]
     fn all_in_content_documentation_exists() {
         let root = get_workspace_root();
-        let p = std::path::Path::new(&root).join("packages")
-                                           .join("rust")
-                                           .join("conundrum")
-                                           .join("src")
-                                           .join("embedded")
-                                           .join("component_docs");
+        // Where `EmbeddedComponentDocs` embeds them from, written by conundrum_docgen.
+        let p = std::path::Path::new(&root).join("docs").join("index").join("components");
         let file_names =
-            get_file_names_in_dir(&p).expect("Reads 'component_docs' notes directory without throwing an error.");
+            get_file_names_in_dir(&p).expect("Reads the docs/index/components directory without throwing an error.");
         for doc_format in InContentDocumentationFormat::iter() {
             for id in EmbeddableComponentId::iter() {
                 let file_name_should_exist = id.to_embedded_file_name(&doc_format.clone());

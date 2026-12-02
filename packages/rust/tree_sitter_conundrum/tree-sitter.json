@@ -5,21 +5,25 @@
       "name": "conundrum",
       "camelcase": "Conundrum",
       "title": "Conundrum",
-      "scope": "source.conundrum",
+      "scope": "source.cdrm",
       "file-types": [
-        "mdx",
-        "conundrum",
-        "md",
-        "flstr"
+        "cdrm",
+        "conundrum"
       ],
       "injection-regex": "^conundrum$",
-      "class-name": "TreeSitterConundrum"
+      "class-name": "TreeSitterConundrum",
+      "highlights": [
+        "queries/highlights.scm"
+      ],
+      "injections": [
+        "queries/injections.scm"
+      ]
     }
   ],
   "metadata": {
     "version": "0.1.0",
     "license": "MIT",
-    "description": "A Rust powered superset of mdx.",
+    "description": "Conundrum: a superset of Markdown/MDX.",
     "authors": [
       {
         "name": "Andrew Mueller (fluster.eyeoh@gmail.com)",

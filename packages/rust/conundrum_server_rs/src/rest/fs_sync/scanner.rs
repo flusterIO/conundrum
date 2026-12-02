@@ -2,9 +2,12 @@
 use ignore::WalkBuilder;
 
 use crate::rest::fs_sync::{
-    models::{FS_SYNC_PROTOCOL_VERSION, FileIssue, ManifestEntry, ManifestRequest, ManifestResponse},
-    note_file::{NoteFile, system_time_to_ms},
-    note_file_kind::NoteFileKind,
+    models::{
+        FS_SYNC_PROTOCOL_VERSION, FileIssue, FileIssueReason, ManifestEntry, ManifestFrontMatter, ManifestRequest,
+        ManifestResponse,
+    },
+    note_file::{MAX_IMAGE_FILE_BYTES, NoteFile, RawFile, system_time_to_ms},
+    note_file_kind::{NoteFileKind, SyncFileCategory},
     path_scope::SyncRoot,
 };
 
@@ -19,7 +22,7 @@ impl From<&ManifestRequest> for ScanOptions {
     fn from(request: &ManifestRequest) -> ScanOptions {
         ScanOptions { respect_gitignore: request.respect_gitignore,
                       include_hidden: request.include_hidden,
-                      file_kinds: request.file_kinds.clone().unwrap_or_else(NoteFileKind::all) }
+                      file_kinds: request.file_kinds.clone().unwrap_or_else(NoteFileKind::notes) }
     }
 }
 
@@ -62,14 +65,8 @@ pub fn scan(root: &SyncRoot, options: &ScanOptions) -> ManifestResponse {
             log::warn!("fs_sync: skipping a path that is not valid UTF-8 or not inside the root.");
             continue;
         };
-        match NoteFile::read(path) {
-            Ok(file) => entries.push(ManifestEntry { front_matter: file.front_matter(),
-                                                     relative_path,
-                                                     file_kind,
-                                                     size_bytes: file.size_bytes,
-                                                     modified_at_ms: file.modified_at_ms,
-                                                     created_at_ms: file.created_at_ms,
-                                                     content_hash: file.content_hash }),
+        match manifest_entry(path, relative_path.clone(), file_kind) {
+            Ok(entry) => entries.push(entry),
             Err(reason) => skipped.push(FileIssue { relative_path, reason }),
         }
     }
@@ -84,6 +81,36 @@ pub fn scan(root: &SyncRoot, options: &ScanOptions) -> ManifestResponse {
                        skipped }
 }
 
+/// Notes are read as text so their front matter can identify them; images
+/// only need their bytes hashed.
+fn manifest_entry(path: &std::path::Path,
+                  relative_path: String,
+                  file_kind: NoteFileKind)
+                  -> Result<ManifestEntry, FileIssueReason> {
+    match file_kind.category() {
+        SyncFileCategory::Note => {
+            let file = NoteFile::read(path)?;
+            Ok(ManifestEntry { front_matter: file.front_matter(),
+                               relative_path,
+                               file_kind,
+                               size_bytes: file.size_bytes,
+                               modified_at_ms: file.modified_at_ms,
+                               created_at_ms: file.created_at_ms,
+                               content_hash: file.content_hash })
+        }
+        SyncFileCategory::Image => {
+            let file = RawFile::read(path, MAX_IMAGE_FILE_BYTES)?;
+            Ok(ManifestEntry { front_matter: ManifestFrontMatter::default(),
+                               relative_path,
+                               file_kind,
+                               size_bytes: file.size_bytes,
+                               modified_at_ms: file.modified_at_ms,
+                               created_at_ms: file.created_at_ms,
+                               content_hash: file.content_hash })
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -92,7 +119,7 @@ mod tests {
     fn options() -> ScanOptions {
         ScanOptions { respect_gitignore: true,
                       include_hidden: false,
-                      file_kinds: NoteFileKind::all() }
+                      file_kinds: NoteFileKind::notes() }
     }
 
     fn paths(response: &ManifestResponse) -> Vec<&str> {
@@ -127,7 +154,7 @@ mod tests {
 
         let everything = ScanOptions { respect_gitignore: false,
                                        include_hidden: true,
-                                       file_kinds: NoteFileKind::all() };
+                                       file_kinds: NoteFileKind::notes() };
         assert_eq!(paths(&scan(&root, &everything)), vec![".hidden/secret.cdrm", "drafts/skip.cdrm", "keep.cdrm"]);
     }
 
@@ -140,6 +167,26 @@ mod tests {
         let only_cdrm = ScanOptions { file_kinds: vec![NoteFileKind::Cdrm],
                                       ..options() };
         assert_eq!(paths(&scan(&root, &only_cdrm)), vec!["a.cdrm"]);
+    }
+
+    #[test]
+    fn includes_images_only_when_requested() {
+        let dir = TempDir::new("scan_images");
+        dir.write("a.cdrm", "# A");
+        std::fs::create_dir_all(dir.path().join("assets")).unwrap();
+        std::fs::write(dir.path().join("assets/diagram.png"), [0x89, 0x50, 0x4e, 0x47, 0xff]).unwrap();
+        let root = SyncRoot::open(dir.path().to_str().unwrap()).unwrap();
+
+        assert_eq!(paths(&scan(&root, &options())), vec!["a.cdrm"]);
+
+        let with_images = ScanOptions { file_kinds: NoteFileKind::all(),
+                                        ..options() };
+        let response = scan(&root, &with_images);
+        assert_eq!(paths(&response), vec!["a.cdrm", "assets/diagram.png"]);
+        let image = &response.entries[1];
+        assert_eq!(image.file_kind, NoteFileKind::Png);
+        assert_eq!(image.size_bytes, 5);
+        assert!(image.front_matter.user_defined_id.is_none());
     }
 
     #[test]

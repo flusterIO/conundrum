@@ -15,6 +15,17 @@
             ]
         },
         "docgen:internalDiagrams": {},
+        "docgen:components": {
+            "inputs": [
+                "./src/documentation/components/*",
+                "./templates/components/*",
+                "../conundrum/src/ecosystem/docgen/component_configs/**",
+                "../conundrum/src/embedded/component_docs/*"
+            ],
+            "dependsOn": [
+                "docgen:gatherComponentDocs"
+            ]
+        },
         "docgen:gatherComponentDocs": {},
         "docgen:buildCrossLanguage": {},
         "docgen:main": {
@@ -26,11 +37,13 @@
                 "docgen:internalDiagrams"
             ],
             "dependsOn": [
+                "generate_generators",
                 "docgen:buildCrossLanguage",
                 "docgen:gatherComponentDocs",
                 "docgen:writeComponentList"
             ]
         },
+        "generate_generators": {},
         "docgen:cleanupGeneratedTypes": {
             "dependsOn": [
                 "docgen:main"

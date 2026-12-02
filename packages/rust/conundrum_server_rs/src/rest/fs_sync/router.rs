@@ -8,4 +8,5 @@ use crate::rest::fs_sync::handlers;
 pub fn get_fs_sync_router() -> Router<Arc<ServerState>> {
     Router::<Arc<ServerState>>::new().route("/manifest", post(handlers::manifest))
                                      .route("/contents", post(handlers::contents))
+                                     .route("/image_contents", post(handlers::image_contents))
 }

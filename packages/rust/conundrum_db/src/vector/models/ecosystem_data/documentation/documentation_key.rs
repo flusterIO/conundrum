@@ -16,12 +16,12 @@ pub enum DocumentationKey {
     #[strum(to_string = "protocol/language/conundrum_lang.cdrm")]
     #[serde(rename = "protocol/language/conundrum_lang.cdrm")]
     ConundrumLang,
-    #[strum(to_string = "legal/soul.cdrm")]
-    #[serde(rename = "legal/soul.cdrm")]
-    Soul,
     #[strum(to_string = "legal/license.cdrm")]
     #[serde(rename = "legal/license.cdrm")]
     License,
+    #[strum(to_string = "legal/soul.cdrm")]
+    #[serde(rename = "legal/soul.cdrm")]
+    Soul,
     #[strum(to_string = "api/developer/warnings.cdrm")]
     #[serde(rename = "api/developer/warnings.cdrm")]
     Warnings,
@@ -34,8 +34,8 @@ impl Into<String> for DocumentationKey {
              Self::Intro => include_str!("../../../../../vendor/docs/generated/vector/usage/intro.cdrm").to_string(),
              Self::ConundrumProtocol => include_str!("../../../../../vendor/docs/generated/vector/protocol/conundrum_protocol.cdrm").to_string(),
              Self::ConundrumLang => include_str!("../../../../../vendor/docs/generated/vector/protocol/language/conundrum_lang.cdrm").to_string(),
-             Self::Soul => include_str!("../../../../../vendor/docs/generated/vector/legal/soul.cdrm").to_string(),
              Self::License => include_str!("../../../../../vendor/docs/generated/vector/legal/license.cdrm").to_string(),
+             Self::Soul => include_str!("../../../../../vendor/docs/generated/vector/legal/soul.cdrm").to_string(),
              Self::Warnings => include_str!("../../../../../vendor/docs/generated/vector/api/developer/warnings.cdrm").to_string(),
          }
      }
