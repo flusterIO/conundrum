@@ -60,13 +60,22 @@ pub fn get_title_group(content: String,
 
 #[cfg(test)]
 mod tests {
-    use fluster_core_utilities::test_utilities::get_test_mdx_content;
-
     use super::*;
 
     #[test]
     fn gets_proper_title_group() {
-        let test_content = get_test_mdx_content::get_test_note_content_with_everything();
+        let test_content = r#"---
+title: My Notes title
+---
+
+# Metuque at _inferius_ nebulas
+> My note with a subtitle
+
+## Inprudens causae
+
+Lorem markdownum coniecto subnectite certo iussa.
+"#
+        .to_string();
 
         let title_group =
             get_title_group(test_content,

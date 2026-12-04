@@ -44,7 +44,6 @@ pub fn jsx_properties_string(input: &mut ConundrumInput) -> ConundrumModalResult
 mod tests {
     use std::ops::Deref;
 
-    use fluster_core_utilities::core_types::fluster_error::FlusterError;
     use winnow::Parser;
 
     use crate::{
@@ -73,9 +72,9 @@ mod tests {
         let value = match *res.value {
             ParsedElement::Javascript(js) => match js {
                 ParsedJavascriptElement::Object(n) => Ok(n),
-                _ => Err(FlusterError::ConundrumParsingError),
+                _ => Err("not an object"),
             },
-            _ => Err(FlusterError::ConundrumParsingError),
+            _ => Err("not an object"),
         };
         assert!(value.is_ok(), "Returns an object type.");
         let x = value.unwrap();
