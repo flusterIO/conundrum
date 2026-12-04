@@ -27,6 +27,9 @@ pub struct LogicOutcome {
     pub printed: Vec<String>,
     /// The block's final value, formatted. `None` when it ends in a statement or `()`.
     pub value: Option<String>,
+    /// LaTeX for the final value when it's a symbolic expression (`cdrm_math::Expr`), so it can
+    /// be shown as math. `value` still holds its plain-text form.
+    pub value_latex: Option<String>,
     /// A compile or runtime error, formatted with its position.
     pub error: Option<String>,
 }
@@ -105,9 +108,13 @@ impl LogicRuntime {
                 match engine.eval_ast_with_scope::<Dynamic>(&mut scope, &merged) {
                     Ok(value) => LogicOutcome { printed: printed.lock().clone(),
                                                 value: format_dynamic(&value),
+                                                value_latex: value.clone()
+                                                                  .try_cast::<cdrm_math::Expr>()
+                                                                  .map(|e| e.latex()),
                                                 error: None },
                     Err(e) => LogicOutcome { printed: printed.lock().clone(),
                                              value: None,
+                                             value_latex: None,
                                              error: Some(format!("{}", e)) },
                 }
             }
@@ -275,6 +282,8 @@ pub fn build_engine(printed: Option<Arc<Mutex<Vec<String>>>>) -> Engine {
     }
 
     register_helpers(&mut engine);
+    // Symbolic math: `expr`, `sym`, `diff`, `integrate`, `taylor`, `solve`, `latex`, `lambdify`, ….
+    cdrm_math::register(&mut engine);
     engine
 }
 

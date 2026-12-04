@@ -40,6 +40,30 @@ impl Default for TerminalGraphics {
     }
 }
 
+/// Whether this build can draw math and plots as images. Without the `terminal_graphics` feature,
+/// math is always shown as LaTeX, so tools should say so rather than fail quietly.
+pub const AVAILABLE: bool = cfg!(feature = "terminal_graphics");
+
+/// Formulas that couldn't be drawn since the last [`take_failures`], with RaTeX's reason. Logged
+/// too, but a full-screen program (`cdrm tui`) hides stderr, so tools read them from here.
+static FAILURES: std::sync::Mutex<Vec<String>> = std::sync::Mutex::new(Vec::new());
+
+/// Takes the formulas that couldn't be drawn since the last call.
+pub fn take_failures() -> Vec<String> {
+    FAILURES.lock().map(|mut f| std::mem::take(&mut *f)).unwrap_or_default()
+}
+
+#[cfg_attr(not(feature = "terminal_graphics"), allow(dead_code))]
+fn record_failure(message: String) {
+    log::warn!("{}", message);
+    if let Ok(mut failures) = FAILURES.lock() {
+        // Enough to explain; a note full of one unsupported command shouldn't grow this forever.
+        if failures.len() < 20 {
+            failures.push(message);
+        }
+    }
+}
+
 /// The state's graphics settings, if the terminal can show images.
 pub fn graphics(res: &ArcState) -> Option<TerminalGraphics> {
     res.read_arc().terminal_graphics.clone()
@@ -52,7 +76,10 @@ pub fn block_math(res: &ArcState, latex: &str) -> Option<String> {
         let g = graphics(res)?;
         let cell_h = g.cell_px.map(|c| c.1 as f32).unwrap_or(40.0);
         let png = render_png(&format!("\\displaystyle {}", latex), cell_h * EM_PER_CELL_HEIGHT, g.foreground)?;
-        let (_, h) = png_size(&png)?;
+        let Some((_, h)) = png_size(&png) else {
+            record_failure(format!("RaTeX returned something that isn't a PNG for `{}`", latex));
+            return None;
+        };
         let rows = ((h as f32 / cell_h).ceil() as u16).max(1);
         // Native size when the cell size is known; otherwise scale to the rows reserved.
         let scale_rows = if g.cell_px.is_some() { None } else { Some(rows) };
@@ -103,7 +130,7 @@ fn render_png(latex: &str, font_size: f32, (r, g, b): (u8, u8, u8)) -> Option<Ve
     use ratex_render::{RenderOptions, render_to_png};
 
     let colored = format!("{{\\color{{#{:02x}{:02x}{:02x}}}{}}}", r, g, b, latex);
-    let nodes = ratex_parser::parse(&colored).map_err(|e| log::warn!("Couldn't parse math for the terminal ({}): {:?}", latex, e))
+    let nodes = ratex_parser::parse(&colored).map_err(|e| record_failure(format!("Couldn't parse `{}`: {:?}", latex, e)))
                                              .ok()?;
     let list = to_display_list(&layout(&nodes, &LayoutOptions::default()));
     let mut background = ratex_types::color::Color::WHITE;
@@ -112,7 +139,7 @@ fn render_png(latex: &str, font_size: f32, (r, g, b): (u8, u8, u8)) -> Option<Ve
                                   padding: (font_size * 0.08).round(),
                                   background_color: background,
                                   ..RenderOptions::default() };
-    render_to_png(&list, &options).map_err(|e| log::warn!("Couldn't draw math for the terminal ({}): {:?}", latex, e))
+    render_to_png(&list, &options).map_err(|e| record_failure(format!("Couldn't draw `{}`: {:?}", latex, e)))
                                   .ok()
 }
 

@@ -42,6 +42,9 @@ pub fn run(path: Option<PathBuf>) -> Result<()> {
     // Ask the terminal what images it can show (after entering the alternate screen, before
     // reading events). Halfblocks would turn formulas into blurs, so math stays text then.
     let (images, math_note) = match ratatui_image::picker::Picker::from_query_stdio() {
+        _ if !conundrum_lang::output::text::terminal_graphics::AVAILABLE => {
+            (None, Some(String::from("math as text: this cdrm was built without terminal_graphics")))
+        }
         Ok(picker) if !matches!(picker.protocol_type(), ratatui_image::picker::ProtocolType::Halfblocks) => {
             let font = picker.font_size();
             let settings = crate::terminal_images::graphics(Some((font.width, font.height)));
@@ -307,6 +310,8 @@ impl App {
             String::from("preview")
         };
         if let Some(note) = &self.math_note {
+            preview_state += &format!(" · {}", note);
+        } else if let Some(note) = self.preview.math_failure_note() {
             preview_state += &format!(" · {}", note);
         }
         frame.render_widget(title(file, self.focus == Focus::Editor), left);

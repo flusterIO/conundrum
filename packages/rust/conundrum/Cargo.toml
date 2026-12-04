@@ -94,6 +94,8 @@ askama-enum = { version = "0.0.2", features = ["docsrs"]}
 # Runs `<Logic>` blocks and plot functions. `sync` because parse state is shared across threads;
 # `no_time` because notes have no use for timestamps and it keeps the wasm build simple.
 rhai = { version = "1", features = ["sync", "no_time"] }
+# Symbolic math in `<Logic>` blocks: `expr("x^2").diff("x")`, LaTeX output, numeric functions.
+cdrm_math = { path = "../cdrm_math" }
 askama-markdown-cmark = "0.4.0"
 wildmatch = { version = "2.6.1", features = ["serde"] }
 base64 = "0.22.1"

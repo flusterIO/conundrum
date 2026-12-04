@@ -36,6 +36,14 @@ fn format_value(value: &Dynamic, nested: bool) -> String {
         }
         return format!("[{}]", parts.join(", "));
     }
+    // Symbolic expressions and numeric functions from `cdrm_math`, which Rhai would otherwise show
+    // by type name.
+    if let Some(e) = value.clone().try_cast::<cdrm_math::Expr>() {
+        return e.to_string();
+    }
+    if let Some(f) = value.clone().try_cast::<cdrm_math::NumericFn>() {
+        return format!("NumericFn({})", f.vars().join(", "));
+    }
     if value.is_map() {
         if let Some(map) = value.clone().try_cast::<rhai::Map>() {
             let mut parts: Vec<String> = map.iter()

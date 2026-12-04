@@ -64,8 +64,10 @@ pub struct Preview {
     /// Each compile gets a number, so a slow compile can't overwrite a newer one.
     generation: u64,
     compiling: bool,
-    sender: Sender<(u64, String)>,
-    results: Receiver<(u64, String)>,
+    /// Formulas the last compile couldn't draw, with the reason (shown in the pane's title).
+    math_failures: Vec<String>,
+    sender: Sender<(u64, String, Vec<String>)>,
+    results: Receiver<(u64, String, Vec<String>)>,
 }
 
 impl Preview {
@@ -84,6 +86,7 @@ impl Preview {
                   placed: Vec::new(),
                   generation: 0,
                   compiling: false,
+                  math_failures: Vec::new(),
                   sender,
                   results }
     }
@@ -136,16 +139,28 @@ impl Preview {
                 }
                 Err(e) => ansi::fg(AnsiColor::Red, &format!("Couldn't read {}: {}", file.display(), e)),
             };
-            let _ = sender.send((generation, text));
+            // Formulas RaTeX couldn't draw; the global list is cleared for the next compile.
+            let failures = conundrum_lang::output::text::terminal_graphics::take_failures();
+            let _ = sender.send((generation, text, failures));
         });
+    }
+
+    /// Why some math is shown as text after the last compile, if any formula couldn't be drawn.
+    pub fn math_failure_note(&self) -> Option<String> {
+        let first = self.math_failures.first()?;
+        Some(match self.math_failures.len() {
+            1 => format!("1 formula as text: {}", first),
+            n => format!("{} formulas as text, first: {}", n, first),
+        })
     }
 
     /// Takes in finished compiles. Returns true when the preview changed.
     pub fn pump(&mut self) -> bool {
         let mut changed = false;
-        while let Ok((generation, text)) = self.results.try_recv() {
+        while let Ok((generation, text, failures)) = self.results.try_recv() {
             if generation == self.generation {
                 self.text = Some(text);
+                self.math_failures = failures;
                 self.compiling = false;
                 self.screen = None;
                 changed = true;

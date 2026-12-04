@@ -22,7 +22,7 @@ use crate::{
     },
     parsers::{
         conundrum::{
-            logic::object::object::ConundrumObject,
+            logic::{object::object::ConundrumObject, string::conundrum_string::ConundrumString},
             rhai::{
                 logic_runtime::{LogicOutcome, LogicRuntime},
                 rhai_value_format::escape_html,
@@ -132,17 +132,22 @@ impl LogicComponent {
         let outcome = Self::runtime(res).evaluate(&self.code);
         match (&outcome.error, &outcome.value) {
             (Some(e), _) => self.html_error(e),
-            (None, Some(v)) => format!(r#"<span class="cdrm-logic-inline font-mono">{}</span>"#, escape_html(v)),
+            (None, Some(v)) => match outcome.value_latex.as_deref().and_then(|l| math_html(l, false, res)) {
+                Some(math) => format!(r#"<span class="cdrm-math cdrm-math-inline">{}</span>"#, math),
+                None => format!(r#"<span class="cdrm-logic-inline font-mono">{}</span>"#, escape_html(v)),
+            },
             (None, None) => String::new(),
         }
     }
 
-    fn outcome_html(outcome: &LogicOutcome, mode: LogicRenderMode) -> String {
+    fn outcome_html(outcome: &LogicOutcome, mode: LogicRenderMode, res: &ArcState) -> String {
         let mut lines: Vec<String> = Vec::new();
         if mode == LogicRenderMode::All {
             lines.extend(outcome.printed.iter().cloned());
         }
-        if let Some(value) = &outcome.value {
+        // A symbolic result is shown as display math below any printed lines.
+        let math = outcome.value_latex.as_deref().and_then(|l| math_html(l, true, res));
+        if let (Some(value), None) = (&outcome.value, &math) {
             lines.push(value.clone());
         }
         let mut html = String::new();
@@ -152,6 +157,9 @@ impl LogicComponent {
                           .map(|line| format!(r#"<div class="cdrm-logic-output-line">{}</div>"#, escape_html(line)))
                           .collect::<String>();
             html += "</div>";
+        }
+        if let Some(math) = math {
+            html += &format!(r#"<div class="cdrm-logic-math cdrm-math cdrm-math-block mt-2 overflow-x-auto">{}</div>"#, math);
         }
         if let Some(error) = &outcome.error {
             html += &format!(
@@ -201,7 +209,7 @@ impl HtmlJsComponentResult for LogicComponent {
             html += &self.code_block().to_html_js_component(Arc::clone(&res))?;
         }
         if let Some(outcome) = self.outcome(&res) {
-            html += &Self::outcome_html(&outcome, self.render);
+            html += &Self::outcome_html(&outcome, self.render, &res);
         }
         html += "</div>";
         Ok(html)
@@ -221,7 +229,11 @@ impl MarkdownComponentResult for LogicComponent {
             if self.render == LogicRenderMode::Code {
                 return Ok(format!("`{}`", self.code));
             }
-            return Ok(Self::text_output(&Self::runtime(&res).evaluate(&self.code), LogicRenderMode::Last));
+            let outcome = Self::runtime(&res).evaluate(&self.code);
+            if let (Some(latex), false, None) = (&outcome.value_latex, for_ai, &outcome.error) {
+                return Ok(format!("${}$", latex));
+            }
+            return Ok(Self::text_output(&outcome, LogicRenderMode::Last));
         }
         let mut parts: Vec<String> = Vec::new();
         if show_code {
@@ -229,10 +241,17 @@ impl MarkdownComponentResult for LogicComponent {
         }
         let mode = if for_ai && self.render == LogicRenderMode::Code { LogicRenderMode::Last } else { self.render };
         if mode != LogicRenderMode::Code {
-            let output = Self::text_output(&Self::runtime(&res).evaluate(&self.code), mode);
+            let mut outcome = Self::runtime(&res).evaluate(&self.code);
+            // Outside AI input, a symbolic result is written as display math after the text.
+            let math = match (&outcome.value_latex, for_ai) {
+                (Some(latex), false) => outcome.value.take().map(|_| format!("$$\n{}\n$$", latex)),
+                _ => None,
+            };
+            let output = Self::text_output(&outcome, mode);
             if !output.is_empty() {
                 parts.push(if for_ai { format!("Output:\n```\n{}\n```", output) } else { output });
             }
+            parts.extend(math);
         }
         Ok(format!("\n{}\n", parts.join("\n\n")))
     }
@@ -301,6 +320,12 @@ fn read_render_mode(props: &ConundrumObject) -> (LogicRenderMode, Option<String>
         // No `render` prop (or not a string): the default.
         Err(_) => (LogicRenderMode::Last, None),
     }
+}
+
+/// KaTeX HTML for a symbolic result's LaTeX, or `None` (show it as text) if KaTeX rejects it.
+fn math_html(latex: &str, display: bool, res: &ArcState) -> Option<String> {
+    let trusted = res.read_arc().trusted;
+    ConundrumString(latex.to_string()).to_math(display, trusted).ok()
 }
 
 /// Removes blank leading/trailing lines and the indentation every line shares.
@@ -375,6 +400,20 @@ mod tests {
     fn rejects_all_outputs_inline() {
         let html = render("Text <Logic inline render=\"all\">1</Logic>\n");
         assert!(html.contains("cdrm-logic-error"), "{}", html);
+    }
+
+    #[test]
+    fn symbolic_results_render_as_math() {
+        let html = render("<Logic>\nexpr(\"x^3\").diff(\"x\")\n</Logic>\n");
+        assert!(html.contains("cdrm-logic-math") && html.contains("katex"), "{}", html);
+        let html = render("The derivative is <Logic inline>expr(\"x^3\").diff(\"x\")</Logic>.\n");
+        assert!(html.contains("cdrm-math-inline") && html.contains("katex"), "{}", html);
+    }
+
+    #[test]
+    fn symbolic_errors_are_descriptive() {
+        let html = render("<Logic>\nexpr(\"(x + 1\")\n</Logic>\n");
+        assert!(html.contains("cdrm-logic-error") && html.contains("parentheses don&#39;t match"), "{}", html);
     }
 
     #[test]

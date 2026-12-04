@@ -90,3 +90,7 @@ with the note's function library. Rhai syntax inside: `x ** 2` for powers (`^` i
 - Register `Logic`/`Plot` in the component registry (docs, autocomplete) and the in-app docs.
 - Run the `.plainText`/`.markdown` compile targets properly (see Fluster buglog: `run_conundrum`
   always compiles to HTML).
+
+## Symbolic math
+
+`<Logic>` engines also register `cdrm_math` (symbolic expressions, calculus, LaTeX, numeric functions). See `symbolic_math.md`.

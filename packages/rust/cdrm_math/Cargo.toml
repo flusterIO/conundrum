@@ -1,0 +1,21 @@
+[package]
+name = "cdrm_math"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.94"
+description = "Symbolic math for Rhai: calculus, algebra, Taylor series, LaTeX output and fast numeric functions, built on symplex."
+license = "MIT OR Apache-2.0"
+authors = ["Andrew Iglinski"]
+repository = "https://github.com/flusterIO/fluster-ipad"
+homepage = "https://flusterapp.com"
+readme = "README.md"
+keywords = ["rhai", "symbolic", "cas", "latex", "calculus"]
+categories = ["mathematics", "science"]
+
+[dependencies]
+symplex = "=0.60.1"
+rhai = { version = "1", features = ["sync"] }
+serde_json = "1"
+
+[dev-dependencies]
+ratex-parser = "0.1.16"

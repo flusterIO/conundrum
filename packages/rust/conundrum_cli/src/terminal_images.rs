@@ -16,6 +16,14 @@ pub enum ImageProtocol {
 /// The protocol of the terminal on stdout, from its environment. `None` when stdout isn't a
 /// terminal, or inside tmux (which needs passthrough to forward images).
 pub fn detect_protocol() -> Option<ImageProtocol> {
+    // `CDRM_IMAGES=kitty|iterm2|off` overrides detection, for terminals that support images but
+    // don't say so (over ssh, inside other tools).
+    match std::env::var("CDRM_IMAGES").unwrap_or_default().to_lowercase().as_str() {
+        "kitty" => return Some(ImageProtocol::Kitty),
+        "iterm2" | "iterm" => return Some(ImageProtocol::Iterm2),
+        "off" | "none" | "0" => return None,
+        _ => {}
+    }
     if !std::io::stdout().is_terminal() || std::env::var_os("TMUX").is_some() {
         return None;
     }
@@ -37,6 +45,9 @@ pub fn detect_protocol() -> Option<ImageProtocol> {
 
 /// Why [`detect_protocol`] found no image protocol, for telling the user why math is text.
 pub fn no_images_reason() -> String {
+    if std::env::var("CDRM_IMAGES").is_ok_and(|v| matches!(v.to_lowercase().as_str(), "off" | "none" | "0")) {
+        return String::from("CDRM_IMAGES turns images off");
+    }
     if !std::io::stdout().is_terminal() {
         return String::from("output isn't a terminal");
     }
@@ -44,7 +55,7 @@ pub fn no_images_reason() -> String {
         return String::from("running inside tmux, which doesn't pass images through");
     }
     format!("this terminal isn't one that shows images (TERM={}, TERM_PROGRAM={}). Ghostty, kitty, Konsole, \
-             iTerm2 and WezTerm are supported",
+             iTerm2 and WezTerm are supported; set CDRM_IMAGES=kitty or CDRM_IMAGES=iterm2 if yours is one of them",
             std::env::var("TERM").unwrap_or_default(),
             std::env::var("TERM_PROGRAM").unwrap_or_default())
 }

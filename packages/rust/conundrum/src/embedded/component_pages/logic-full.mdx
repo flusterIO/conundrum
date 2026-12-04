@@ -71,6 +71,44 @@ Along with Rhai's standard library (arithmetic, `sqrt`, `sin`, `cos`, `exp`, `ln
 
 Math works on arrays element by element, like numpy: `+`, `-`, `*`, `/`, `%` and `**` combine two arrays or an array and a number, and `sin`, `cos`, `tan`, `exp`, `ln`, `log`, `sqrt`, `abs`, `floor`, `round` and the rest apply to every item. So `linspace(0.0, 1.0, 5) * 2.0` is `[0.0, 0.5, 1.0, 1.5, 2.0]`. Because `+` adds arrays item by item, join arrays with `append` instead.
 
+### Symbolic math
+
+Blocks can also work with exact, symbolic expressions: derivatives, integrals, limits, Taylor series, solving and simplifying. When a block's result is an expression, it's shown as typeset math.
+
+````tsx -- title="logic-symbolic.cdrm"
+<Logic>
+expr("x^2 * sin(x)").diff("x")
+</Logic>
+
+The Taylor series of $\cos(x)$ is <Logic inline>expr("cos(x)").taylor("x", 0, 6)</Logic>.
+````
+
+Make an expression from text with `expr("…")`, or build one from symbols: `let x = sym("x"); x ** 2 + 1`. Text accepts implicit multiplication (`2x`), `pi` and `e`. Functions like `sin`, `exp` and `sqrt` work on expressions as well as numbers.
+
+| Method | Returns |
+| --- | --- |
+| `e.diff("x")`, `e.diff("x", n)` | The first or `n`th derivative. |
+| `e.integrate("x")`, `e.integrate("x", a, b)` | The indefinite or definite integral. |
+| `e.limit("x", point)` | The limit as `x` approaches `point`. |
+| `e.taylor("x", point, order)` | The Taylor (series) expansion about `point`, keeping terms below `order`. |
+| `e.solve("x")` | An array of the values of `x` that make `e` zero. To solve `a = b`, solve `a - b`. |
+| `e.simplify()`, `e.expand()`, `e.factor()`, `e.collect("x")`, `e.together()` | The expression rewritten. |
+| `e.subs("x", value)`, `e.subs(#{ x: 2, y: "t^2" })` | The expression with values or other expressions substituted. |
+| `e.value()`, `e.value(#{ x: 2.0 })` | The value as a number. |
+| `e.latex()` | The LaTeX for the expression, as text. |
+| `e.lambdify()`, `e.lambdify(["x", "y"])` | A fast numeric function of the expression's symbols. |
+
+A numeric function runs with `f.at(…)`: one value per variable, or arrays to evaluate many points at once, which is handy for plotting a derivative:
+
+````tsx -- title="logic-lambdify.cdrm"
+<Logic>
+let dv = expr("x^3 - 2x").diff("x").lambdify();
+dv.at(linspace(-2.0, 2.0, 5))
+</Logic>
+````
+
+When an operation can't be done, the error says what was being attempted, what went wrong and, for common mistakes like unbalanced parentheses or using `=` in an expression, how to fix it.
+
 ### Limits
 
 So a runaway loop can't freeze the editor, a block stops with an error after two million operations. Arrays are limited to 100,000 items and are shown with their first 50. `eval` isn't available.
