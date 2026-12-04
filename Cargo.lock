@@ -3211,7 +3211,7 @@ dependencies = [
 
 [[package]]
 name = "conundrum_cli"
-version = "0.1.6"
+version = "0.1.7"
 dependencies = [
  "anyhow",
  "assert_cmd",
@@ -3224,7 +3224,7 @@ dependencies = [
  "config",
  "conundrum_config",
  "conundrum_db",
- "conundrum_lang 0.1.6",
+ "conundrum_lang 0.1.7",
  "conundrum_server_rs",
  "directories",
  "dirs 6.0.0",
@@ -3273,13 +3273,13 @@ dependencies = [
 
 [[package]]
 name = "conundrum_config"
-version = "0.1.6"
+version = "0.1.7"
 dependencies = [
  "anyhow",
  "clap-verbosity",
  "config",
  "config-rs",
- "conundrum_lang 0.1.6",
+ "conundrum_lang 0.1.7",
  "env_filter 1.0.1",
  "env_logger 0.11.12",
  "figment-directory",
@@ -3306,7 +3306,7 @@ dependencies = [
 name = "conundrum_dashboard"
 version = "0.1.2"
 dependencies = [
- "conundrum_lang 0.1.6",
+ "conundrum_lang 0.1.7",
  "conundrum_server_rs",
  "serde",
  "serde_json",
@@ -3317,7 +3317,7 @@ dependencies = [
 
 [[package]]
 name = "conundrum_db"
-version = "0.1.6"
+version = "0.1.7"
 dependencies = [
  "apalis-cron",
  "arrow-array",
@@ -3330,8 +3330,8 @@ dependencies = [
  "chrono",
  "chrono-humanize",
  "conundrum_fs",
- "conundrum_lang 0.1.6",
- "conundrum_macros 0.1.6",
+ "conundrum_lang 0.1.7",
+ "conundrum_macros 0.1.7",
  "convert_case 0.11.0",
  "crossbeam",
  "dashmap 6.2.1",
@@ -3389,13 +3389,13 @@ dependencies = [
 
 [[package]]
 name = "conundrum_docgen"
-version = "0.1.6"
+version = "0.1.7"
 dependencies = [
  "askama 0.15.6",
  "clap",
  "conundrum_cli",
  "conundrum_config",
- "conundrum_lang 0.1.6",
+ "conundrum_lang 0.1.7",
  "css-color",
  "cssparser 0.36.0",
  "glob",
@@ -3422,12 +3422,12 @@ dependencies = [
 
 [[package]]
 name = "conundrum_fs"
-version = "0.1.6"
+version = "0.1.7"
 dependencies = [
  "anyhow",
  "arrow-schema",
  "conundrum_config",
- "conundrum_lang 0.1.6",
+ "conundrum_lang 0.1.7",
  "dirs 6.0.0",
  "fake",
  "filetime",
@@ -3586,7 +3586,7 @@ dependencies = [
 
 [[package]]
 name = "conundrum_lang"
-version = "0.1.6"
+version = "0.1.7"
 dependencies = [
  "anyhow",
  "arbitrary",
@@ -3606,8 +3606,8 @@ dependencies = [
  "codata",
  "color-eyre",
  "colorous",
- "conundrum_macro_traits 0.1.6",
- "conundrum_macros 0.1.6",
+ "conundrum_macro_traits 0.1.7",
+ "conundrum_macros 0.1.7",
  "convert_case 0.11.0",
  "criterion",
  "crossbeam",
@@ -3734,10 +3734,10 @@ dependencies = [
 
 [[package]]
 name = "conundrum_lsp"
-version = "0.1.6"
+version = "0.1.7"
 dependencies = [
  "ariadne",
- "conundrum_lang 0.1.6",
+ "conundrum_lang 0.1.7",
  "lsp-types 0.97.0",
  "miette",
  "tokio",
@@ -3754,7 +3754,7 @@ checksum = "9ccb04081a4bc4ad869ab97ec69e0a145809041d6daa07cdccb943c9b917f45f"
 
 [[package]]
 name = "conundrum_macro_traits"
-version = "0.1.6"
+version = "0.1.7"
 
 [[package]]
 name = "conundrum_macros"
@@ -3775,9 +3775,9 @@ dependencies = [
 
 [[package]]
 name = "conundrum_macros"
-version = "0.1.6"
+version = "0.1.7"
 dependencies = [
- "conundrum_macro_traits 0.1.6",
+ "conundrum_macro_traits 0.1.7",
  "convert_case 0.11.0",
  "env_filter 1.0.1",
  "log",
@@ -3793,7 +3793,7 @@ name = "conundrum_py"
 version = "0.1.2"
 dependencies = [
  "conundrum_db",
- "conundrum_lang 0.1.6",
+ "conundrum_lang 0.1.7",
  "conundrum_server_rs",
  "polars 0.55.2",
  "pyo3",
@@ -3802,7 +3802,7 @@ dependencies = [
 
 [[package]]
 name = "conundrum_server_rs"
-version = "0.1.6"
+version = "0.1.7"
 dependencies = [
  "anyhow",
  "arrow-array",
@@ -3817,7 +3817,7 @@ dependencies = [
  "color-eyre",
  "conundrum_db",
  "conundrum_fs",
- "conundrum_lang 0.1.6",
+ "conundrum_lang 0.1.7",
  "conundrum_tools",
  "crossbeam",
  "dashmap 6.2.1",
@@ -3876,16 +3876,16 @@ dependencies = [
 
 [[package]]
 name = "conundrum_swift"
-version = "0.1.6"
+version = "0.1.7"
 dependencies = [
- "conundrum_lang 0.1.6",
+ "conundrum_lang 0.1.7",
  "tokio",
  "uniffi",
 ]
 
 [[package]]
 name = "conundrum_tools"
-version = "0.1.6"
+version = "0.1.7"
 dependencies = [
  "lancedb",
  "pretty_env_logger",
@@ -3898,9 +3898,9 @@ dependencies = [
 
 [[package]]
 name = "conundrum_wasm"
-version = "0.1.6"
+version = "0.1.7"
 dependencies = [
- "conundrum_lang 0.1.6",
+ "conundrum_lang 0.1.7",
  "getrandom 0.3.4",
  "gloo",
  "js-sys",
