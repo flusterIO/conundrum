@@ -20,8 +20,8 @@ serde.workspace = true
 thiserror.workspace = true
 typeshare.workspace = true
 uniffi = "0.29"
-conundrum_lang = { path = "../conundrum/", version="0.1.7", features = ["db"] }
-conundrum_config = { path = "../conundrum_config/" , version="0.1.7"}
+conundrum_lang = { path = "../conundrum/", version="0.1.8", features = ["db"] }
+conundrum_config = { path = "../conundrum_config/" , version="0.1.8"}
 ignore = "0.4.25"
 tempfile = "3.27.0"
 package_json_schema = "0.3.0"

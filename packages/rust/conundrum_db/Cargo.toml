@@ -30,9 +30,9 @@ crossbeam = { version = "0.8.4", features = [
 thiserror.workspace = true
 uuid = { version = "1.23.2", features = ["v4"] }
 convert_case = "0.11.0"
-conundrum_lang = { path = "../conundrum/", version="0.1.7", features = ["db"] }
-conundrum_fs = { path = "../conundrum_fs/", version="0.1.7" }
-conundrum_macros = { path = "../conundrum_macros/", version="0.1.7" }
+conundrum_lang = { path = "../conundrum/", version="0.1.8", features = ["db"] }
+conundrum_fs = { path = "../conundrum_fs/", version="0.1.8" }
+conundrum_macros = { path = "../conundrum_macros/", version="0.1.8" }
 schemars = { version = "1.2.1", features = ["chrono04", "either1", "uuid1"] }
 either = "1.16.0"
 log = "0.4.32"
