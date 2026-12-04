@@ -11,6 +11,8 @@ pub mod hint;
 pub mod hl;
 pub mod hr;
 pub mod image;
+pub mod logic;
+pub mod plot;
 pub mod quote;
 pub mod tab;
 pub mod tabs;

@@ -80,6 +80,12 @@ pub enum EmbeddableComponentId {
     #[serde(rename = "video")]
     #[strum(to_string = "video")]
     LocalVideo,
+    #[serde(rename = "logic")]
+    #[strum(to_string = "logic")]
+    Logic,
+    #[serde(rename = "plot")]
+    #[strum(to_string = "plot")]
+    Plot,
     // #[serde(rename = "ai-note-summary")]
     // #[strum(to_string = "ai-note-summary")]
     // AINoteSummary,
@@ -102,6 +108,12 @@ impl FromStr for EmbeddableComponentId {
 }
 
 impl EmbeddableComponentId {
+    /// Components whose children are taken as written instead of parsed as Conundrum, like the
+    /// Rhai code in a `<Logic>` block. They get their children as a single `Text` element.
+    pub fn takes_raw_children(&self) -> bool {
+        matches!(self, EmbeddableComponentId::Logic)
+    }
+
     // Must match the file in the embedded directory.
     pub fn to_embedded_file_name(self, format: &InContentDocumentationFormat) -> String {
         format!("{}-{}.mdx", self, format)

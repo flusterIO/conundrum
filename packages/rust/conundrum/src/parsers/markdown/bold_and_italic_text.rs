@@ -9,7 +9,7 @@ use winnow::{
 
 use crate::{
     lang::{
-        lib::{shared::traits::from_with_state::FromWithState, ui::ui_types::children::Children},
+        lib::{ui::ui_types::children::Children},
         runtime::{
             state::{conundrum_error_variant::ConundrumModalResult, parse_state::ConundrumModifier},
             traits::{
@@ -87,19 +87,23 @@ impl ConundrumParser<MarkdownBoldAndItalicTextResult> for MarkdownBoldAndItalicT
                                                                             input.input.reset(&cp);
                                                                         })?;
 
-        let (c, _): (Vec<&str>, ()) = repeat_till(1..,
-                                                  take(1usize),
-                                                  alt(((literal(third_token.as_str()),
-                                                        literal(second_token.as_str()),
-                                                        literal(first_token.as_str()))
-                                                                                      .void(),
-                                                       '\n'.void()))).parse_next(input)
-                                                                     .inspect_err(|_| {
-                                                                         input.input.reset(&cp);
-                                                                     })?;
+        // Ends at the closing tokens; reaching the end of the line first means this isn't bold
+        // italic text, and the newline is left for the paragraph.
+        let (c, _): (Vec<&str>, bool) = repeat_till(1..,
+                                                    take(1usize),
+                                                    alt(((literal(third_token.as_str()),
+                                                          literal(second_token.as_str()),
+                                                          literal(first_token.as_str()))
+                                                                                        .value(true),
+                                                         '\n'.value(false))))
+            .verify(|(_, closed): &(Vec<&str>, bool)| *closed)
+            .parse_next(input)
+            .inspect_err(|_| {
+                input.input.reset(&cp);
+            })?;
         let content = String::from_iter(c);
 
-        let children = Children::from_with_state(content.as_str(), Arc::clone(&input.state))?;
+        let children = Children::inline_from_with_state(content.as_str(), Arc::clone(&input.state))?;
 
         Ok(MarkdownBoldAndItalicTextResult { children })
     }

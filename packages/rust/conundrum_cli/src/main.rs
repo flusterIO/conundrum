@@ -51,6 +51,18 @@ enum Commands {
         #[arg(long)]
         no_images: bool,
     },
+    /// Print Conundrum's documentation for a topic or component, as a note shows it for
+    /// `Keyword??` (`Keyword?` with --short). For example `cdrm docs Logic` or `cdrm docs Syntax`.
+    #[cfg(feature = "tui")]
+    Docs {
+        keyword: String,
+        /// The short docs (`Keyword?`) instead of the full docs.
+        #[arg(long)]
+        short: bool,
+        /// Keep math as LaTeX text.
+        #[arg(long)]
+        no_images: bool,
+    },
     #[cfg(feature = "tui")]
     Tui {
         path: Option<std::path::PathBuf>,
@@ -101,6 +113,12 @@ async fn main() {
         #[cfg(feature = "tui")]
         Some(Commands::Print { file, no_images }) => {
             if let Err(err) = commands::print::print_note(file, !no_images) {
+                eprintln!("{:#}", err);
+            }
+        }
+        #[cfg(feature = "tui")]
+        Some(Commands::Docs { keyword, short, no_images }) => {
+            if let Err(err) = commands::docs::print_docs(keyword, *short, !no_images) {
                 eprintln!("{:#}", err);
             }
         }

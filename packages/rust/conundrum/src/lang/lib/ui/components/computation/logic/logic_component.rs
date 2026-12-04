@@ -1,0 +1,384 @@
+use std::{str::FromStr, sync::Arc};
+
+use serde::{Deserialize, Serialize};
+use typeshare::typeshare;
+
+use crate::{
+    lang::{
+        elements::parsed_elements::ParsedElement,
+        lib::ui::components::component_trait::ConundrumComponent,
+        runtime::{
+            state::{conundrum_error_variant::ConundrumModalResult, parse_state::ConundrumModifier},
+            traits::{
+                conundrum_input::ArcState, fluster_component_result::ConundrumComponentResult,
+                html_js_component_result::HtmlJsComponentResult, markdown_component_result::MarkdownComponentResult,
+                plain_text_component_result::PlainTextComponentResult,
+            },
+        },
+    },
+    output::{
+        general::component_constants::{any_component_id::AnyComponentName, component_names::EmbeddableComponentName},
+        html::dom::dom_id::DOMId,
+    },
+    parsers::{
+        conundrum::{
+            logic::object::object::ConundrumObject,
+            rhai::{
+                logic_runtime::{LogicOutcome, LogicRuntime},
+                rhai_value_format::escape_html,
+            },
+        },
+        markdown::code_block::{code_block_model::GeneralCodeBlock, supported_languages::SupportedCodeBlockSyntax},
+    },
+};
+
+/// What a `<Logic>` block shows.
+#[typeshare]
+#[derive(Debug, Serialize, Deserialize, Clone, Copy, PartialEq, Eq, Default)]
+pub enum LogicRenderMode {
+    /// The block's final value. The default.
+    #[default]
+    Last,
+    /// Everything printed, then the final value.
+    All,
+    /// The code, without running it.
+    Code,
+    /// The code, then the final value.
+    Both,
+}
+
+impl FromStr for LogicRenderMode {
+    type Err = String;
+
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        match s.trim().to_lowercase().as_str() {
+            "last" | "" => Ok(LogicRenderMode::Last),
+            "all" => Ok(LogicRenderMode::All),
+            "code" => Ok(LogicRenderMode::Code),
+            "both" => Ok(LogicRenderMode::Both),
+            other => Err(format!("`render` can be \"last\", \"all\", \"code\" or \"both\", not \"{}\".", other)),
+        }
+    }
+}
+
+/// ## Logic
+///
+/// Runs [Rhai](https://rhai.rs) code in a note and shows what it produced, like a notebook cell.
+/// Every `fn` defined in any `Logic` block is available to every other block and to `Plot`
+/// functions in the note (see [`LogicRuntime`]); variables stay local to their block.
+///
+/// The full user-facing documentation lives in `embedded/component_docs/logic-full.mdx` and is
+/// registered through [`logic_component_config`](super::logic_config::logic_component_config).
+///
+/// ### Properties
+///
+/// - `render` (optional): `"last"` (default), `"all"`, `"code"` or `"both"`. See
+///   [`LogicRenderMode`].
+/// - `inline` (optional): renders inside the surrounding text. Only `"last"` and `"code"`.
+///
+/// Its children are the Rhai code, taken as written rather than parsed as Conundrum (see
+/// [`EmbeddableComponentId::takes_raw_children`](crate::output::general::component_constants::component_ids::EmbeddableComponentId::takes_raw_children)).
+///
+/// ### Example
+///
+/// ```tsx
+/// <Logic render="both">
+/// fn square(x) { x * x }
+/// square(4)
+/// </Logic>
+/// ```
+#[typeshare]
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct LogicComponent {
+    /// The Rhai code, with common indentation removed.
+    pub code: String,
+    pub render: LogicRenderMode,
+    pub inline: bool,
+    /// A problem with the properties, shown instead of the block.
+    pub prop_error: Option<String>,
+    /// DOM id for the code block, when the code is shown.
+    pub code_id: String,
+}
+
+impl LogicComponent {
+    pub fn is_block_level(&self) -> bool {
+        !self.inline
+    }
+
+    fn runtime(res: &ArcState) -> LogicRuntime {
+        res.read_arc().logic.clone()
+    }
+
+    fn outcome(&self, res: &ArcState) -> Option<LogicOutcome> {
+        match self.render {
+            LogicRenderMode::Code => None,
+            _ => Some(Self::runtime(res).evaluate(&self.code)),
+        }
+    }
+
+    fn code_block(&self) -> GeneralCodeBlock {
+        GeneralCodeBlock { language: SupportedCodeBlockSyntax::Rust,
+                           meta_data: None,
+                           depth: 3,
+                           content: self.code.clone(),
+                           full_match: self.code.clone(),
+                           id: DOMId::new(self.code_id.clone()) }
+    }
+
+    fn inline_html(&self, res: &ArcState) -> String {
+        if self.render == LogicRenderMode::Code {
+            return format!(r#"<code class="cdrm-logic-inline-code">{}</code>"#, escape_html(&self.code));
+        }
+        let outcome = Self::runtime(res).evaluate(&self.code);
+        match (&outcome.error, &outcome.value) {
+            (Some(e), _) => self.html_error(e),
+            (None, Some(v)) => format!(r#"<span class="cdrm-logic-inline font-mono">{}</span>"#, escape_html(v)),
+            (None, None) => String::new(),
+        }
+    }
+
+    fn outcome_html(outcome: &LogicOutcome, mode: LogicRenderMode) -> String {
+        let mut lines: Vec<String> = Vec::new();
+        if mode == LogicRenderMode::All {
+            lines.extend(outcome.printed.iter().cloned());
+        }
+        if let Some(value) = &outcome.value {
+            lines.push(value.clone());
+        }
+        let mut html = String::new();
+        if !lines.is_empty() {
+            html += r#"<div class="cdrm-logic-output font-mono text-sm rounded-md border bg-muted px-4 py-3 mt-2 whitespace-pre-wrap">"#;
+            html += &lines.iter()
+                          .map(|line| format!(r#"<div class="cdrm-logic-output-line">{}</div>"#, escape_html(line)))
+                          .collect::<String>();
+            html += "</div>";
+        }
+        if let Some(error) = &outcome.error {
+            html += &format!(
+                r#"<div class="cdrm-logic-error font-mono text-sm rounded-md border border-destructive text-destructive px-4 py-3 mt-2 whitespace-pre-wrap">{}</div>"#,
+                escape_html(error)
+            );
+        }
+        html
+    }
+
+    fn html_error(&self, message: &str) -> String {
+        if self.inline {
+            format!(r#"<span class="cdrm-logic-error text-destructive">⚠ {}</span>"#, escape_html(message))
+        } else {
+            format!(
+                r#"<div class="cdrm-logic-error not-prose font-mono text-sm rounded-md border border-destructive text-destructive px-4 py-3 my-4 whitespace-pre-wrap">{}</div>"#,
+                escape_html(message)
+            )
+        }
+    }
+
+    fn text_output(outcome: &LogicOutcome, mode: LogicRenderMode) -> String {
+        let mut lines: Vec<String> = Vec::new();
+        if mode == LogicRenderMode::All {
+            lines.extend(outcome.printed.iter().cloned());
+        }
+        if let Some(value) = &outcome.value {
+            lines.push(value.clone());
+        }
+        if let Some(error) = &outcome.error {
+            lines.push(format!("Error: {}", error));
+        }
+        lines.join("\n")
+    }
+}
+
+impl HtmlJsComponentResult for LogicComponent {
+    fn to_html_js_component(&self, res: ArcState) -> ConundrumModalResult<String> {
+        if let Some(problem) = &self.prop_error {
+            return Ok(self.html_error(problem));
+        }
+        if self.inline {
+            return Ok(self.inline_html(&res));
+        }
+        let mut html = String::from(r#"<div class="cdrm-logic not-prose my-4 w-full">"#);
+        if matches!(self.render, LogicRenderMode::Code | LogicRenderMode::Both) {
+            html += &self.code_block().to_html_js_component(Arc::clone(&res))?;
+        }
+        if let Some(outcome) = self.outcome(&res) {
+            html += &Self::outcome_html(&outcome, self.render);
+        }
+        html += "</div>";
+        Ok(html)
+    }
+}
+
+impl MarkdownComponentResult for LogicComponent {
+    /// For AI input, the code is always included with its output, since a model learns more from
+    /// both.
+    fn to_markdown(&self, res: ArcState) -> ConundrumModalResult<String> {
+        if let Some(problem) = &self.prop_error {
+            return Ok(format!("(Logic error: {})", problem));
+        }
+        let for_ai = res.read_arc().contains_modifier(&ConundrumModifier::ForAIInput);
+        let show_code = for_ai || matches!(self.render, LogicRenderMode::Code | LogicRenderMode::Both);
+        if self.inline {
+            if self.render == LogicRenderMode::Code {
+                return Ok(format!("`{}`", self.code));
+            }
+            return Ok(Self::text_output(&Self::runtime(&res).evaluate(&self.code), LogicRenderMode::Last));
+        }
+        let mut parts: Vec<String> = Vec::new();
+        if show_code {
+            parts.push(format!("```rhai\n{}\n```", self.code));
+        }
+        let mode = if for_ai && self.render == LogicRenderMode::Code { LogicRenderMode::Last } else { self.render };
+        if mode != LogicRenderMode::Code {
+            let output = Self::text_output(&Self::runtime(&res).evaluate(&self.code), mode);
+            if !output.is_empty() {
+                parts.push(if for_ai { format!("Output:\n```\n{}\n```", output) } else { output });
+            }
+        }
+        Ok(format!("\n{}\n", parts.join("\n\n")))
+    }
+}
+
+impl PlainTextComponentResult for LogicComponent {
+    fn to_plain_text(&self, res: ArcState) -> ConundrumModalResult<String> {
+        if let Some(problem) = &self.prop_error {
+            return Ok(format!("(Logic error: {})", problem));
+        }
+        if self.render == LogicRenderMode::Code {
+            return Ok(self.code.clone());
+        }
+        let output = Self::text_output(&Self::runtime(&res).evaluate(&self.code), self.render);
+        Ok(if self.inline { output } else { format!("\n{}\n", output) })
+    }
+}
+
+impl ConundrumComponentResult for LogicComponent {
+    fn to_conundrum_component(&self, res: ArcState) -> ConundrumModalResult<String> {
+        self.to_html_js_component(res)
+    }
+}
+
+impl ConundrumComponent for LogicComponent {
+    fn get_component_id() -> AnyComponentName {
+        AnyComponentName::UserEmbedded(EmbeddableComponentName::Logic)
+    }
+
+    /// `children` is the code as one `Text` element, since `Logic` takes raw children.
+    fn from_props(props: ConundrumObject,
+                  children: Option<Vec<ParsedElement>>,
+                  state: ArcState)
+                  -> ConundrumModalResult<Self>
+        where Self: Sized {
+        let raw = match children.as_deref() {
+            Some([ParsedElement::Text(t)]) => t.clone(),
+            _ => String::new(),
+        };
+        let code = dedent(&raw);
+        let inline = props.get_boolean("inline", None).map(|b| b.0).unwrap_or(false);
+        let (render, mut prop_error) = read_render_mode(&props);
+        if inline && !matches!(render, LogicRenderMode::Last | LogicRenderMode::Code) {
+            prop_error = Some("An inline `<Logic>` block can only use render=\"last\" or render=\"code\".".to_string());
+        }
+        let (runtime, code_id) = {
+            let mut s = state.write();
+            (s.logic.clone(), s.dom.new_id().value())
+        };
+        // Its functions join the note's library, so blocks anywhere in the note can call them.
+        runtime.register_source(&code);
+        Ok(LogicComponent { code,
+                            render,
+                            inline,
+                            prop_error,
+                            code_id })
+    }
+}
+
+fn read_render_mode(props: &ConundrumObject) -> (LogicRenderMode, Option<String>) {
+    match props.get_string("render", None) {
+        Ok(s) => match LogicRenderMode::from_str(&s.0) {
+            Ok(mode) => (mode, None),
+            Err(e) => (LogicRenderMode::Last, Some(e)),
+        },
+        // No `render` prop (or not a string): the default.
+        Err(_) => (LogicRenderMode::Last, None),
+    }
+}
+
+/// Removes blank leading/trailing lines and the indentation every line shares.
+pub fn dedent(raw: &str) -> String {
+    let lines: Vec<&str> = raw.lines().collect();
+    let first = lines.iter().position(|l| !l.trim().is_empty());
+    let last = lines.iter().rposition(|l| !l.trim().is_empty());
+    let (Some(first), Some(last)) = (first, last) else {
+        return String::new();
+    };
+    let body = &lines[first..=last];
+    let indent = body.iter()
+                     .filter(|l| !l.trim().is_empty())
+                     .map(|l| l.len() - l.trim_start().len())
+                     .min()
+                     .unwrap_or(0);
+    body.iter()
+        .map(|l| if l.len() >= indent { &l[indent..] } else { l.trim_start() })
+        .collect::<Vec<&str>>()
+        .join("\n")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::{
+        lang::runtime::parse_conundrum_string::parse_elements, testing::wrap_test_content::wrap_test_conundrum_content,
+    };
+
+    fn render(content: &str) -> String {
+        let mut input = wrap_test_conundrum_content(content);
+        let elements = parse_elements(&mut input).unwrap_or_else(|e| panic!("Parses {:?}: {:?}", content, e));
+        elements.iter()
+                .map(|e| e.to_html_js_component(Arc::clone(&input.state)).expect("Renders"))
+                .collect()
+    }
+
+    #[test]
+    fn code_is_not_parsed_as_markdown() {
+        let html = render("<Logic>\nlet a = [2, 3];\n# not a heading\na[0] * a[1] * 7\n</Logic>\n");
+        assert!(html.contains(">42<"), "Runs the code as written: {}", html);
+    }
+
+    #[test]
+    fn functions_reach_other_blocks_and_plots() {
+        let html = render("<Logic render=\"code\">\nfn cube(x) { x * x * x }\n</Logic>\n\n<Logic>\ncube(3)\n</Logic>\n\n<Plot fn={(x) => cube(x)} xMin={-2} xMax={2} />\n");
+        assert!(html.contains(">27<"), "The second block shows cube(3): {}", html);
+        assert!(html.contains("<svg"), "The plot renders");
+    }
+
+    #[test]
+    fn inline_blocks_work_mid_sentence() {
+        for content in ["Number <Logic inline>\n1 + 1\n</Logic>\n",
+                        "Number <Logic inline>1 + 1</Logic> and more\n",
+                        "<Logic inline>\n1 + 1\n</Logic>\n"]
+        {
+            let html = render(content);
+            assert!(html.contains("cdrm-logic-inline") && html.contains(">2<"),
+                    "{:?} renders its value inline: {}",
+                    content,
+                    html);
+        }
+    }
+
+    #[test]
+    fn shows_printed_lines_with_render_all() {
+        let html = render("<Logic render=\"all\">\n    print(1);\n    2\n</Logic>\n");
+        assert!(html.contains(">1<") && html.contains(">2<"), "{}", html);
+    }
+
+    #[test]
+    fn rejects_all_outputs_inline() {
+        let html = render("Text <Logic inline render=\"all\">1</Logic>\n");
+        assert!(html.contains("cdrm-logic-error"), "{}", html);
+    }
+
+    #[test]
+    fn dedents() {
+        assert_eq!(dedent("\n   a\n     b\n\n"), "a\n  b");
+    }
+}

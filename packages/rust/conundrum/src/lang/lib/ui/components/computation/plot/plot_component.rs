@@ -1,38 +1,27 @@
-//! `<Plot />`: line plots of arrow functions, evaluated with the note's Rhai runtime.
-//!
-//! ```conundrum
-//! <Plot fn={(x) => sin(x)} fn2={(x) => cos(x)} label="sin" label2="cos" xMin={-6.28} xMax={6.28} />
-//! <Plot xt={(t) => cos(3.0 * t)} yt={(t) => sin(2.0 * t)} title="Lissajous" />
-//! ```
-
 use serde::{Deserialize, Serialize};
-use winnow::{
-    Parser,
-    combinator::peek,
-    stream::Stream,
-    token::{literal, one_of},
-};
+use typeshare::typeshare;
 
 use crate::{
     lang::{
         elements::parsed_elements::ParsedElement,
+        lib::ui::components::component_trait::ConundrumComponent,
         runtime::{
             state::{conundrum_error_variant::ConundrumModalResult, parse_state::ConundrumModifier},
-            traits::conundrum_input::{ArcState, ConundrumInput},
-        },
-    },
-    parsers::{
-        conundrum::{
-            logic::{lambda::LogicLambda, object::object::ConundrumObject, token::ConundrumLogicToken},
-            rhai::{
-                logic_block::escape_html,
-                logic_runtime::CompiledFunctions,
-                plot_svg::{SvgPlotSpec, SvgSeries, axis_ranges, render_plot_svg},
-                rhai_value_format::format_float,
+            traits::{
+                conundrum_input::ArcState, fluster_component_result::ConundrumComponentResult,
+                html_js_component_result::HtmlJsComponentResult, markdown_component_result::MarkdownComponentResult,
+                plain_text_component_result::PlainTextComponentResult,
             },
         },
-        parser_components::consume_white_space::consume_white_space,
-        react::parser_components::jsx_properties::any_jsx_property::jsx_properties_string,
+    },
+    output::general::component_constants::{any_component_id::AnyComponentName, component_names::EmbeddableComponentName},
+    parsers::conundrum::{
+        logic::{lambda::LogicLambda, object::object::ConundrumObject, token::ConundrumLogicToken},
+        rhai::{
+            logic_runtime::CompiledFunctions,
+            plot_svg::{SvgPlotSpec, SvgSeries, axis_ranges, render_plot_svg},
+            rhai_value_format::{escape_html, format_float},
+        },
     },
 };
 
@@ -40,14 +29,14 @@ const DEFAULT_SAMPLES: u32 = 400;
 const MAX_SAMPLES: u32 = 5_000;
 const MAX_SERIES: usize = 9;
 
-#[typeshare::typeshare]
+#[typeshare]
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct PlotSeries {
     pub lambda: LogicLambda,
     pub label: Option<String>,
 }
 
-#[typeshare::typeshare]
+#[typeshare]
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct ParametricSeries {
     pub x: LogicLambda,
@@ -55,7 +44,30 @@ pub struct ParametricSeries {
     pub label: Option<String>,
 }
 
-#[typeshare::typeshare]
+/// ## Plot
+///
+/// Line plots of functions written as arrow functions in its properties, run in the note's Rhai
+/// runtime, so they can call functions defined in any `Logic` block. Drawn as SVG for the web and
+/// with Braille characters in the terminal.
+///
+/// The full user-facing documentation lives in `embedded/component_docs/plot-full.mdx` and is
+/// registered through [`plot_component_config`](super::plot_config::plot_component_config).
+///
+/// ### Properties
+///
+/// - `fn`, `fn2` … `fn9`: y as a function of x, e.g. `fn={(x) => x ** 2}`, with legend labels
+///   `label`, `label2` … `label9`.
+/// - `xt` and `yt`: a parametric curve, over `tMin`..`tMax` (default 0..2π).
+/// - `xMin`/`xMax` (default -10..10), `yMin`/`yMax` (fit to the data by default).
+/// - `samples` (default 400, 2..5000), `title`, `xLabel`, `yLabel`, `height` (default 320),
+///   `grid` (default true).
+///
+/// ### Example
+///
+/// ```tsx
+/// <Plot fn={(x) => sin(x)} label="sin" fn2={(x) => cos(x)} label2="cos" xMin={-6.28} xMax={6.28} />
+/// ```
+#[typeshare]
 #[derive(Debug, Serialize, Deserialize, Clone)]
 pub struct PlotComponent {
     /// `fn`, `fn2` … `fn9`: y as a function of x.
@@ -77,34 +89,10 @@ pub struct PlotComponent {
     pub id: String,
     /// A problem with the properties, shown instead of the plot.
     pub prop_error: Option<String>,
-    pub full_text: String,
 }
 
 impl PlotComponent {
-    /// Parses `<Plot …props />`.
-    pub fn parse(input: &mut ConundrumInput) -> ConundrumModalResult<PlotComponent> {
-        let start = input.input.checkpoint();
-        let result = Self::parse_inner(input);
-        if result.is_err() {
-            input.input.reset(&start);
-        }
-        result
-    }
-
-    fn parse_inner(input: &mut ConundrumInput) -> ConundrumModalResult<PlotComponent> {
-        let before = input.input;
-        literal("<Plot").parse_next(input)?;
-        peek(one_of([' ', '\t', '\n', '\r', '/'])).parse_next(input)?;
-        let props = jsx_properties_string.parse_next(input)?.unwrap_or_default();
-        consume_white_space(0..).parse_next(input)?;
-        literal("/>").parse_next(input)?;
-        let consumed = before.len() - input.input.len();
-        let full_text = before[..consumed].to_string();
-        let id = input.state.write().dom.new_id().value();
-        Ok(Self::from_props(&props, id, full_text))
-    }
-
-    fn from_props(props: &ConundrumObject, id: String, full_text: String) -> PlotComponent {
+    fn build(props: &ConundrumObject, id: String) -> PlotComponent {
         let mut prop_error: Option<String> = None;
         let mut series = Vec::new();
         for index in 1..=MAX_SERIES {
@@ -167,8 +155,7 @@ impl PlotComponent {
                         height: get_number(props, "height").unwrap_or(320.0),
                         grid: props.get_boolean("grid", None).map(|b| b.0).unwrap_or(true),
                         id,
-                        prop_error,
-                        full_text }
+                        prop_error }
     }
 
     pub fn is_block_level(&self) -> bool {
@@ -257,7 +244,7 @@ impl PlotComponent {
     }
 
     /// A description, plus a small table of values for AI input.
-    pub fn to_markdown(&self, res: ArcState) -> ConundrumModalResult<String> {
+    fn markdown(&self, res: ArcState) -> ConundrumModalResult<String> {
         if let Some(problem) = &self.prop_error {
             return Ok(format!("(Plot error: {})", problem));
         }
@@ -278,7 +265,7 @@ impl PlotComponent {
         Ok(format!("\n{}\n", text))
     }
 
-    pub fn to_plain_text(&self, _res: ArcState) -> ConundrumModalResult<String> {
+    fn plain_text(&self, _res: ArcState) -> ConundrumModalResult<String> {
         if let Some(problem) = &self.prop_error {
             return Ok(format!("(Plot error: {})", problem));
         }
@@ -374,27 +361,74 @@ fn get_string(props: &ConundrumObject, key: &str) -> Option<String> {
     props.get_string(key, None).ok().map(|s| s.0)
 }
 
+impl HtmlJsComponentResult for PlotComponent {
+    fn to_html_js_component(&self, res: ArcState) -> ConundrumModalResult<String> {
+        self.to_html(res)
+    }
+}
+
+impl MarkdownComponentResult for PlotComponent {
+    fn to_markdown(&self, res: ArcState) -> ConundrumModalResult<String> {
+        self.markdown(res)
+    }
+}
+
+impl PlainTextComponentResult for PlotComponent {
+    fn to_plain_text(&self, res: ArcState) -> ConundrumModalResult<String> {
+        self.plain_text(res)
+    }
+}
+
+impl ConundrumComponentResult for PlotComponent {
+    fn to_conundrum_component(&self, res: ArcState) -> ConundrumModalResult<String> {
+        self.to_html(res)
+    }
+}
+
+impl ConundrumComponent for PlotComponent {
+    fn get_component_id() -> AnyComponentName {
+        AnyComponentName::UserEmbedded(EmbeddableComponentName::Plot)
+    }
+
+    fn from_props(props: ConundrumObject, _: Option<Vec<ParsedElement>>, state: ArcState) -> ConundrumModalResult<Self>
+        where Self: Sized {
+        let id = state.write().dom.new_id().value();
+        Ok(Self::build(&props, id))
+    }
+}
+
 #[cfg(test)]
 mod tests {
+    use std::sync::Arc;
+
     use super::*;
-    use crate::testing::wrap_test_content::wrap_test_conundrum_content;
+    use crate::{
+        lang::runtime::parse_conundrum_string::parse_elements, testing::wrap_test_content::wrap_test_conundrum_content,
+    };
+
+    fn render(content: &str) -> String {
+        let mut input = wrap_test_conundrum_content(content);
+        let elements = parse_elements(&mut input).unwrap_or_else(|e| panic!("Parses {:?}: {:?}", content, e));
+        elements.iter()
+                .map(|e| e.to_html_js_component(Arc::clone(&input.state)).expect("Renders"))
+                .collect()
+    }
 
     #[test]
-    fn parses_a_function_plot() {
-        let mut input = wrap_test_conundrum_content(r#"<Plot fn={(x) => x * x} xMin={-2} xMax={2} title="Parabola" />"#);
-        let plot = PlotComponent::parse(&mut input).expect("Parses the plot");
-        assert!(plot.prop_error.is_none(), "{:?}", plot.prop_error);
-        assert_eq!(plot.series.len(), 1);
-        assert_eq!(plot.x_min, -2.0);
-        assert_eq!(plot.title.as_deref(), Some("Parabola"));
-        let html = plot.to_html(std::sync::Arc::clone(&input.state)).expect("Renders");
-        assert!(html.contains("<svg"));
+    fn renders_a_function_plot() {
+        let html = render("<Plot fn={(x) => x * x} xMin={-2} xMax={2} title=\"Parabola\" />\n");
+        assert!(html.contains("<svg") && html.contains("Parabola"), "{}", html);
+    }
+
+    #[test]
+    fn renders_a_parametric_plot() {
+        let html = render("<Plot xt={(t) => cos(t)} yt={(t) => sin(t)} />\n");
+        assert!(html.contains("<svg"), "{}", html);
     }
 
     #[test]
     fn reports_a_missing_function() {
-        let mut input = wrap_test_conundrum_content(r#"<Plot title="Nothing" />"#);
-        let plot = PlotComponent::parse(&mut input).expect("Parses the plot");
-        assert!(plot.prop_error.is_some());
+        let html = render("<Plot title=\"Nothing\" />\n");
+        assert!(html.contains("cdrm-plot-error"), "{}", html);
     }
 }

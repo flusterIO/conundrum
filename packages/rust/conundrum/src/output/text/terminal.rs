@@ -31,7 +31,7 @@ use crate::{
     },
     parsers::{
         conundrum::{
-            hr_with_children::hr_with_children_model::HrWithChildrenResult, rhai::computed_element::ComputedElement,
+            hr_with_children::hr_with_children_model::HrWithChildrenResult,
         },
         markdown::{
             code_block::{code_block_model::GeneralCodeBlock, parsed_codeblock::ParsedCodeBlockVariant},
@@ -103,7 +103,6 @@ impl TerminalComponentResult for ParsedElement {
             ParsedElement::FootnoteFooter(f) => Ok(ansi::dim(&format!("[{}] {}", f.idx, f.content.render(res)?.trim()))),
             ParsedElement::ReactComponentSelfClosing(c) => c.component.to_terminal(res),
             ParsedElement::ReactComponentWithChildren(c) => c.component.to_terminal(res),
-            ParsedElement::Computed(c) => c.to_terminal(res),
             ParsedElement::Children(c) => c.render(res),
             other => other.to_markdown(res),
         }?;
@@ -302,6 +301,7 @@ impl TerminalComponentResult for ConundrumComponentType {
             ConundrumComponentType::Hr(h) => h.to_terminal(res),
             ConundrumComponentType::Hl(h) => h.to_terminal(res),
             ConundrumComponentType::Ul(u) => u.to_terminal(res),
+            ConundrumComponentType::Plot(p) => p.to_terminal(res),
             other => other.to_markdown(res),
         }
     }
@@ -354,14 +354,5 @@ impl TerminalComponentResult for Highlight {
 impl TerminalComponentResult for Underline {
     fn to_terminal(&self, res: ArcState) -> ConundrumModalResult<String> {
         Ok(ansi::underline(&self.children.render(res)?))
-    }
-}
-
-impl TerminalComponentResult for ComputedElement {
-    fn to_terminal(&self, res: ArcState) -> ConundrumModalResult<String> {
-        match self {
-            ComputedElement::Plot(p) => p.to_terminal(res),
-            other => other.to_markdown(res),
-        }
     }
 }

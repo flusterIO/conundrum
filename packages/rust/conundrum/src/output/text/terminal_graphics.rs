@@ -96,7 +96,8 @@ fn render_png(latex: &str, font_size: f32, (r, g, b): (u8, u8, u8)) -> Option<Ve
     use ratex_render::{RenderOptions, render_to_png};
 
     let colored = format!("{{\\color{{#{:02x}{:02x}{:02x}}}{}}}", r, g, b, latex);
-    let nodes = ratex_parser::parse(&colored).ok()?;
+    let nodes = ratex_parser::parse(&colored).map_err(|e| log::warn!("Couldn't parse math for the terminal ({}): {:?}", latex, e))
+                                             .ok()?;
     let list = to_display_list(&layout(&nodes, &LayoutOptions::default()));
     let mut background = ratex_types::color::Color::WHITE;
     background.a = 0.0;
@@ -104,7 +105,8 @@ fn render_png(latex: &str, font_size: f32, (r, g, b): (u8, u8, u8)) -> Option<Ve
                                   padding: (font_size * 0.08).round(),
                                   background_color: background,
                                   ..RenderOptions::default() };
-    render_to_png(&list, &options).ok()
+    render_to_png(&list, &options).map_err(|e| log::warn!("Couldn't draw math for the terminal ({}): {:?}", latex, e))
+                                  .ok()
 }
 
 /// A PNG's width and height, from its header.

@@ -12,6 +12,7 @@ use crate::{
         runtime::{
             compile_conundrum::compile_elements,
             parse_conundrum_string::parse_elements,
+            parse_inline_elements::parse_inline_element,
             state::{
                 conundrum_error::ConundrumError,
                 conundrum_error_variant::{ConundrumErrorVariant, ConundrumModalResult},
@@ -35,6 +36,17 @@ use crate::{
 pub struct Children(pub Vec<ParsedElement>);
 
 impl Children {
+    /// Parses content that stays within a line: text, emphasis, links, code, math and inline
+    /// components, but nothing that starts a block (paragraphs, headings, lists). For the content
+    /// of bold, italic and other inline spans, which would otherwise break the line they're in.
+    pub fn inline_from_with_state(value: &str, state: ArcState) -> ConundrumModalResult<Self> {
+        use winnow::Parser;
+        let mut input = ConundrumInput { input: value,
+                                         state };
+        let res: Vec<ParsedElement> = winnow::combinator::repeat(0.., parse_inline_element).parse_next(&mut input)?;
+        Ok(Children(res))
+    }
+
     pub fn new_empty() -> Self {
         Children(Vec::new())
     }

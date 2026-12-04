@@ -1,5 +1,4 @@
 use winnow::combinator::{dispatch, peek};
-use crate::parsers::conundrum::rhai::computed_element::ComputedElement;
 use winnow::token::take;
 use winnow::{
     Parser,
@@ -193,7 +192,6 @@ pub fn parse_elements<'a>(input: &mut ConundrumInput<'a>) -> ConundrumModalResul
                 },
                 "<" => |x: &mut ConundrumInput<'a>| {
                     alt((
-                            ComputedElement::parse_input_string.map(ParsedElement::Computed),
                             ReactComponentWithChildrenResult::parse_input_string.map(ParsedElement::ReactComponentWithChildren),
                             ReactComponentSelfClosingResult::parse_input_string.map(ParsedElement::ReactComponentSelfClosing),
                             MarkdownParagraphResult::parse_input_string.map(ParsedElement::MarkdownParagraph),

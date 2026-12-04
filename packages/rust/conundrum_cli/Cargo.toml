@@ -51,6 +51,7 @@ tempfile = "3.27.0"
 # builds SQLite with FTS5 for search.
 rusqlite = { version = "0.32", features = ["bundled"] }
 regex.workspace = true
+strum.workspace = true
 config = { version = "0.15.23", features = ["json"] }
 figment = { version = "0.10.19", features = ["json", "toml", "yaml", "serde_json", "env", "parking_lot", "tempfile"] }
 just = "1.51.0"

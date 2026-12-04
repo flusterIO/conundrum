@@ -41,15 +41,18 @@ pub fn run(path: Option<PathBuf>) -> Result<()> {
     let mut terminal = ratatui::init();
     // Ask the terminal what images it can show (after entering the alternate screen, before
     // reading events). Halfblocks would turn formulas into blurs, so math stays text then.
-    let images = ratatui_image::picker::Picker::from_query_stdio()
-        .ok()
-        .filter(|p| !matches!(p.protocol_type(), ratatui_image::picker::ProtocolType::Halfblocks))
-        .map(|picker| {
+    let (images, math_note) = match ratatui_image::picker::Picker::from_query_stdio() {
+        Ok(picker) if !matches!(picker.protocol_type(), ratatui_image::picker::ProtocolType::Halfblocks) => {
             let font = picker.font_size();
             let settings = crate::terminal_images::graphics(Some((font.width, font.height)));
-            ImageSupport { picker, settings }
-        });
-    let result = App::new(root, file, images).run(&mut terminal);
+            (Some(ImageSupport { picker, settings }), None)
+        }
+        Ok(_) => (None, Some(String::from("math as text: the terminal can't show images"))),
+        Err(e) => (None, Some(format!("math as text: couldn't ask the terminal about images ({:?})", e))),
+    };
+    let mut app = App::new(root, file, images);
+    app.math_note = math_note;
+    let result = app.run(&mut terminal);
     ratatui::restore();
     result
 }
@@ -74,6 +77,8 @@ struct App {
     quit: bool,
     /// The file to open once the layout is known, so the editor starts at its pane's size.
     pending_file: Option<PathBuf>,
+    /// Why math shows as text instead of images, if it does. Shown in the preview's header.
+    math_note: Option<String>,
 }
 
 impl App {
@@ -90,7 +95,8 @@ impl App {
               finder_open,
               focus: Focus::Editor,
               quit: false,
-              pending_file: file }
+              pending_file: file,
+              math_note: None }
     }
 
     fn run(&mut self, terminal: &mut DefaultTerminal) -> Result<()> {
@@ -293,13 +299,16 @@ impl App {
                        .as_ref()
                        .map(|f| f.strip_prefix(&self.root).unwrap_or(f).display().to_string())
                        .unwrap_or_else(|| String::from("no file"));
-        let preview_state = if self.preview.is_compiling() {
+        let mut preview_state = if self.preview.is_compiling() {
             String::from("preview · compiling…")
         } else if self.preview.has_content() {
             format!("preview · {}%", self.preview.scroll_percent())
         } else {
             String::from("preview")
         };
+        if let Some(note) = &self.math_note {
+            preview_state += &format!(" · {}", note);
+        }
         frame.render_widget(title(file, self.focus == Focus::Editor), left);
         frame.render_widget(title(preview_state, self.focus == Focus::Preview), right);
     }

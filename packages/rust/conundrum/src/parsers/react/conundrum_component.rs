@@ -6,6 +6,7 @@ use crate::{
                 admonition::admonition::Admonition, hint::hint::Hint, hl::hl::Highlight, quote::quote_model::Quote,
                 ul::ul::Underline,
             },
+            computation::{logic::logic_component::LogicComponent, plot::plot_component::PlotComponent},
             documentation::emoji::emoji_docs_demo::EmojiDocsDemo,
             layout::{
                 card::card::Card,
@@ -68,6 +69,9 @@ pub enum ConundrumComponentType {
     Color(ColorComponent),
     Youtube(YoutubeComponent),
     LocalVideo(LocalVideoComponent),
+    // Computation
+    Logic(LogicComponent),
+    Plot(PlotComponent),
 }
 
 impl ConundrumComponentType {
@@ -91,6 +95,8 @@ impl ConundrumComponentType {
             ConundrumComponentType::Toc(_) => true,
             ConundrumComponentType::Youtube(_) => true,
             ConundrumComponentType::LocalVideo(_) => true,
+            ConundrumComponentType::Logic(l) => l.is_block_level(),
+            ConundrumComponentType::Plot(p) => p.is_block_level(),
             ConundrumComponentType::Image(i) => {
                 i.sizable.as_ref().cloned().is_some_and(|s| s.inline.is_some_and(|b| b.0))
             }
@@ -122,6 +128,8 @@ impl HtmlJsComponentResult for ConundrumComponentType {
             ConundrumComponentType::Color(s) => s.to_html_js_component(res),
             ConundrumComponentType::Youtube(s) => s.to_html_js_component(res),
             ConundrumComponentType::LocalVideo(s) => s.to_html_js_component(res),
+            ConundrumComponentType::Logic(s) => s.to_html_js_component(res),
+            ConundrumComponentType::Plot(s) => s.to_html_js_component(res),
         }
     }
 }
@@ -148,6 +156,8 @@ impl PlainTextComponentResult for ConundrumComponentType {
             ConundrumComponentType::Color(s) => s.to_plain_text(res),
             ConundrumComponentType::Youtube(s) => s.to_plain_text(res),
             ConundrumComponentType::LocalVideo(s) => s.to_plain_text(res),
+            ConundrumComponentType::Logic(s) => s.to_plain_text(res),
+            ConundrumComponentType::Plot(s) => s.to_plain_text(res),
         }
     }
 }
@@ -174,6 +184,8 @@ impl MarkdownComponentResult for ConundrumComponentType {
             ConundrumComponentType::Color(s) => s.to_markdown(res),
             ConundrumComponentType::Youtube(s) => s.to_markdown(res),
             ConundrumComponentType::LocalVideo(s) => s.to_markdown(res),
+            ConundrumComponentType::Logic(s) => s.to_markdown(res),
+            ConundrumComponentType::Plot(s) => s.to_markdown(res),
         }
     }
 }
@@ -200,6 +212,8 @@ impl ConundrumComponentResult for ConundrumComponentType {
             ConundrumComponentType::Color(s) => s.to_conundrum_component(res),
             ConundrumComponentType::Youtube(s) => s.to_conundrum_component(res),
             ConundrumComponentType::LocalVideo(s) => s.to_conundrum_component(res),
+            ConundrumComponentType::Logic(s) => s.to_conundrum_component(res),
+            ConundrumComponentType::Plot(s) => s.to_conundrum_component(res),
         }
     }
 }

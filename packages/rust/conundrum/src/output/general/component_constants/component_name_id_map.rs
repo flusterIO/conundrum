@@ -28,6 +28,8 @@ lazy_static! {
         map.insert(EmbeddableComponentName::Color, EmbeddableComponentId::Color);
         map.insert(EmbeddableComponentName::Youtube, EmbeddableComponentId::Youtube);
         map.insert(EmbeddableComponentName::LocalVideo, EmbeddableComponentId::LocalVideo);
+        map.insert(EmbeddableComponentName::Logic, EmbeddableComponentId::Logic);
+        map.insert(EmbeddableComponentName::Plot, EmbeddableComponentId::Plot);
         map
     };
 }

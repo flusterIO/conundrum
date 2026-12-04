@@ -191,6 +191,8 @@ component_pages! {
     Image => ImagePage, "components/image.md";
     Color => ColorPage, "components/color.md";
     Youtube => YoutubePage, "components/youtube.md";
+    Logic => LogicPage, "components/logic.md";
+    Plot => PlotPage, "components/plot.md";
 }
 
 fn write_page(dir: &std::path::Path, file_name: &str, content: &str) -> DocGenResult<()> {

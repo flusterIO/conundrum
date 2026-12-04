@@ -10,6 +10,7 @@ use crate::{
                 ul::ul::Underline,
             },
             component_trait::ConundrumComponent,
+            computation::{logic::logic_component::LogicComponent, plot::plot_component::PlotComponent},
             documentation::emoji::emoji_docs_demo::EmojiDocsDemo,
             layout::{
                 card::card::Card,
@@ -137,6 +138,14 @@ lazy_static! {
         m.insert(EmbeddableComponentId::LocalVideo.to_string(),
                  Box::new(|props, children, state| {
                      LocalVideoComponent::from_props(props, children, state).map(ConundrumComponentType::LocalVideo)
+                 }));
+        m.insert(EmbeddableComponentId::Logic.to_string(),
+                 Box::new(|props, children, state| {
+                     LogicComponent::from_props(props, children, state).map(ConundrumComponentType::Logic)
+                 }));
+        m.insert(EmbeddableComponentId::Plot.to_string(),
+                 Box::new(|props, children, state| {
+                     PlotComponent::from_props(props, children, state).map(ConundrumComponentType::Plot)
                  }));
         m
     };

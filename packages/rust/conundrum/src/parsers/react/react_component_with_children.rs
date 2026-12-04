@@ -106,7 +106,12 @@ fn parse_react_component_with_children(input: &mut ConundrumInput)
     let mut new_input = ConundrumInput { input: children_string.as_str(),
                                          state: rc };
 
-    let children = parse_elements(&mut new_input)?;
+    let children = match &component_name {
+        AnyComponentName::UserEmbedded(name) if name.to_component_id().takes_raw_children() => {
+            vec![crate::lang::elements::parsed_elements::ParsedElement::Text(children_string.clone())]
+        }
+        _ => parse_elements(&mut new_input)?,
+    };
 
     let cloned_state = Arc::clone(&input.state);
 

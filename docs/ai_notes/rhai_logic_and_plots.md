@@ -26,6 +26,16 @@ The answer is <Logic inline>6 * 7</Logic>.
 <Plot xt={(t) => cos(3 * t)} yt={(t) => sin(2 * t)} tMin={0} tMax={6.2832} title="Lissajous" />
 ```
 
+## Where the code lives
+
+`Logic` and `Plot` are ordinary components, like every other one: `LogicComponent` and
+`PlotComponent` in `packages/rust/conundrum/src/lang/lib/ui/components/computation/`, each built
+by `from_props`, registered in `COMPONENT_MAP` and a `ConundrumComponentType` variant, with a
+`*_config.rs` (docs) and a docgen config. `Logic` is the one component whose children are raw:
+`EmbeddableComponentId::takes_raw_children` makes the component parser pass the code as a single
+`Text` element instead of parsing it as Conundrum. The shared Rhai runtime, value formatting and
+SVG drawing stay in `parsers/conundrum/rhai/`.
+
 ## `<Logic>`
 
 - Children are raw Rhai source (not parsed as Markdown), common indentation removed.

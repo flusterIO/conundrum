@@ -8,7 +8,7 @@ use winnow::{
 
 use crate::{
     lang::{
-        lib::{shared::traits::from_with_state::FromWithState, ui::ui_types::children::Children},
+        lib::{ui::ui_types::children::Children},
         runtime::{
             state::conundrum_error_variant::ConundrumModalResult,
             traits::{
@@ -59,7 +59,7 @@ impl ConundrumParser<MarkdownItalicTextResult> for MarkdownItalicTextResult {
         let content = alt((delimited('*', take_while(1.., |c| c != '\n' && c != '*'), '*'),
                            delimited('_', take_while(1.., |c| c != '\n' && c != '_'), '_'))).parse_next(input)?;
 
-        let children = Children::from_with_state(content, Arc::clone(&input.state))?;
+        let children = Children::inline_from_with_state(content, Arc::clone(&input.state))?;
 
         Ok(MarkdownItalicTextResult { children })
     }

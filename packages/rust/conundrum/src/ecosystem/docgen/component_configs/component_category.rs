@@ -20,4 +20,7 @@ pub enum ComponentCategory {
     #[serde(rename = "Media")]
     #[strum(to_string = "Media")]
     Media,
+    #[serde(rename = "Computation")]
+    #[strum(to_string = "Computation")]
+    Computation,
 }

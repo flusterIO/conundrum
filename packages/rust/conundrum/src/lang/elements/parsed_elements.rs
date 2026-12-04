@@ -26,7 +26,6 @@ use crate::{
             note_link::note_link_model::ParsedOutgoingNoteLink,
             tag::ParsedTag,
         },
-        conundrum::rhai::computed_element::ComputedElement,
         javascript::parsed_javascript_elements::ParsedJavascriptElement,
         markdown::{
             block_quote::block_quote_model::BlockQuoteResult,
@@ -109,8 +108,6 @@ pub enum ParsedElement {
     Children(Children),
     Javascript(ParsedJavascriptElement),
     Logic(ConundrumLogicToken),
-    /// `<Logic>` blocks and `<Plot />`s, computed with Rhai.
-    Computed(ComputedElement),
 }
 
 impl HtmlJsComponentResult for ParsedElement {
@@ -143,7 +140,6 @@ impl HtmlJsComponentResult for ParsedElement {
             ParsedElement::Children(c) => c.render(res),
             ParsedElement::Javascript(js) => js.to_conundrum_component(res),
             ParsedElement::Logic(l) => l.to_conundrum_component(res),
-            ParsedElement::Computed(c) => c.to_html_js_component(res),
             ParsedElement::UnorderedList(l) => l.to_html_js_component(res),
             ParsedElement::TaskList(l) => l.to_html_js_component(res),
             ParsedElement::OrderedList(l) => l.to_html_js_component(res),
@@ -190,7 +186,6 @@ impl MdxComponentResult for ParsedElement {
             ParsedElement::Children(c) => c.render(res),
             ParsedElement::Javascript(js) => js.to_conundrum_component(res),
             ParsedElement::Logic(l) => l.to_conundrum_component(res),
-            ParsedElement::Computed(c) => c.to_mdx_component(res),
             ParsedElement::UnorderedList(l) => l.to_conundrum_component(res),
             ParsedElement::TaskList(l) => l.to_conundrum_component(res),
             ParsedElement::OrderedList(l) => l.to_conundrum_component(res),
@@ -232,7 +227,6 @@ impl MarkdownComponentResult for ParsedElement {
             ParsedElement::Children(c) => c.render(res),
             ParsedElement::Javascript(js) => js.to_conundrum_component(res),
             ParsedElement::Logic(l) => l.to_conundrum_component(res),
-            ParsedElement::Computed(c) => c.to_markdown(res),
             ParsedElement::UnorderedList(l) => l.to_markdown(res),
             ParsedElement::TaskList(l) => l.to_markdown(res),
             ParsedElement::OrderedList(l) => l.to_markdown(res),
@@ -274,7 +268,6 @@ impl PlainTextComponentResult for ParsedElement {
             ParsedElement::Children(c) => c.render(res),
             ParsedElement::Javascript(js) => js.to_conundrum_component(res),
             ParsedElement::Logic(l) => l.to_conundrum_component(res),
-            ParsedElement::Computed(c) => c.to_plain_text(res),
             ParsedElement::UnorderedList(l) => l.to_plain_text(res),
             ParsedElement::TaskList(l) => l.to_plain_text(res),
             ParsedElement::OrderedList(l) => l.to_plain_text(res),
@@ -346,7 +339,6 @@ impl ParsedElement {
             ParsedElement::Children(c) => c.0.iter().any(|child| child.is_block_level()),
             ParsedElement::Javascript(_s) => false,
             ParsedElement::Logic(_) => false,
-            ParsedElement::Computed(c) => c.is_block_level(),
             ParsedElement::UnorderedList(_) => true,
             ParsedElement::TaskList(_) => true,
             ParsedElement::OrderedList(_) => true,

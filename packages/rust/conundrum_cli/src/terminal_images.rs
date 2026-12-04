@@ -35,6 +35,20 @@ pub fn detect_protocol() -> Option<ImageProtocol> {
     }
 }
 
+/// Why [`detect_protocol`] found no image protocol, for telling the user why math is text.
+pub fn no_images_reason() -> String {
+    if !std::io::stdout().is_terminal() {
+        return String::from("output isn't a terminal");
+    }
+    if std::env::var_os("TMUX").is_some() {
+        return String::from("running inside tmux, which doesn't pass images through");
+    }
+    format!("this terminal isn't one that shows images (TERM={}, TERM_PROGRAM={}). Ghostty, kitty, Konsole, \
+             iTerm2 and WezTerm are supported",
+            std::env::var("TERM").unwrap_or_default(),
+            std::env::var("TERM_PROGRAM").unwrap_or_default())
+}
+
 /// Rendering settings for the given cell size, with the math color from `CDRM_MATH_COLOR`
 /// (`#rrggbb`; light gray by default, for dark themes).
 pub fn graphics(cell_px: Option<(u16, u16)>) -> TerminalGraphics {

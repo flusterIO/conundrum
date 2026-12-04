@@ -1,0 +1,25 @@
+## Logic
+
+Run [Rhai](https://rhai.rs) code in your note and show the result, like a notebook cell.
+
+### Examples
+
+````tsx -- title="logic.cdrm"
+<Logic>
+let radius = 2.0;
+PI() * radius * radius
+</Logic>
+````
+
+````tsx -- title="logic-functions.cdrm"
+<Logic render="both">
+fn kinetic_energy(mass, velocity) { 0.5 * mass * velocity * velocity }
+
+kinetic_energy(2.0, 3.0)
+</Logic>
+````
+
+````tsx -- title="logic-inline.cdrm"
+The area is <Logic inline>PI() * 2.0 * 2.0</Logic> square meters.
+````
+

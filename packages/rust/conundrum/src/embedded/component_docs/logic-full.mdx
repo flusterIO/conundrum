@@ -1,0 +1,102 @@
+## Logic
+
+The `Logic` component runs [Rhai](https://rhai.rs) code inside your note and shows what it produced, much like a cell in a Jupyter notebook. Use it to check a calculation, tabulate values, or define functions that the rest of the note can use.
+
+By default a block shows its final value: the last expression, written without a trailing semicolon. A block that ends in a statement shows nothing unless it prints something and `render="all"` is set.
+
+### Examples
+
+````tsx -- title="logic.cdrm"
+<Logic>
+let radius = 2.0;
+PI() * radius * radius
+</Logic>
+````
+
+Show everything the block printed, then its final value:
+
+````tsx -- title="logic-all.cdrm"
+<Logic render="all">
+for n in 1..=3 {
+    print(`${n} squared is ${n * n}`);
+}
+"done"
+</Logic>
+````
+
+Show the code itself, then its result:
+
+````tsx -- title="logic-both.cdrm"
+<Logic render="both">
+fn kinetic_energy(mass, velocity) { 0.5 * mass * velocity * velocity }
+
+kinetic_energy(2.0, 3.0)
+</Logic>
+````
+
+Put a result inside a sentence with `inline`:
+
+````tsx -- title="logic-inline.cdrm"
+The area is <Logic inline>PI() * 2.0 * 2.0</Logic> square meters.
+````
+
+### Sharing functions across a note
+
+Every `fn` defined in any `Logic` block is available to every other block in the note, wherever it's written, so a block near the top can use a function defined at the bottom. Variables are not shared: each block runs on its own, starting from scratch, so the note renders the same whichever block runs first.
+
+````tsx -- title="shared-functions.cdrm"
+<Logic>
+fn celsius(fahrenheit) { (fahrenheit - 32.0) * 5.0 / 9.0 }
+</Logic>
+
+Water boils at <Logic inline>celsius(212.0)</Logic> °C.
+````
+
+Functions defined in `Logic` blocks can also be used by the `Plot` component.
+
+### Built-in helpers
+
+Along with Rhai's standard library (arithmetic, `sqrt`, `sin`, `cos`, `exp`, `ln`, `PI()`, arrays, maps and strings), every block can use:
+
+| Function | Returns |
+| --- | --- |
+| `linspace(start, end, count)` | An array of `count` evenly spaced floats from `start` to `end`. |
+| `sum(array)` | The sum of an array of numbers, as a float. |
+| `mean(array)` | The average of an array of numbers, as a float. |
+
+### Limits
+
+So a runaway loop can't freeze the editor, a block stops with an error after two million operations. Arrays are limited to 100,000 items and are shown with their first 50. `eval` isn't available.
+
+When a block has a mistake, its error is shown in place of the result, with the line and column where Rhai found it.
+
+### In other formats
+
+Exported to Markdown or plain text, a block becomes its result, or its code with `render="code"` or `render="both"`. When a note is sent to an AI model, the code is always included along with its output.
+
+### Properties
+
+#### render
+
+What the block shows.
+
+- `last`: the final value. The default.
+- `all`: everything printed with `print` or `debug`, then the final value.
+- `code`: the code, without running it.
+- `both`: the code, then the final value.
+
+**Enum (optional):** One of the following:
+
+- last
+- all
+- code
+- both
+
+**Default:**: last
+
+#### inline
+
+Places the result inside the surrounding text instead of on its own line. An inline block can only use `render="last"` or `render="code"`.
+
+**Boolean (optional)**
+

@@ -10,7 +10,7 @@ use winnow::{
 
 use crate::{
     lang::{
-        lib::{shared::traits::from_with_state::FromWithState, ui::ui_types::children::Children},
+        lib::{ui::ui_types::children::Children},
         runtime::{
             state::conundrum_error_variant::ConundrumModalResult,
             traits::{
@@ -65,16 +65,20 @@ impl ConundrumParser<MarkdownBoldTextResult> for MarkdownBoldTextResult {
                                                                                    input.input.reset(&start);
                                                                                })?;
 
-        let (c, _): (Vec<&str>, ()) = repeat_till(1..,
-                                                  take(1usize),
-                                                  alt(((literal(second_token), literal(first_token)).void(),
-                                                       newline.void()))).parse_next(input)
-                                                                        .inspect_err(|_| {
-                                                                            input.input.reset(&start);
-                                                                        })?;
+        // Ends at the closing token. Reaching the end of the line first means this isn't bold, so
+        // the `**` stays text and the newline is left for the paragraph.
+        let (c, _): (Vec<&str>, bool) =
+            repeat_till(1..,
+                        take(1usize),
+                        alt(((literal(second_token), literal(first_token)).value(true), newline.value(false))))
+                .verify(|(_, closed): &(Vec<&str>, bool)| *closed)
+                .parse_next(input)
+                .inspect_err(|_| {
+                    input.input.reset(&start);
+                })?;
         let content = String::from_iter(c);
 
-        let children = Children::from_with_state(content.as_str(), Arc::clone(&input.state))?;
+        let children = Children::inline_from_with_state(content.as_str(), Arc::clone(&input.state))?;
 
         Ok(MarkdownBoldTextResult { children })
     }
@@ -130,5 +134,27 @@ mod tests {
 
         assert!(wrapped.input == "*Some other text that will fail.",
                 "Bold text parser returns the complete text when the parser fails.")
+    }
+
+    #[test]
+    fn bold_stays_inline_at_the_start_of_a_paragraph() {
+        use crate::lang::runtime::{
+            parse_conundrum_string::parse_elements, traits::html_js_component_result::HtmlJsComponentResult,
+        };
+        let mut input = wrap_test_conundrum_content("**Default:** last, and more text.\n");
+        let elements = parse_elements(&mut input).expect("Parses");
+        let html: String = elements.iter()
+                                   .map(|e| e.to_html_js_component(Arc::clone(&input.state)).expect("Renders"))
+                                   .collect();
+        assert!(html.contains("<span class=\"font-bold\">Default:</span> last, and more text."),
+                "The bold text is plain inline text, followed by the rest of the line: {}",
+                html);
+    }
+
+    #[test]
+    fn unclosed_bold_is_not_bold() {
+        let mut wrapped = wrap_test_conundrum_content("**not bold\nnext line");
+        assert!(MarkdownBoldTextResult::parse_input_string(&mut wrapped).is_err());
+        assert_eq!(wrapped.input, "**not bold\nnext line");
     }
 }

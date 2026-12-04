@@ -184,3 +184,26 @@ impl HTMLTemplatePossiblyRepresentable<MarkdownTableTemplate> for MarkdownTable 
                                    rows })
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::testing::wrap_test_content::wrap_test_conundrum_content;
+
+    /// The component docs' Reference tables have an empty header row.
+    #[test]
+    fn parses_a_table_with_empty_header_cells() {
+        let mut input = wrap_test_conundrum_content("| | |\n| --- | --- |\n| Names | `Logic` |\n| Placement | Block |\n");
+        let table = MarkdownTable::parse_input_string(&mut input).expect("Parses the table");
+        assert_eq!(table.rows.len(), 2);
+        assert!(input.input.is_empty(), "Consumes the whole table: {:?}", input.input);
+    }
+
+    #[test]
+    fn rows_stop_at_the_line_end() {
+        let mut input = wrap_test_conundrum_content("| a | b |\n| --- | --- |\n| 1 | 2 |\n\nAfter the table.");
+        let table = MarkdownTable::parse_input_string(&mut input).expect("Parses the table");
+        assert_eq!(table.rows.len(), 1);
+        assert_eq!(input.input.trim(), "After the table.");
+    }
+}

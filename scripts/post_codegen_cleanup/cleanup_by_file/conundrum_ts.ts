@@ -15,8 +15,9 @@ export type JsonContent = string;
 export type DateTime = string | number | Date;`,
         replacers: [
             {
+                // No `dontPanicIfExists: ["Map<"]`: "Map<" is inside "DashMap<" and the header,
+                // so it always matched and the replacement never ran.
                 query: "DashMap<",
-                dontPanicIfExists: ["Map<"],
                 replaceWith: "Map<",
             },
         ],

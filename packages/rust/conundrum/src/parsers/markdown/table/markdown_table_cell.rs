@@ -27,8 +27,9 @@ use crate::{
 use askama::Template;
 use winnow::{
     Parser,
-    combinator::{alt, repeat_till},
+    combinator::{alt, not, preceded, repeat_till},
     stream::Stream,
+    token::one_of,
 };
 
 #[typeshare::typeshare]
@@ -59,16 +60,13 @@ pub fn conundrum_content_markdown_table_cell(input: &mut ConundrumInput) -> Conu
     consume_linear_space(0..).parse_next(input).inspect_err(|_| {
                                                     input.input.reset(&start);
                                                 })?;
+    // A cell may be empty (`| |`), like the header of a two-column key/value table. It never
+    // crosses a line break, so the space after a row's last `|` isn't read as another cell.
     let children: Children =
-        repeat_till(1.., parse_inline_element, terminating_whitespace_and_table_separator.void())
-                                     .verify_map(|(v, _): (Vec<ParsedElement>, ())| {
-                                        let c = Children(v.clone()); 
-                                        if c.is_all_empty() {
-                                            None
-                                        } else {
-                                            Some(c)
-                                        }
-                                     })
+        repeat_till(0..,
+                    preceded(not(one_of(['\n', '\r'])), parse_inline_element),
+                    terminating_whitespace_and_table_separator.void())
+                                     .map(|(v, _): (Vec<ParsedElement>, ())| Children(v))
                                      .parse_next(input)
                                                                                                  .inspect_err(|_| {
                                                                                                      input.input

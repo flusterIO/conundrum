@@ -90,6 +90,12 @@ pub enum EmbeddableComponentName {
     #[serde(rename = "Video")]
     #[strum(to_string = "Video")]
     LocalVideo,
+    #[serde(rename = "Logic")]
+    #[strum(to_string = "Logic")]
+    Logic,
+    #[serde(rename = "Plot")]
+    #[strum(to_string = "Plot")]
+    Plot,
 }
 
 impl FromStr for EmbeddableComponentName {
@@ -126,6 +132,8 @@ impl EmbeddableComponentName {
             EmbeddableComponentName::Color => EmbeddableComponentId::Color,
             EmbeddableComponentName::Youtube => EmbeddableComponentId::Youtube,
             EmbeddableComponentName::LocalVideo => EmbeddableComponentId::LocalVideo,
+            EmbeddableComponentName::Logic => EmbeddableComponentId::Logic,
+            EmbeddableComponentName::Plot => EmbeddableComponentId::Plot,
         }
     }
 }

@@ -12,12 +12,25 @@ use conundrum_lang::{
     output::text::terminal_graphics::kitty_to_iterm2,
 };
 
-use crate::terminal_images::{ImageProtocol, cell_px, detect_protocol, graphics};
+use crate::terminal_images::{ImageProtocol, cell_px, detect_protocol, graphics, no_images_reason};
 
 pub fn print_note(file: &Path, images: bool) -> Result<()> {
     let content = std::fs::read_to_string(file).with_context(|| format!("Couldn't read {}", file.display()))?;
+    print_conundrum(content, images).with_context(|| format!("Conundrum couldn't compile {}", file.display()))
+}
+
+/// Renders Conundrum content for the terminal and writes it to standard output, with math as
+/// images where the terminal supports them.
+pub fn print_conundrum(content: String, images: bool) -> Result<()> {
     let protocol = if images { detect_protocol() } else { None };
-    let settings = protocol.map(|_| graphics(cell_px()));
+    if images && protocol.is_none() {
+        eprintln!("Showing math as LaTeX: {}.", no_images_reason());
+    }
+    let cells = protocol.and_then(|_| cell_px());
+    if protocol.is_some() && cells.is_none() {
+        eprintln!("The terminal didn't report its cell size, so inline math is shown as LaTeX.");
+    }
+    let settings = protocol.map(|_| graphics(cells));
     let opts = ParseConundrumOptions { content,
                                        target: ConundrumCompileTarget::Terminal,
                                        trusted: true,
@@ -28,7 +41,7 @@ pub fn print_note(file: &Path, images: bool) -> Result<()> {
                      state.terminal_graphics = settings;
                      state.terminal_width = width;
                  })
-        .map_err(|e| anyhow::anyhow!("Conundrum couldn't compile {}: {:?}", file.display(), e))?;
+        .map_err(|e| anyhow::anyhow!("{:?}", e))?;
     let output = match protocol {
         Some(ImageProtocol::Iterm2) => kitty_to_iterm2(&result.content),
         _ => result.content,

@@ -1,6 +1,6 @@
 //! Draws line plots as standalone SVG, so plots render the same in every webview without JS.
 
-use crate::parsers::conundrum::rhai::{logic_block::escape_html, rhai_value_format::format_float};
+use crate::parsers::conundrum::rhai::rhai_value_format::{escape_html, format_float};
 
 const WIDTH: f64 = 640.0;
 

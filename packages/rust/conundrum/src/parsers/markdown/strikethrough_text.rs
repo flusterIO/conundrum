@@ -10,7 +10,7 @@ use winnow::{
 
 use crate::{
     lang::{
-        lib::{shared::traits::from_with_state::FromWithState, ui::ui_types::children::Children},
+        lib::{ui::ui_types::children::Children},
         runtime::{
             state::conundrum_error_variant::ConundrumModalResult,
             traits::{
@@ -75,7 +75,7 @@ impl ConundrumParser<MarkdownStrikeThroughTextResult> for MarkdownStrikeThroughT
                                                                                  })
                                                                                  .parse_next(input)?;
 
-        let children = Children::from_with_state(content.join("").as_str(), Arc::clone(&input.state))?;
+        let children = Children::inline_from_with_state(content.join("").as_str(), Arc::clone(&input.state))?;
 
         Ok(MarkdownStrikeThroughTextResult { children })
     }
