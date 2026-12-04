@@ -1,0 +1,153 @@
+## PieChart
+
+The `PieChart` component shows shares of a whole. Hover a slice for its value and percentage, and click a legend entry to hide its slice.
+
+### Examples
+
+````tsx -- title="pie-chart.cdrm"
+<PieChart labels={["Rent", "Food", "Transport", "Other"]} values={[1200, 450, 180, 300]} />
+````
+
+A donut chart:
+
+````tsx -- title="pie-chart-donut.cdrm"
+<PieChart labels={["Yes", "No"]} values={[62, 38]} donut />
+````
+
+Columns of a dataset:
+
+````tsx -- title="pie-chart-dataset.cdrm"
+<PieChart data="budget" labels="category" values="amount" theme="pastel1" />
+````
+
+### Data
+
+`labels` and `values` are arrays written inline (`values=[3, 1]`), or with `data="budget"`, the names of columns of the `budget` dataset. In Fluster, import a CSV file as a dataset. With `cdrm`, a `budget.csv` or `budget.tsv` next to the note is the `budget` dataset.
+
+### Figures
+
+A plot with an `id` is a numbered figure: its caption starts with **Figure n**, counting the images and plots with an `id` in order. Reference it in the text with `FigRef`, which stays right as figures move:
+
+````tsx -- title="pie-chart-figure.cdrm"
+<PieChart id="budget" caption="Monthly spending." labels={["Rent", "Food"]} values={[1200, 450]} />
+````
+
+### Themes
+
+Plots match the app's theme and switch with light and dark mode. Set `theme` to change both modes, or `lightTheme` and `darkTheme` to set each one:
+
+- **App themes**: `conundrum` (the default), `zinc`, `slate`, `stone`, `gray`, `neutral`, `red`, `rose`, `orange`, `yellow`, `green`, `blue`, `violet`.
+- **Editor themes**: `dracula`, `nord`, `gruvbox`.
+- **Palettes**: `category10`, `tableau10`, `set1`, `set2`, `set3`, `pastel1`, `pastel2`, `dark2`, `paired`, `accent`.
+- **Color maps**, for surfaces and colored points: `viridis`, `inferno`, `magma`, `plasma`, `cividis`, `turbo`, `warm`, `cool`, `cubehelix`, `rainbow`, `sinebow`, `spectral`, `red-blue`, `red-yellow-blue`, `blues`, `greens`, `greys`, `oranges`, `purples`, `reds`.
+- **Templates**, which build a palette from `color`: `monochrome`, `analogous`, `complementary`, `split-complementary`, `triad`, `tetrad`.
+
+A color works as a theme too: `theme="#e11d48"` builds a palette around it. `colors` sets the exact colors instead, in order.
+
+### In other formats
+
+In the terminal, pie charts are drawn as labeled bars with their percentages. Exported to Markdown or plain text, a plot becomes a description of what it shows, with its caption. When a note is sent to an AI model, it also gets a sample of the plotted values.
+
+### Properties
+
+#### labels (or x)
+
+The name of each slice, as an array or a column.
+
+**Array or string**
+
+#### values (or y)
+
+The size of each slice, as an array or a column.
+
+**Array or string**
+
+#### donut
+
+Cuts a hole in the middle. A number from 0 to 0.9 sets the hole's size.
+
+**Boolean or number (optional)**
+
+**Default:**: 0.5 when set
+
+#### id
+
+Makes the plot a numbered figure, with `Figure n` before its caption, that `FigRef` can reference.
+
+**String (optional)**
+
+#### caption
+
+Text under the plot. Markdown works here.
+
+**String (optional)**
+
+#### title
+
+A title above the plot. Off by default.
+
+**String (optional)**
+
+#### height
+
+The plot's height in pixels.
+
+**Number (optional)**
+
+**Default:**: 360
+
+#### legend
+
+Shows the legend. By default it's shown when there's more than one series.
+
+**Boolean (optional)**
+
+#### theme, lightTheme, darkTheme
+
+The colors: a theme name or a color. `lightTheme` and `darkTheme` override `theme` in their mode.
+
+**String (optional)**
+
+**Default:**: conundrum, the app's theme
+
+#### color
+
+A base color for the theme's template (`theme="triad" color="#e11d48"`).
+
+**Color (optional)**
+
+#### colors
+
+The exact colors, in order: `colors={["#e11d48", "#0ea5e9"]}` or `colors="#e11d48, #0ea5e9"`.
+
+**Array or string (optional)**
+
+#### data
+
+The dataset that column names refer to.
+
+**String (optional)**
+
+
+### Reference
+
+| | |
+| --- | --- |
+| Names | `PieChart` |
+| Categories | Computation, Media |
+| Placement | Block |
+
+### Snippets
+
+`pie-chart`
+
+```md
+<PieChart labels={["A", "B", "C"]} values={[3, 7, 5]} />
+```
+
+`pie-chart-donut`: A donut chart
+
+```md
+<PieChart labels={["A", "B"]} values={[3, 7]} donut />
+```
+

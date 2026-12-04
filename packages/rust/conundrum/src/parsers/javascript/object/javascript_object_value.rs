@@ -4,6 +4,7 @@ use winnow::combinator::alt;
 use crate::lang::runtime::state::conundrum_error_variant::ConundrumModalResult;
 use crate::lang::runtime::traits::conundrum_input::ConundrumInput;
 use crate::parsers::conundrum::conundrum_logic_parser::ConundrumLogicParser;
+use crate::parsers::conundrum::logic::array::conundrum_array::conundrum_array;
 use crate::parsers::conundrum::logic::bool::boolean::ConundrumBoolean;
 use crate::parsers::conundrum::logic::function::conundrum_function::ConundrumFunction;
 use crate::parsers::conundrum::logic::lambda::logic_lambda;
@@ -15,6 +16,7 @@ use crate::parsers::conundrum::logic::token::ConundrumLogicToken;
 ///   number parser so that it catches ints properly.
 pub fn javascript_object_value(input: &mut ConundrumInput) -> ConundrumModalResult<ConundrumLogicToken> {
     alt((logic_lambda.map(ConundrumLogicToken::Lambda),
+         conundrum_array.map(ConundrumLogicToken::Array),
          ConundrumString::parse_conundrum.map(ConundrumLogicToken::String),
          ConundrumFunction::parse_conundrum.map(ConundrumLogicToken::Function),
          ConundrumObject::parse_conundrum.map(ConundrumLogicToken::Object),

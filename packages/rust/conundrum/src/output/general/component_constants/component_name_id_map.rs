@@ -29,7 +29,15 @@ lazy_static! {
         map.insert(EmbeddableComponentName::Youtube, EmbeddableComponentId::Youtube);
         map.insert(EmbeddableComponentName::LocalVideo, EmbeddableComponentId::LocalVideo);
         map.insert(EmbeddableComponentName::Logic, EmbeddableComponentId::Logic);
-        map.insert(EmbeddableComponentName::Plot, EmbeddableComponentId::Plot);
+        map.insert(EmbeddableComponentName::Plot, EmbeddableComponentId::LinePlot);
+        map.insert(EmbeddableComponentName::FigRef, EmbeddableComponentId::FigRef);
+        map.insert(EmbeddableComponentName::LinePlot, EmbeddableComponentId::LinePlot);
+        map.insert(EmbeddableComponentName::ScatterPlot, EmbeddableComponentId::ScatterPlot);
+        map.insert(EmbeddableComponentName::BarChart, EmbeddableComponentId::BarChart);
+        map.insert(EmbeddableComponentName::PieChart, EmbeddableComponentId::PieChart);
+        map.insert(EmbeddableComponentName::LinePlot3D, EmbeddableComponentId::LinePlot3D);
+        map.insert(EmbeddableComponentName::ScatterPlot3D, EmbeddableComponentId::ScatterPlot3D);
+        map.insert(EmbeddableComponentName::SurfacePlot, EmbeddableComponentId::SurfacePlot);
         map
     };
 }

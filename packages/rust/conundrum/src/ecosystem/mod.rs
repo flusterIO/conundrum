@@ -1,3 +1,4 @@
+pub mod datasets;
 pub mod db;
 pub mod docgen;
 pub mod ecosystem_paths;

@@ -1,0 +1,90 @@
+use std::sync::Arc;
+
+use serde::{Deserialize, Serialize};
+
+use crate::{
+    lang::{
+        lib::ui::{
+            components::academic::{
+                figure_reference::figure_caption::{figure_dom_id, register_figure},
+                plotting::{
+                    plot_core::plot_data::{get_bool, get_number, get_string},
+                    themeing::plot_theme_props::PlotThemeProps,
+                },
+            },
+            ui_traits::jsx_prop_representable::FromJsxPropsOptional,
+            ui_types::children::Children,
+        },
+        runtime::traits::conundrum_input::ArcState,
+    },
+    parsers::conundrum::logic::{object::object::ConundrumObject, string::conundrum_string::ConundrumString},
+};
+
+/// ## Common plot properties
+///
+/// The properties every plot shares, none of which change the plot's data (so they never
+/// invalidate the cache):
+///
+/// - `id`: makes the plot a numbered figure (`Figure n`) that `FigRef` can reference.
+/// - `caption`: text, or markdown, under the plot.
+/// - `title`, `xLabel`, `yLabel`, `zLabel`: off unless given.
+/// - `height` in pixels, `legend` (shown for more than one series by default), `grid`
+///   (default true), `logX`, `logY`.
+/// - `theme`, `lightTheme`, `darkTheme`, `color`, `colors`: see [`PlotThemeProps`].
+/// - `data`: the name of a dataset that string properties name columns of.
+///
+/// Plots are plain by default: no border, card, title or caption.
+#[typeshare::typeshare]
+#[derive(Serialize, Deserialize, Clone, Debug)]
+pub struct PlotCommonProps {
+    /// The DOM id: `fig-<id>` for a numbered figure, generated otherwise.
+    pub dom_id: String,
+    /// The user's `id`.
+    pub figure_id: Option<String>,
+    /// The figure's zero based index, when it has an `id`.
+    pub figure_index: Option<u32>,
+    pub caption: Option<Children>,
+    pub title: Option<String>,
+    pub x_label: Option<String>,
+    pub y_label: Option<String>,
+    pub z_label: Option<String>,
+    pub height: f64,
+    pub legend: Option<bool>,
+    pub grid: bool,
+    pub log_x: bool,
+    pub log_y: bool,
+    pub theme: PlotThemeProps,
+    /// The `data` property: the dataset that column names refer to.
+    pub dataset: Option<String>,
+}
+
+impl PlotCommonProps {
+    pub fn from_props(props: &ConundrumObject, state: &ArcState, default_height: f64) -> PlotCommonProps {
+        let figure_id = get_string(props, "id").map(|id| id.trim().to_string());
+        let figure_index = register_figure(state, figure_id.as_deref());
+        let dom_id = match &figure_id {
+            Some(id) => figure_dom_id(id),
+            None => state.write_arc().dom.new_id().value(),
+        };
+        let caption = match Children::from_jsx_props(props, "caption") {
+            Ok(c) => Some(c),
+            Err(_) => ConundrumString::from_jsx_props(props, "caption").ok()
+                                                                        .and_then(|s| s.to_children(Arc::clone(state)).ok()),
+        };
+        PlotCommonProps { dom_id,
+                          figure_id,
+                          figure_index,
+                          caption,
+                          title: get_string(props, "title"),
+                          x_label: get_string(props, "xLabel"),
+                          y_label: get_string(props, "yLabel"),
+                          z_label: get_string(props, "zLabel"),
+                          height: get_number(props, "height").filter(|h| *h > 40.0).unwrap_or(default_height),
+                          legend: get_bool(props, "legend"),
+                          grid: get_bool(props, "grid").unwrap_or(true),
+                          log_x: get_bool(props, "logX").unwrap_or(false),
+                          log_y: get_bool(props, "logY").unwrap_or(false),
+                          theme: PlotThemeProps::from_props(props),
+                          dataset: get_string(props, "data") }
+    }
+}

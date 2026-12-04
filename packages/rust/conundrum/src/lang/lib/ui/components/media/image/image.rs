@@ -10,6 +10,9 @@ use crate::{
         elements::parsed_elements::ParsedElement,
         lib::ui::{
             components::{
+                academic::figure_reference::figure_caption::{
+                    figure_caption_html, figure_caption_text, figure_dom_id, register_figure,
+                },
                 component_trait::ConundrumComponent,
                 media::image::{
                     any_image_html_templ::AnyImageHtmlTemplate, image_html_templ::ImageHtmlTemplate,
@@ -56,40 +59,47 @@ pub struct Image {
     pub alt: Option<ConundrumString>,
     /// An id is required to make sure all figures are counted.
     pub id: DOMId,
+    /// The user's `id`, which makes this a numbered figure that `FigRef` can reference.
+    pub figure_id: Option<ConundrumString>,
+    /// The figure's zero based index, when it has a `figure_id`.
+    pub figure_index: Option<u32>,
 }
 
 impl HTMLTemplatePossiblyRepresentable<AnyImageHtmlTemplate> for Image {
     fn to_template(&self, state: ArcState) -> ConundrumModalResult<AnyImageHtmlTemplate> {
-        if let Some(caption) = &self.caption {
-            Ok(AnyImageHtmlTemplate::WithCaption(ImageHtmlTemplateWithCaption { caption:
-                caption.render(Arc::clone(&state))?,
-                cover: self.cover.is_some_and(|b| b.0),
-                caption_left:
-                    self.caption_left
-                    .map(|x| x.0)
-                    .unwrap_or_default(),
-                    caption_right:
-                        self.caption_right
-                        .map(|x| x.0)
-                        .unwrap_or_default(),
-                        sizable: self.sizable.as_ref().cloned().unwrap_or_default(),
-                        img_templ:
-                            ImageHtmlTemplate { id:
-                                self.id
-                                    .clone(),
-                                    sizable: self.sizable.as_ref().cloned().unwrap_or_default(),
-                                    src:
-                                        self.src
-                                        .clone(),
-                                        cover: self.cover
-                                            .map(|x| x.0)
-                                            .unwrap_or_default(),
-                                            contain: self.contain
-                                                .map(|x| x.0)
-                                                .unwrap_or_default(),
-                                                alt:
-                                                    self.alt
-                                                    .clone() } }))
+        let rendered_caption = match &self.caption {
+            Some(caption) => Some(caption.render(Arc::clone(&state))?),
+            None => None,
+        };
+        if let Some(caption) = figure_caption_html(self.figure_index, rendered_caption.as_deref()) {
+            Ok(AnyImageHtmlTemplate::WithCaption(ImageHtmlTemplateWithCaption { caption,
+                                                                                 figure_id: self.figure_id
+                                                                                                .as_ref()
+                                                                                                .map(|id| figure_dom_id(&id.0)),
+                                                                                 cover: self.cover.is_some_and(|b| b.0),
+                                                                                 caption_left: self.caption_left
+                                                                                                   .map(|x| x.0)
+                                                                                                   .unwrap_or_default(),
+                                                                                 caption_right: self.caption_right
+                                                                                                    .map(|x| x.0)
+                                                                                                    .unwrap_or_default(),
+                                                                                 sizable: self.sizable
+                                                                                              .as_ref()
+                                                                                              .cloned()
+                                                                                              .unwrap_or_default(),
+                                                                                 img_templ: ImageHtmlTemplate { id: self.id.clone(),
+                                                                                                                sizable: self.sizable
+                                                                                                                             .as_ref()
+                                                                                                                             .cloned()
+                                                                                                                             .unwrap_or_default(),
+                                                                                                                src: self.src.clone(),
+                                                                                                                cover: self.cover
+                                                                                                                           .map(|x| x.0)
+                                                                                                                           .unwrap_or_default(),
+                                                                                                                contain: self.contain
+                                                                                                                             .map(|x| x.0)
+                                                                                                                             .unwrap_or_default(),
+                                                                                                                alt: self.alt.clone() } }))
         } else {
             Ok(AnyImageHtmlTemplate::NoCaption(ImageHtmlTemplate { id: self.id.clone(),
                                                                    sizable: self.sizable
@@ -117,11 +127,12 @@ impl InlineMarkdownComponentResult for Image {
 impl MarkdownComponentResult for Image {
     fn to_markdown(&self, res: ArcState) -> ConundrumModalResult<String> {
         let mut s = format!("![{}]({})", self.alt.as_ref().map(|a| a.to_string()).unwrap_or_default(), self.src);
-        if let Some(caption) = &self.caption {
-            let caption = caption.render(res)?;
-            if !caption.trim().is_empty() {
-                s += &format!("\n\n_{}_", caption.trim());
-            }
+        let caption = match &self.caption {
+            Some(c) => Some(c.render(res)?),
+            None => None,
+        };
+        if let Some(caption) = figure_caption_text(self.figure_index, caption.as_deref(), true) {
+            s += &format!("\n\n_{}_", caption);
         }
         Ok(s)
     }
@@ -130,9 +141,10 @@ impl MarkdownComponentResult for Image {
 impl PlainTextComponentResult for Image {
     fn to_plain_text(&self, res: ArcState) -> ConundrumModalResult<String> {
         let caption = match &self.caption {
-            Some(c) => c.render(res)?.trim().to_string(),
-            None => String::new(),
+            Some(c) => Some(c.render(res)?),
+            None => None,
         };
+        let caption = figure_caption_text(self.figure_index, caption.as_deref(), false).unwrap_or_default();
         let alt = self.alt.as_ref().map(|a| a.to_string()).unwrap_or_default();
         Ok([alt, caption].into_iter().filter(|s| !s.trim().is_empty()).collect::<Vec<String>>().join(" — "))
     }
@@ -195,7 +207,10 @@ impl ConundrumComponent for Image {
         let mut write_state = state.write_arc();
         let id = write_state.dom.new_id();
         drop(write_state);
-        Ok(Image { sizable,
+        let figure_id = ConundrumString::from_jsx_props(&props, "id").ok();
+        let figure_index = register_figure(&state, figure_id.as_ref().map(|id| id.0.as_str()));
+        Ok(Image { figure_id,
+                   figure_index, sizable,
                    caption,
                    caption_left,
                    caption_right,

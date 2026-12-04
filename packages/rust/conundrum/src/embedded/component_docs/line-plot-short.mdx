@@ -1,0 +1,21 @@
+## LinePlot
+
+Interactive line plots of functions, arrays and datasets. `Plot` is another name for it.
+
+### Examples
+
+````tsx -- title="line-plot.cdrm"
+<LinePlot y={(x) => sin(x) / x} xMin={-20} xMax={20} />
+````
+
+````tsx -- title="line-plot-compare.cdrm"
+<LinePlot y={(x) => sin(x)} label="sin" y2={(x) => cos(x)} label2="cos" />
+````
+
+````tsx -- title="line-plot-dataset.cdrm"
+<LinePlot data="trial" x="time" y="speed" />
+````
+
+````tsx -- title="line-plot-figure.cdrm"
+<LinePlot id="decay" caption="Radioactive decay." y={(x) => exp(-x / 5)} xMin={0} xMax={20} theme="viridis" />
+````

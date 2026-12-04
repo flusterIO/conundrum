@@ -42,6 +42,9 @@ pub struct MdxParsingResult {
     /// The map of the user provided equation id (to the `EqRef` component) and
     /// the index that the equation appears.
     pub eq_ref_map: HashMap<String, u32>,
+    /// The map of the user provided figure id (images and plots, referenced by the `FigRef`
+    /// component) and the zero based index of that figure. Only figures with an id are numbered.
+    pub fig_ref_map: HashMap<String, u32>,
     pub warnings: Vec<ConundrumError>,
     /// A map of type `Map<The anchor index of the footnote, FootnoteResult>`.
     /// This field isn't populated until the footnotes are rendered at the end,
@@ -64,6 +67,7 @@ impl Default for MdxParsingResult {
                outgoing_links: Vec::new(),
                ignore_all_parsers: false,
                eq_ref_map: HashMap::new(),
+               fig_ref_map: HashMap::new(),
                warnings: Vec::new(),
                included_components: Vec::new(),
                ai_secondary_parse_requests: Vec::new() }
@@ -71,6 +75,14 @@ impl Default for MdxParsingResult {
 }
 
 impl MdxParsingResult {
+    /// Numbers a figure with a user provided id, returning its zero based index. Registering the
+    /// same id again returns the index it already has, so figures keep their numbers when a
+    /// component is parsed more than once.
+    pub fn register_figure(&mut self, id: &str) -> u32 {
+        let next = self.fig_ref_map.len() as u32;
+        *self.fig_ref_map.entry(id.to_string()).or_insert(next)
+    }
+
     pub fn contains_tag(&self, tag_body: &str) -> bool {
         self.tags.iter().any(|x| x.body == tag_body)
     }
@@ -121,6 +133,7 @@ impl MdxParsingResult {
                            },
                            ignore_all_parsers: false,
                            eq_ref_map: HashMap::new(),
+                           fig_ref_map: HashMap::new(),
                            warnings: Vec::new(),
                            included_components: Vec::new(),
                            ai_secondary_parse_requests: Vec::new() }

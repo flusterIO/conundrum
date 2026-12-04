@@ -1,0 +1,258 @@
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+
+use crate::{
+    lang::{
+        elements::parsed_elements::ParsedElement,
+        lib::ui::components::{
+            academic::plotting::plot_core::{
+                plot_common_props::PlotCommonProps,
+                plot_data::{get_bool, get_number},
+                plot_render::{render_plot_html, render_plot_markdown, render_plot_plain_text, render_plot_terminal},
+                plot_terminal::terminal_xy_plot,
+                plotly_plot::{PlotFigure, PlotlyPlot},
+                xy_series::XySeriesData,
+            },
+            component_trait::ConundrumComponent,
+        },
+        runtime::{
+            state::conundrum_error_variant::ConundrumModalResult,
+            traits::{
+                conundrum_input::ArcState, fluster_component_result::ConundrumComponentResult,
+                html_js_component_result::HtmlJsComponentResult, markdown_component_result::MarkdownComponentResult,
+                plain_text_component_result::PlainTextComponentResult,
+            },
+        },
+    },
+    output::general::component_constants::{any_component_id::AnyComponentName, component_names::EmbeddableComponentName},
+    parsers::conundrum::logic::object::object::ConundrumObject,
+};
+
+/// The plot's own properties: its data and how its lines are drawn.
+#[typeshare::typeshare]
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq)]
+pub struct LinePlotProps {
+    pub data: XySeriesData,
+    pub y_min: Option<f64>,
+    pub y_max: Option<f64>,
+    /// Fill the area under each line.
+    pub area: bool,
+    /// Mark each point.
+    pub markers: bool,
+    /// Smooth the lines.
+    pub spline: bool,
+}
+
+/// ## LinePlot
+///
+/// Lines through data or functions, drawn by plotly.js: zoom, pan and hover for values. `Plot`
+/// is the same component.
+///
+/// Functions run in the note's Rhai runtime, so they can call anything defined in a `Logic` block,
+/// and they're called once with the whole array of x values (numpy style). Results are cached
+/// until the functions, data or `Logic` blocks change.
+///
+/// The full user-facing documentation lives in `embedded/component_docs/line-plot-full.mdx`.
+///
+/// ### Properties
+///
+/// - Data: `y` (or `fn`), `y2` … `y9`, `label` … `label9`, `x`, `xt`/`yt`, `xMin`/`xMax`,
+///   `tMin`/`tMax`, `samples` (see [`XySeriesData`]), and `data` for a dataset.
+/// - `yMin`/`yMax`, `area`, `markers`, `spline`.
+/// - Everything in [`PlotCommonProps`]: `id`, `caption`, `title`, axis labels, `height`, themes.
+///
+/// ### Example
+///
+/// ```tsx
+/// <LinePlot y={(x) => sin(x)} label="sin" y2={(x) => cos(x)} label2="cos" xMin={-6.28} xMax={6.28} />
+/// ```
+#[typeshare::typeshare]
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct LinePlot {
+    pub common: PlotCommonProps,
+    pub props: LinePlotProps,
+    /// A problem with the properties, shown instead of the plot.
+    pub prop_error: Option<String>,
+}
+
+impl LinePlot {
+    pub fn is_block_level(&self) -> bool {
+        true
+    }
+
+    /// Whether the x axis is the function range rather than given data.
+    fn function_range(&self) -> Option<(f64, f64)> {
+        let d = &self.props.data;
+        (d.x.is_none() && d.series.iter().any(|s| s.input.as_function().is_some())).then_some((d.x_min, d.x_max))
+    }
+}
+
+impl PlotlyPlot for LinePlot {
+    fn plot_name(&self) -> &'static str {
+        "LinePlot"
+    }
+
+    fn common(&self) -> &PlotCommonProps {
+        &self.common
+    }
+
+    fn prop_error(&self) -> Option<&str> {
+        self.prop_error.as_deref()
+    }
+
+    fn data_key(&self) -> String {
+        serde_json::to_string(&self.props).unwrap_or_default()
+    }
+
+    fn build_figure(&self, res: &ArcState) -> Result<PlotFigure, String> {
+        let p = &self.props;
+        let mode = if p.markers { "lines+markers" } else { "lines" };
+        let traces: Vec<Value> = p.data
+                                  .resolve(res)?
+                                  .into_iter()
+                                  .map(|s| {
+                                      let mut trace = json!({
+                                          "type": "scatter",
+                                          "mode": mode,
+                                          "x": s.x.to_json(),
+                                          "y": s.y,
+                                          "line": { "width": 2, "shape": if p.spline { "spline" } else { "linear" } },
+                                      });
+                                      if let Some(label) = s.label {
+                                          trace["name"] = json!(label);
+                                      }
+                                      if p.area {
+                                          trace["fill"] = json!("tozeroy");
+                                      }
+                                      trace
+                                  })
+                                  .collect();
+        let mut layout = json!({});
+        if let Some((min, max)) = self.function_range() {
+            layout["xaxis"] = json!({ "range": [min, max] });
+        }
+        if p.y_min.is_some() || p.y_max.is_some() {
+            layout["yaxis"] = json!({ "range": [p.y_min, p.y_max] });
+        }
+        Ok(PlotFigure { traces, layout })
+    }
+
+    fn describe(&self) -> String {
+        let title = self.common.title.clone().map(|t| format!("{} — ", t)).unwrap_or_default();
+        format!("[Line plot: {}{}]", title, self.props.data.describe())
+    }
+
+    fn to_terminal_plot(&self, res: &ArcState, figure: &PlotFigure) -> Option<ConundrumModalResult<String>> {
+        terminal_xy_plot(res,
+                         figure,
+                         &self.common,
+                         self.function_range(),
+                         self.props.y_min,
+                         self.props.y_max,
+                         false).map(Ok)
+    }
+}
+
+impl LinePlot {
+    pub fn to_terminal(&self, res: ArcState) -> ConundrumModalResult<String> {
+        render_plot_terminal(self, res)
+    }
+}
+
+impl HtmlJsComponentResult for LinePlot {
+    fn to_html_js_component(&self, res: ArcState) -> ConundrumModalResult<String> {
+        render_plot_html(self, res)
+    }
+}
+
+impl MarkdownComponentResult for LinePlot {
+    fn to_markdown(&self, res: ArcState) -> ConundrumModalResult<String> {
+        render_plot_markdown(self, res)
+    }
+}
+
+impl PlainTextComponentResult for LinePlot {
+    fn to_plain_text(&self, res: ArcState) -> ConundrumModalResult<String> {
+        render_plot_plain_text(self, res)
+    }
+}
+
+impl ConundrumComponentResult for LinePlot {
+    fn to_conundrum_component(&self, res: ArcState) -> ConundrumModalResult<String> {
+        let state = res.read_arc();
+        if state.targets_html_js() {
+            drop(state);
+            self.to_html_js_component(res)
+        } else if state.is_plain_text() {
+            drop(state);
+            self.to_plain_text(res)
+        } else {
+            drop(state);
+            self.to_markdown(res)
+        }
+    }
+}
+
+impl ConundrumComponent for LinePlot {
+    fn get_component_id() -> AnyComponentName {
+        AnyComponentName::UserEmbedded(EmbeddableComponentName::LinePlot)
+    }
+
+    fn from_props(props: ConundrumObject, _: Option<Vec<ParsedElement>>, state: ArcState) -> ConundrumModalResult<Self>
+        where Self: Sized {
+        let common = PlotCommonProps::from_props(&props, &state, 360.0);
+        let (data, prop_error) = XySeriesData::from_props(&props, common.dataset.clone());
+        Ok(LinePlot { props: LinePlotProps { data,
+                                             y_min: get_number(&props, "yMin"),
+                                             y_max: get_number(&props, "yMax"),
+                                             area: get_bool(&props, "area").unwrap_or(false),
+                                             markers: get_bool(&props, "markers").unwrap_or(false),
+                                             spline: get_bool(&props, "spline").unwrap_or(false) },
+                      common,
+                      prop_error })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Arc;
+
+    use super::*;
+    use crate::{
+        lang::runtime::parse_conundrum_string::parse_elements, testing::wrap_test_content::wrap_test_conundrum_content,
+    };
+
+    fn render(content: &str) -> String {
+        let mut input = wrap_test_conundrum_content(content);
+        let elements = parse_elements(&mut input).unwrap_or_else(|e| panic!("Parses {:?}: {:?}", content, e));
+        elements.iter()
+                .map(|e| e.to_html_js_component(Arc::clone(&input.state)).expect("Renders"))
+                .collect()
+    }
+
+    #[test]
+    fn renders_a_function_as_a_plotly_spec() {
+        let html = render("<LinePlot y={(x) => x * x} xMin={-2} xMax={2} samples={5} />\n");
+        assert!(html.contains("data-cdrm-plot") && html.contains("&quot;scatter&quot;"), "{}", html);
+        assert!(html.contains("[4.0,1.0,0.0,1.0,4.0]") || html.contains("[4,1,0,1,4]"), "{}", html);
+        assert!(!html.contains("figcaption"), "Plain by default: {}", html);
+    }
+
+    #[test]
+    fn plot_is_an_alias() {
+        let html = render("<Plot fn={(x) => x} />\n");
+        assert!(html.contains("data-cdrm-plot"), "{}", html);
+    }
+
+    #[test]
+    fn numbered_figures_get_a_caption() {
+        let html = render("<LinePlot id=\"growth\" caption=\"Growth.\" y={[1, 2, 4]} />\n");
+        assert!(html.contains("id=\"fig-growth\"") && html.contains("Figure 1."), "{}", html);
+    }
+
+    #[test]
+    fn reports_bad_functions() {
+        let html = render("<LinePlot y={(x, y) => x} />\n");
+        assert!(html.contains("cdrm-plot-error"), "{}", html);
+    }
+}

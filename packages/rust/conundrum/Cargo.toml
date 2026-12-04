@@ -19,9 +19,9 @@ db = ["dep:lancedb", "dep:axum", "dep:rspc"]
 component_configs = []
 ## This is mostly used for documentation generation, but might be useful in some edge use cases.
 docgen = []
-## Math as images in the terminal target (kitty graphics protocol). Used by `cdrm`; off for the
-## Swift and wasm builds.
-terminal_graphics = ["dep:ratex-parser", "dep:ratex-layout", "dep:ratex-render", "dep:ratex-types"]
+## Math and plots as images in the terminal target (kitty graphics protocol). Used by `cdrm`; off
+## for the Swift and wasm builds.
+terminal_graphics = ["dep:ratex-parser", "dep:ratex-layout", "dep:ratex-render", "dep:ratex-types", "dep:plotters", "dep:plotters-backend", "dep:tiny-skia"]
 
 [dependencies]
 ratex-parser = { version = "0.1.16", optional = true }
@@ -30,6 +30,10 @@ ratex-layout = { version = "0.1.16", optional = true }
 # directory) and quietly falls back to LaTeX text.
 ratex-render = { version = "0.1.16", optional = true, features = ["embed-fonts"] }
 ratex-types = { version = "0.1.16", optional = true }
+# Line plots and pie charts as images in the terminal (`terminal_graphics`).
+plotters = { version = "0.3.7", optional = true, default-features = false, features = ["ab_glyph", "line_series", "point_series"] }
+plotters-backend = { version = "0.3.7", optional = true }
+tiny-skia = { version = "0.11.4", optional = true }
 serde_arrow = { version = "0.14.2", features = ["arrow-58"] }
 arrow-array = "58"
 arrow-schema = "58"
@@ -98,6 +102,8 @@ schemars = { version = "1.2.1", features = ["either1"] }
 textwrap = { version = "0.16.2", features = ["hyphenation"] }
 text_trees = "0.1.2"
 colorous = "1.0.16"
+# Datasets read from CSV for plots (ecosystem/datasets).
+csv = "1.4.0"
 euclid = { version = "0.22.14", features = ["serde", "arbitrary"] }
 arbitrary = { version = "1.4.2", features = ["derive"] }
 itoa = "1.0.18"

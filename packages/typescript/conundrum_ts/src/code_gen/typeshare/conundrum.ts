@@ -1442,6 +1442,14 @@ export enum EmbeddableComponentName {
 	LocalVideo = "Video",
 	Logic = "Logic",
 	Plot = "Plot",
+	FigRef = "FigRef",
+	LinePlot = "LinePlot",
+	ScatterPlot = "ScatterPlot",
+	BarChart = "BarChart",
+	PieChart = "PieChart",
+	LinePlot3D = "LinePlot3D",
+	ScatterPlot3D = "ScatterPlot3D",
+	SurfacePlot = "SurfacePlot",
 }
 
 export enum SupportedCodeBlockTheme {
@@ -2236,7 +2244,14 @@ export enum EmbeddableComponentId {
 	Youtube = "youtube",
 	LocalVideo = "video",
 	Logic = "logic",
-	Plot = "plot",
+	FigRef = "figure-reference",
+	LinePlot = "line-plot",
+	ScatterPlot = "scatter-plot",
+	BarChart = "bar-chart",
+	PieChart = "pie-chart",
+	LinePlot3D = "line-plot-3d",
+	ScatterPlot3D = "scatter-plot-3d",
+	SurfacePlot = "surface-plot",
 }
 
 /**

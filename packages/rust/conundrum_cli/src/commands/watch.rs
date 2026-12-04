@@ -33,6 +33,7 @@ pub async fn watch_directory(config: &ProjectConfig) -> ConundrumCliResult<()> {
                                               ConundrumCliError::FsError("unknown".to_string())
     })?;
 
+    crate::note_datasets::register_datasets_in(&config.source.input.resolve(), true);
     let mut cache: BTreeMap<PathBuf, ProjectFileDescription> =
         config.get_files()?.into_iter().map(|f| (f.input_path.clone(), f)).collect();
     write_output(&cache, config)?;

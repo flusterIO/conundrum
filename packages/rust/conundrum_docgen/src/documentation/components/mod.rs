@@ -192,7 +192,14 @@ component_pages! {
     Color => ColorPage, "components/color.md";
     Youtube => YoutubePage, "components/youtube.md";
     Logic => LogicPage, "components/logic.md";
-    Plot => PlotPage, "components/plot.md";
+    FigRef => FigRefPage, "components/fig-ref.md";
+    LinePlot => LinePlotPage, "components/line-plot.md";
+    ScatterPlot => ScatterPlotPage, "components/scatter-plot.md";
+    BarChart => BarChartPage, "components/bar-chart.md";
+    PieChart => PieChartPage, "components/pie-chart.md";
+    LinePlot3D => LinePlot3dPage, "components/line-plot-3d.md";
+    ScatterPlot3D => ScatterPlot3dPage, "components/scatter-plot-3d.md";
+    SurfacePlot => SurfacePlotPage, "components/surface-plot.md";
 }
 
 fn write_page(dir: &std::path::Path, file_name: &str, content: &str) -> DocGenResult<()> {

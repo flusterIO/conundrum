@@ -98,6 +98,12 @@
                 "CDRM_COMPONENT_NAME": "NOTE_LINK"
             }
         },
+        "build:plot": {
+            "command": "vite build",
+            "env": {
+                "CDRM_COMPONENT_NAME": "PLOT"
+            }
+        },
         "build:tabs_prod": {
             "command": "vite build",
             "env": {
@@ -140,8 +146,16 @@
                 "CDRM_PROD_BUILD": "true"
             }
         },
+        "build:plot_prod": {
+            "command": "vite build",
+            "env": {
+                "CDRM_COMPONENT_NAME": "PLOT",
+                "CDRM_PROD_BUILD": "true"
+            }
+        },
         "build:ts": {
             "dependencies": [
+                "build:plot",
                 "build:tabs",
                 "build:admonition",
                 "build:code_block",
@@ -152,6 +166,7 @@
         },
         "build:tsProd": {
             "dependencies": [
+                "build:plot_prod",
                 "build:tabs_prod",
                 "build:admonition_prod",
                 "build:code_block_prod",

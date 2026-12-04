@@ -41,7 +41,7 @@ impl Default for TerminalGraphics {
 }
 
 /// The state's graphics settings, if the terminal can show images.
-fn graphics(res: &ArcState) -> Option<TerminalGraphics> {
+pub fn graphics(res: &ArcState) -> Option<TerminalGraphics> {
     res.read_arc().terminal_graphics.clone()
 }
 
@@ -64,6 +64,13 @@ pub fn block_math(res: &ArcState, latex: &str) -> Option<String> {
         let _ = (graphics(res), latex);
         None
     }
+}
+
+/// A PNG shown on its own lines, `rows` tall (scaled to fit when the cell size is unknown).
+pub fn block_image(png: &[u8], rows: u16, native_size: bool) -> String {
+    let scale_rows = if native_size { None } else { Some(rows) };
+    let reserved = std::iter::repeat_n(" ", rows as usize).collect::<Vec<&str>>().join("\n");
+    format!("{}{}", kitty_escape(png, scale_rows, None), reserved)
 }
 
 /// Inline math as a one-row image, or `None` to fall back to text: when the cell size is unknown,

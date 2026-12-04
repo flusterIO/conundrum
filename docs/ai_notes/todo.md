@@ -70,6 +70,21 @@ and `parsers/conundrum/logic/lambda.rs`.
 - [ ] Tree-sitter grammar / Helix: treat `<Logic>` bodies as code; snippets for Logic/Plot.
 - [ ] Add Logic/Plot to the in-app docs and component registry/autocomplete.
 
+## Plotting (2026-12-04, not yet compiled in full)
+
+Design: `docs/ai_notes/plotting.md`.
+
+- [x] `LinePlot` (`Plot` alias), `ScatterPlot`, `BarChart`, `PieChart`, `LinePlot3D`,
+      `ScatterPlot3D`, `SurfacePlot`, drawn by plotly.js, themed, cached; `FigRef` and numbered
+      figures (images too).
+- [ ] **Plotting won't work offline in standalone HTML exports yet**: the glue loads plotly.js from
+      the CDN there. Bundle it (or inline it) for standalone output.
+- [ ] Fluster: a Dataset model (SwiftData) registered with `registerDatasetCsv`, with CSV import, on
+      macOS and iPadOS.
+- [ ] Run `pnpm build:plot` (conundrum) so the committed `plot.es.js` is the vite build.
+- [ ] Regenerate typeshare/uniffi bindings (`fig_ref_map`, plot types, `Dataset`).
+- [ ] Density and vector field plots.
+
 ## Priority
 
 ### 1. Generic data table for any database model

@@ -6,6 +6,7 @@ use crate::commands::{
 use clap::{Parser, Subcommand};
 use conundrum_config::{ecosystem::project::project_config::ProjectConfig, traits::config_file::ConfigFile};
 mod commands;
+mod note_datasets;
 mod environments;
 mod errors;
 mod models;

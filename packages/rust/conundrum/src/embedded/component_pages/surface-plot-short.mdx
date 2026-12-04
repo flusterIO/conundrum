@@ -1,0 +1,15 @@
+## SurfacePlot
+
+Interactive 3D surfaces of functions of x and y.
+
+### Examples
+
+````tsx -- title="surface-plot.cdrm"
+<SurfacePlot z={(x, y) => sin(x) * cos(y)} />
+````
+
+````tsx -- title="surface-plot-themed.cdrm"
+<SurfacePlot z={(x, y) => x ** 2 - y ** 2} theme="viridis" contours />
+````
+
+

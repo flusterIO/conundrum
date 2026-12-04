@@ -1,0 +1,41 @@
+## FigRef
+
+The `FigRef` component writes a figure's number, linked to the figure. Figures are the images and plots with an `id`: they're numbered in order, and their captions start with **Figure n**. Referencing them by id keeps the numbers right when figures are added or moved.
+
+### Examples
+
+````tsx -- title="figure-reference.cdrm"
+<Image src="https://flusterapp.com/growth.png" id="growth" caption="Growth over 24 hours." />
+
+<SurfacePlot id="saddle" z={(x, y) => x ** 2 - y ** 2} />
+
+Growth slows in Figure <FigRef id="growth" />, and Figure <FigRef id="saddle" /> shows a saddle point.
+````
+
+A `FigRef` can point to a figure further down the note.
+
+### Properties
+
+#### id
+
+The `id` of the image or plot to reference.
+
+**String**
+
+
+### Reference
+
+| | |
+| --- | --- |
+| Names | `FigRef` |
+| Categories | Search & Linking |
+| Placement | Inline |
+
+### Snippets
+
+`figure-reference`
+
+```md
+<FigRef id="figure-id" />
+```
+

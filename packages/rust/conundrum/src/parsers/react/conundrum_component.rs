@@ -1,12 +1,25 @@
 use crate::{
     lang::{
         lib::ui::components::{
-            academic::equation_reference::equation_reference_model::EquationReference,
+            academic::{
+                equation_reference::equation_reference_model::EquationReference,
+                figure_reference::figure_reference_model::FigureReference,
+                plotting::{
+                    three_d::{
+                        line_plot::line_plot_3d::LinePlot3d, scatter_plot::scatter_plot_3d::ScatterPlot3d,
+                        surface_plot::surface_plot::SurfacePlot,
+                    },
+                    two_d::{
+                        bar_chart::bar_chart::BarChart, line_plot::line_plot::LinePlot, pie_chart::pie_chart::PieChart,
+                        scatter_plot::scatter_plot::ScatterPlot,
+                    },
+                },
+            },
             attention::{
                 admonition::admonition::Admonition, hint::hint::Hint, hl::hl::Highlight, quote::quote_model::Quote,
                 ul::ul::Underline,
             },
-            computation::{logic::logic_component::LogicComponent, plot::plot_component::PlotComponent},
+            computation::logic::logic_component::LogicComponent,
             documentation::emoji::emoji_docs_demo::EmojiDocsDemo,
             layout::{
                 card::card::Card,
@@ -62,6 +75,7 @@ pub enum ConundrumComponentType {
     Quote(Quote),
     // Academic
     EqRef(EquationReference),
+    FigRef(FigureReference),
     // Nested Documentation
     EmojiDocsDemo(EmojiDocsDemo),
     // Media
@@ -71,7 +85,14 @@ pub enum ConundrumComponentType {
     LocalVideo(LocalVideoComponent),
     // Computation
     Logic(LogicComponent),
-    Plot(PlotComponent),
+    // Plotting
+    LinePlot(LinePlot),
+    ScatterPlot(ScatterPlot),
+    BarChart(BarChart),
+    PieChart(PieChart),
+    LinePlot3d(LinePlot3d),
+    ScatterPlot3d(ScatterPlot3d),
+    SurfacePlot(SurfacePlot),
 }
 
 impl ConundrumComponentType {
@@ -96,7 +117,14 @@ impl ConundrumComponentType {
             ConundrumComponentType::Youtube(_) => true,
             ConundrumComponentType::LocalVideo(_) => true,
             ConundrumComponentType::Logic(l) => l.is_block_level(),
-            ConundrumComponentType::Plot(p) => p.is_block_level(),
+            ConundrumComponentType::FigRef(_) => false,
+            ConundrumComponentType::LinePlot(p) => p.is_block_level(),
+            ConundrumComponentType::ScatterPlot(p) => p.is_block_level(),
+            ConundrumComponentType::BarChart(p) => p.is_block_level(),
+            ConundrumComponentType::PieChart(p) => p.is_block_level(),
+            ConundrumComponentType::LinePlot3d(p) => p.is_block_level(),
+            ConundrumComponentType::ScatterPlot3d(p) => p.is_block_level(),
+            ConundrumComponentType::SurfacePlot(p) => p.is_block_level(),
             ConundrumComponentType::Image(i) => {
                 i.sizable.as_ref().cloned().is_some_and(|s| s.inline.is_some_and(|b| b.0))
             }
@@ -129,7 +157,14 @@ impl HtmlJsComponentResult for ConundrumComponentType {
             ConundrumComponentType::Youtube(s) => s.to_html_js_component(res),
             ConundrumComponentType::LocalVideo(s) => s.to_html_js_component(res),
             ConundrumComponentType::Logic(s) => s.to_html_js_component(res),
-            ConundrumComponentType::Plot(s) => s.to_html_js_component(res),
+            ConundrumComponentType::FigRef(s) => s.to_html_js_component(res),
+            ConundrumComponentType::LinePlot(s) => s.to_html_js_component(res),
+            ConundrumComponentType::ScatterPlot(s) => s.to_html_js_component(res),
+            ConundrumComponentType::BarChart(s) => s.to_html_js_component(res),
+            ConundrumComponentType::PieChart(s) => s.to_html_js_component(res),
+            ConundrumComponentType::LinePlot3d(s) => s.to_html_js_component(res),
+            ConundrumComponentType::ScatterPlot3d(s) => s.to_html_js_component(res),
+            ConundrumComponentType::SurfacePlot(s) => s.to_html_js_component(res),
         }
     }
 }
@@ -157,7 +192,14 @@ impl PlainTextComponentResult for ConundrumComponentType {
             ConundrumComponentType::Youtube(s) => s.to_plain_text(res),
             ConundrumComponentType::LocalVideo(s) => s.to_plain_text(res),
             ConundrumComponentType::Logic(s) => s.to_plain_text(res),
-            ConundrumComponentType::Plot(s) => s.to_plain_text(res),
+            ConundrumComponentType::FigRef(s) => s.to_plain_text(res),
+            ConundrumComponentType::LinePlot(s) => s.to_plain_text(res),
+            ConundrumComponentType::ScatterPlot(s) => s.to_plain_text(res),
+            ConundrumComponentType::BarChart(s) => s.to_plain_text(res),
+            ConundrumComponentType::PieChart(s) => s.to_plain_text(res),
+            ConundrumComponentType::LinePlot3d(s) => s.to_plain_text(res),
+            ConundrumComponentType::ScatterPlot3d(s) => s.to_plain_text(res),
+            ConundrumComponentType::SurfacePlot(s) => s.to_plain_text(res),
         }
     }
 }
@@ -185,7 +227,14 @@ impl MarkdownComponentResult for ConundrumComponentType {
             ConundrumComponentType::Youtube(s) => s.to_markdown(res),
             ConundrumComponentType::LocalVideo(s) => s.to_markdown(res),
             ConundrumComponentType::Logic(s) => s.to_markdown(res),
-            ConundrumComponentType::Plot(s) => s.to_markdown(res),
+            ConundrumComponentType::FigRef(s) => s.to_markdown(res),
+            ConundrumComponentType::LinePlot(s) => s.to_markdown(res),
+            ConundrumComponentType::ScatterPlot(s) => s.to_markdown(res),
+            ConundrumComponentType::BarChart(s) => s.to_markdown(res),
+            ConundrumComponentType::PieChart(s) => s.to_markdown(res),
+            ConundrumComponentType::LinePlot3d(s) => s.to_markdown(res),
+            ConundrumComponentType::ScatterPlot3d(s) => s.to_markdown(res),
+            ConundrumComponentType::SurfacePlot(s) => s.to_markdown(res),
         }
     }
 }
@@ -213,7 +262,14 @@ impl ConundrumComponentResult for ConundrumComponentType {
             ConundrumComponentType::Youtube(s) => s.to_conundrum_component(res),
             ConundrumComponentType::LocalVideo(s) => s.to_conundrum_component(res),
             ConundrumComponentType::Logic(s) => s.to_conundrum_component(res),
-            ConundrumComponentType::Plot(s) => s.to_conundrum_component(res),
+            ConundrumComponentType::FigRef(s) => s.to_conundrum_component(res),
+            ConundrumComponentType::LinePlot(s) => s.to_conundrum_component(res),
+            ConundrumComponentType::ScatterPlot(s) => s.to_conundrum_component(res),
+            ConundrumComponentType::BarChart(s) => s.to_conundrum_component(res),
+            ConundrumComponentType::PieChart(s) => s.to_conundrum_component(res),
+            ConundrumComponentType::LinePlot3d(s) => s.to_conundrum_component(res),
+            ConundrumComponentType::ScatterPlot3d(s) => s.to_conundrum_component(res),
+            ConundrumComponentType::SurfacePlot(s) => s.to_conundrum_component(res),
         }
     }
 }

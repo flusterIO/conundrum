@@ -1,0 +1,201 @@
+## SurfacePlot
+
+The `SurfacePlot` component draws a surface `z = f(x, y)`, colored along the theme's color scale.
+
+3D plots are interactive: drag to rotate, scroll to zoom, and hover for values. The toolbar in the corner saves the plot as an image.
+
+### Examples
+
+````tsx -- title="surface-plot.cdrm"
+<SurfacePlot z={(x, y) => sin(x) * cos(y)} xMin={-3.14} xMax={3.14} yMin={-3.14} yMax={3.14} />
+````
+
+A saddle with contour lines and a color map:
+
+````tsx -- title="surface-plot-themed.cdrm"
+<SurfacePlot z={(x, y) => x ** 2 - y ** 2} theme="viridis" contours colorbar />
+````
+
+Heights written as rows, one row per y:
+
+````tsx -- title="surface-plot-rows.cdrm"
+<SurfacePlot z={[[1, 2, 3], [2, 4, 6], [3, 6, 9]]} />
+````
+
+The function is called once with every point of the grid, so `(x, y) => x * y` works on whole arrays like numpy. It can use functions from `Logic` blocks, and its result is cached until the function, the ranges or the `Logic` blocks change.
+
+### Figures
+
+A plot with an `id` is a numbered figure: its caption starts with **Figure n**, counting the images and plots with an `id` in order. Reference it in the text with `FigRef`, which stays right as figures move:
+
+````tsx -- title="surface-plot-figure.cdrm"
+<SurfacePlot id="saddle" caption="A saddle point at the origin." z={(x, y) => x ** 2 - y ** 2} />
+
+The origin in Figure <FigRef id="saddle" /> is neither a maximum nor a minimum.
+````
+
+### Themes
+
+Plots match the app's theme and switch with light and dark mode. Set `theme` to change both modes, or `lightTheme` and `darkTheme` to set each one:
+
+- **App themes**: `conundrum` (the default), `zinc`, `slate`, `stone`, `gray`, `neutral`, `red`, `rose`, `orange`, `yellow`, `green`, `blue`, `violet`.
+- **Editor themes**: `dracula`, `nord`, `gruvbox`.
+- **Palettes**: `category10`, `tableau10`, `set1`, `set2`, `set3`, `pastel1`, `pastel2`, `dark2`, `paired`, `accent`.
+- **Color maps**, for surfaces and colored points: `viridis`, `inferno`, `magma`, `plasma`, `cividis`, `turbo`, `warm`, `cool`, `cubehelix`, `rainbow`, `sinebow`, `spectral`, `red-blue`, `red-yellow-blue`, `blues`, `greens`, `greys`, `oranges`, `purples`, `reds`.
+- **Templates**, which build a palette from `color`: `monochrome`, `analogous`, `complementary`, `split-complementary`, `triad`, `tetrad`.
+
+A color works as a theme too: `theme="#e11d48"` builds a palette around it. `colors` sets the exact colors instead, in order.
+
+### In other formats
+
+In the terminal, 3D plots show a short description in place of the plot. Exported to Markdown or plain text, a plot becomes a description of what it shows, with its caption. When a note is sent to an AI model, it also gets a sample of the plotted values.
+
+### Properties
+
+#### z
+
+The heights: a function of x and y (`z={(x, y) => x * y}`), or rows of numbers, one row per y.
+
+**Arrow function or array**
+
+#### x, y
+
+The grid's axes for rows of heights, as arrays.
+
+**Array (optional)**
+
+#### xMin, xMax, yMin, yMax
+
+The ranges a function is drawn over.
+
+**Number (optional)**
+
+**Default:**: -5 and 5
+
+#### samples
+
+The steps across each axis, from 2 to 200.
+
+**Number (optional)**
+
+**Default:**: 50
+
+#### contours
+
+Draws contour lines, projected on the floor.
+
+**Boolean (optional)**
+
+#### colorbar
+
+Shows the color scale beside the plot.
+
+**Boolean (optional)**
+
+#### opacity
+
+The surface's opacity, from 0 to 1.
+
+**Number (optional)**
+
+#### id
+
+Makes the plot a numbered figure, with `Figure n` before its caption, that `FigRef` can reference.
+
+**String (optional)**
+
+#### caption
+
+Text under the plot. Markdown works here.
+
+**String (optional)**
+
+#### title
+
+A title above the plot. Off by default.
+
+**String (optional)**
+
+#### xLabel, yLabel, zLabel
+
+Labels for the axes.
+
+**String (optional)**
+
+#### height
+
+The plot's height in pixels.
+
+**Number (optional)**
+
+**Default:**: 480
+
+#### legend
+
+Shows the legend. By default it's shown when there's more than one series.
+
+**Boolean (optional)**
+
+#### grid
+
+Draws grid lines.
+
+**Boolean (optional)**
+
+**Default:**: true
+
+#### logX, logY
+
+Use a logarithmic scale for the axis.
+
+**Boolean (optional)**
+
+#### theme, lightTheme, darkTheme
+
+The colors: a theme name or a color. `lightTheme` and `darkTheme` override `theme` in their mode.
+
+**String (optional)**
+
+**Default:**: conundrum, the app's theme
+
+#### color
+
+A base color for the theme's template (`theme="triad" color="#e11d48"`).
+
+**Color (optional)**
+
+#### colors
+
+The exact colors, in order: `colors={["#e11d48", "#0ea5e9"]}` or `colors="#e11d48, #0ea5e9"`.
+
+**Array or string (optional)**
+
+#### data
+
+The dataset that column names refer to.
+
+**String (optional)**
+
+
+### Reference
+
+| | |
+| --- | --- |
+| Names | `SurfacePlot` |
+| Categories | Computation, Media |
+| Placement | Block |
+
+### Snippets
+
+`surface-plot`
+
+```md
+<SurfacePlot z={(x, y) => sin(x) * cos(y)} />
+```
+
+`surface-plot-themed`: A themed surface with contour lines
+
+```md
+<SurfacePlot z={(x, y) => x ** 2 - y ** 2} theme="viridis" contours />
+```
+

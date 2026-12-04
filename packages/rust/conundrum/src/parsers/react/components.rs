@@ -4,13 +4,26 @@ use crate::{
     lang::{
         elements::parsed_elements::ParsedElement,
         lib::ui::components::{
-            academic::equation_reference::equation_reference_model::EquationReference,
+            academic::{
+                equation_reference::equation_reference_model::EquationReference,
+                figure_reference::figure_reference_model::FigureReference,
+                plotting::{
+                    three_d::{
+                        line_plot::line_plot_3d::LinePlot3d, scatter_plot::scatter_plot_3d::ScatterPlot3d,
+                        surface_plot::surface_plot::SurfacePlot,
+                    },
+                    two_d::{
+                        bar_chart::bar_chart::BarChart, line_plot::line_plot::LinePlot, pie_chart::pie_chart::PieChart,
+                        scatter_plot::scatter_plot::ScatterPlot,
+                    },
+                },
+            },
             attention::{
                 admonition::admonition::Admonition, hint::hint::Hint, hl::hl::Highlight, quote::quote_model::Quote,
                 ul::ul::Underline,
             },
             component_trait::ConundrumComponent,
-            computation::{logic::logic_component::LogicComponent, plot::plot_component::PlotComponent},
+            computation::logic::logic_component::LogicComponent,
             documentation::emoji::emoji_docs_demo::EmojiDocsDemo,
             layout::{
                 card::card::Card,
@@ -143,9 +156,37 @@ lazy_static! {
                  Box::new(|props, children, state| {
                      LogicComponent::from_props(props, children, state).map(ConundrumComponentType::Logic)
                  }));
-        m.insert(EmbeddableComponentId::Plot.to_string(),
+        m.insert(EmbeddableComponentId::FigRef.to_string(),
                  Box::new(|props, children, state| {
-                     PlotComponent::from_props(props, children, state).map(ConundrumComponentType::Plot)
+                     FigureReference::from_props(props, children, state).map(ConundrumComponentType::FigRef)
+                 }));
+        m.insert(EmbeddableComponentId::LinePlot.to_string(),
+                 Box::new(|props, children, state| {
+                     LinePlot::from_props(props, children, state).map(ConundrumComponentType::LinePlot)
+                 }));
+        m.insert(EmbeddableComponentId::ScatterPlot.to_string(),
+                 Box::new(|props, children, state| {
+                     ScatterPlot::from_props(props, children, state).map(ConundrumComponentType::ScatterPlot)
+                 }));
+        m.insert(EmbeddableComponentId::BarChart.to_string(),
+                 Box::new(|props, children, state| {
+                     BarChart::from_props(props, children, state).map(ConundrumComponentType::BarChart)
+                 }));
+        m.insert(EmbeddableComponentId::PieChart.to_string(),
+                 Box::new(|props, children, state| {
+                     PieChart::from_props(props, children, state).map(ConundrumComponentType::PieChart)
+                 }));
+        m.insert(EmbeddableComponentId::LinePlot3D.to_string(),
+                 Box::new(|props, children, state| {
+                     LinePlot3d::from_props(props, children, state).map(ConundrumComponentType::LinePlot3d)
+                 }));
+        m.insert(EmbeddableComponentId::ScatterPlot3D.to_string(),
+                 Box::new(|props, children, state| {
+                     ScatterPlot3d::from_props(props, children, state).map(ConundrumComponentType::ScatterPlot3d)
+                 }));
+        m.insert(EmbeddableComponentId::SurfacePlot.to_string(),
+                 Box::new(|props, children, state| {
+                     SurfacePlot::from_props(props, children, state).map(ConundrumComponentType::SurfacePlot)
                  }));
         m
     };

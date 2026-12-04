@@ -83,9 +83,30 @@ pub enum EmbeddableComponentId {
     #[serde(rename = "logic")]
     #[strum(to_string = "logic")]
     Logic,
-    #[serde(rename = "plot")]
-    #[strum(to_string = "plot")]
-    Plot,
+    #[serde(rename = "figure-reference")]
+    #[strum(to_string = "figure-reference")]
+    FigRef,
+    #[serde(rename = "line-plot")]
+    #[strum(to_string = "line-plot")]
+    LinePlot,
+    #[serde(rename = "scatter-plot")]
+    #[strum(to_string = "scatter-plot")]
+    ScatterPlot,
+    #[serde(rename = "bar-chart")]
+    #[strum(to_string = "bar-chart")]
+    BarChart,
+    #[serde(rename = "pie-chart")]
+    #[strum(to_string = "pie-chart")]
+    PieChart,
+    #[serde(rename = "line-plot-3d")]
+    #[strum(to_string = "line-plot-3d")]
+    LinePlot3D,
+    #[serde(rename = "scatter-plot-3d")]
+    #[strum(to_string = "scatter-plot-3d")]
+    ScatterPlot3D,
+    #[serde(rename = "surface-plot")]
+    #[strum(to_string = "surface-plot")]
+    SurfacePlot,
     // #[serde(rename = "ai-note-summary")]
     // #[strum(to_string = "ai-note-summary")]
     // AINoteSummary,

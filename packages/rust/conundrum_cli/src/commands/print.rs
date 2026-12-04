@@ -16,6 +16,7 @@ use crate::terminal_images::{ImageProtocol, cell_px, detect_protocol, graphics, 
 
 pub fn print_note(file: &Path, images: bool) -> Result<()> {
     let content = std::fs::read_to_string(file).with_context(|| format!("Couldn't read {}", file.display()))?;
+    crate::note_datasets::register_datasets_near(file);
     print_conundrum(content, images).with_context(|| format!("Conundrum couldn't compile {}", file.display()))
 }
 

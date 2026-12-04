@@ -52,7 +52,7 @@ fn celsius(fahrenheit) { (fahrenheit - 32.0) * 5.0 / 9.0 }
 Water boils at <Logic inline>celsius(212.0)</Logic> °C.
 ````
 
-Functions defined in `Logic` blocks can also be used by the `Plot` component.
+Functions defined in `Logic` blocks can also be used by the plotting components: `LinePlot`, `ScatterPlot`, `BarChart`, `SurfacePlot` and the rest.
 
 ### Built-in helpers
 
@@ -63,6 +63,13 @@ Along with Rhai's standard library (arithmetic, `sqrt`, `sin`, `cos`, `exp`, `ln
 | `linspace(start, end, count)` | An array of `count` evenly spaced floats from `start` to `end`. |
 | `sum(array)` | The sum of an array of numbers, as a float. |
 | `mean(array)` | The average of an array of numbers, as a float. |
+| `arange(start, end, step)` | An array of floats from `start` up to, but not including, `end`. |
+| `zeros(n)`, `ones(n)` | An array of `n` zeros, or ones. |
+| `min(array)`, `max(array)` | The smallest or largest number in an array. |
+| `cumsum(array)` | The running total of an array. |
+| `std(array)` | The standard deviation of an array of numbers. |
+
+Math works on arrays element by element, like numpy: `+`, `-`, `*`, `/`, `%` and `**` combine two arrays or an array and a number, and `sin`, `cos`, `tan`, `exp`, `ln`, `log`, `sqrt`, `abs`, `floor`, `round` and the rest apply to every item. So `linspace(0.0, 1.0, 5) * 2.0` is `[0.0, 0.5, 1.0, 1.5, 2.0]`. Because `+` adds arrays item by item, join arrays with `append` instead.
 
 ### Limits
 

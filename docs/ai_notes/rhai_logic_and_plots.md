@@ -1,5 +1,8 @@
 # Rhai logic blocks and plots (design, 2026-12-03)
 
+> The `Plot` component described here was replaced by the plotting components on 2026-12-04
+> (`LinePlot`, with `Plot` as an alias). See `plotting.md`.
+
 Goal: Jupyter-like computation inside notes, with no server: `<Logic>` cells run Rhai, and plot
 components take arrow functions that run on the same Rhai runtime. First pass; written without a
 compiler, so expect fixes on the first `cargo test`.

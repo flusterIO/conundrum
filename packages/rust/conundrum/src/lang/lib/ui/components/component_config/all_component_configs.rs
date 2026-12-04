@@ -1,10 +1,35 @@
 use crate::lang::lib::ui::components::{
+    academic::{
+        figure_reference::figure_reference_config::figure_reference_component_config,
+        plotting::{
+            three_d::{
+                line_plot::line_plot_3d_config::line_plot_3d_component_config,
+                scatter_plot::scatter_plot_3d_config::scatter_plot_3d_component_config,
+                surface_plot::surface_plot_config::surface_plot_component_config,
+            },
+            two_d::{
+                bar_chart::bar_chart_config::bar_chart_component_config,
+                line_plot::line_plot_config::line_plot_component_config,
+                pie_chart::pie_chart_config::pie_chart_component_config,
+                scatter_plot::scatter_plot_config::scatter_plot_component_config,
+            },
+        },
+    },
     component_config::component_config::ComponentConfig,
-    computation::{logic::logic_config::logic_component_config, plot::plot_config::plot_component_config},
+    computation::logic::logic_config::logic_component_config,
     media::video::youtube::youtube_config::youtube_component_config,
 };
 
 pub fn get_all_component_configs() -> Vec<ComponentConfig> {
-    let items: Vec<ComponentConfig> = vec![youtube_component_config(), logic_component_config(), plot_component_config()];
+    let items: Vec<ComponentConfig> = vec![youtube_component_config(),
+                                           logic_component_config(),
+                                           figure_reference_component_config(),
+                                           line_plot_component_config(),
+                                           scatter_plot_component_config(),
+                                           bar_chart_component_config(),
+                                           pie_chart_component_config(),
+                                           line_plot_3d_component_config(),
+                                           scatter_plot_3d_component_config(),
+                                           surface_plot_component_config()];
     items
 }

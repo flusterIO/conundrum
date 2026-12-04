@@ -18,3 +18,13 @@ sidebar // <- Slide off to the side on wide screens
 src="https://flusterapp.com/assets/diagrams/peculiarVelocity_probabilityCurve.png"
 caption="Plot taken from **Determining the motion of the Solar system relative to the cosmic microwave background using Type Ia supernovae** by C. Gordon et. al." />
 ```
+
+### Numbered figures
+
+Give an image an `id` to make it a numbered figure: its caption starts with **Figure n**, counting the images and plots with an `id` in order, and the `FigRef` component writes its number anywhere in the note.
+
+````tsx -- title="figure.cdrm"
+<Image src="https://flusterapp.com/assets/diagrams/peculiarVelocity_probabilityCurve.png" id="velocity" caption="The probability curve of our peculiar velocity." />
+
+The peak in Figure <FigRef id="velocity" /> sits near 370 km/s.
+````

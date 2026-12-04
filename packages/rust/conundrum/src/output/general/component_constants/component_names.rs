@@ -95,7 +95,32 @@ pub enum EmbeddableComponentName {
     Logic,
     #[serde(rename = "Plot")]
     #[strum(to_string = "Plot")]
+    /// The original name of `LinePlot`.
     Plot,
+    #[serde(rename = "FigRef")]
+    #[strum(to_string = "FigRef")]
+    FigRef,
+    #[serde(rename = "LinePlot")]
+    #[strum(to_string = "LinePlot")]
+    LinePlot,
+    #[serde(rename = "ScatterPlot")]
+    #[strum(to_string = "ScatterPlot")]
+    ScatterPlot,
+    #[serde(rename = "BarChart")]
+    #[strum(to_string = "BarChart")]
+    BarChart,
+    #[serde(rename = "PieChart")]
+    #[strum(to_string = "PieChart")]
+    PieChart,
+    #[serde(rename = "LinePlot3D")]
+    #[strum(to_string = "LinePlot3D")]
+    LinePlot3D,
+    #[serde(rename = "ScatterPlot3D")]
+    #[strum(to_string = "ScatterPlot3D")]
+    ScatterPlot3D,
+    #[serde(rename = "SurfacePlot")]
+    #[strum(to_string = "SurfacePlot")]
+    SurfacePlot,
 }
 
 impl FromStr for EmbeddableComponentName {
@@ -133,7 +158,15 @@ impl EmbeddableComponentName {
             EmbeddableComponentName::Youtube => EmbeddableComponentId::Youtube,
             EmbeddableComponentName::LocalVideo => EmbeddableComponentId::LocalVideo,
             EmbeddableComponentName::Logic => EmbeddableComponentId::Logic,
-            EmbeddableComponentName::Plot => EmbeddableComponentId::Plot,
+            EmbeddableComponentName::Plot => EmbeddableComponentId::LinePlot,
+            EmbeddableComponentName::FigRef => EmbeddableComponentId::FigRef,
+            EmbeddableComponentName::LinePlot => EmbeddableComponentId::LinePlot,
+            EmbeddableComponentName::ScatterPlot => EmbeddableComponentId::ScatterPlot,
+            EmbeddableComponentName::BarChart => EmbeddableComponentId::BarChart,
+            EmbeddableComponentName::PieChart => EmbeddableComponentId::PieChart,
+            EmbeddableComponentName::LinePlot3D => EmbeddableComponentId::LinePlot3D,
+            EmbeddableComponentName::ScatterPlot3D => EmbeddableComponentId::ScatterPlot3D,
+            EmbeddableComponentName::SurfacePlot => EmbeddableComponentId::SurfacePlot,
         }
     }
 }

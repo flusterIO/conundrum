@@ -1,0 +1,13 @@
+## FigRef
+
+Reference a numbered image or plot by its id.
+
+### Examples
+
+````tsx -- title="figure-reference.cdrm"
+<LinePlot id="decay" caption="Radioactive decay." y={(x) => exp(-x / 5)} />
+
+See Figure <FigRef id="decay" />.
+````
+
+

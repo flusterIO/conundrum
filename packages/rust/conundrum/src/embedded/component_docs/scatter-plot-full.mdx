@@ -1,0 +1,211 @@
+## ScatterPlot
+
+The `ScatterPlot` component draws points from data or functions. It takes the same data as `LinePlot`, and can color each point by a value.
+
+Plots are interactive: drag to zoom, double-click to reset, and hover for values. The toolbar in the corner saves the plot as an image.
+
+### Examples
+
+````tsx -- title="scatter-plot.cdrm"
+<ScatterPlot x={[1.0, 2.1, 2.9, 4.2, 5.1]} y={[2.0, 4.1, 5.8, 8.3, 9.9]} />
+````
+
+Columns of a dataset, colored by a third column:
+
+````tsx -- title="scatter-plot-dataset.cdrm"
+<ScatterPlot data="iris" x="sepal_length" y="petal_length" colorBy="petal_width" theme="viridis" />
+````
+
+Color by a function of x and y:
+
+````tsx -- title="scatter-plot-color.cdrm"
+<ScatterPlot x={[1, 2, 3, 4, 5]} y={[5, 3, 4, 1, 2]} colorBy={(x, y) => x * y} size={12} />
+````
+
+### Data
+
+Each data property takes an arrow function, an array, or the name of a column:
+
+- **Functions** run in the note's [Rhai](https://rhai.rs) runtime, so they can call any function defined in a `Logic` block. A function is called once with the whole array of values, like numpy: `+`, `*`, `**`, `sin`, `exp` and the other math functions work element by element on arrays. A function that only works on single numbers (one with an `if`, say) is called once per point instead.
+- **Arrays** are written inline: `y={[1, 4, 9]}`, `labels={["a", "b"]}`.
+- **Columns**: with `data="trial"`, a string names a column of the `trial` dataset, as in `x="time"`. In Fluster, import a CSV file as a dataset. With `cdrm`, a `trial.csv` or `trial.tsv` next to the note is the `trial` dataset.
+
+Plot data is cached: while you type, a plot only runs its functions again when they, its data, or the note's `Logic` blocks change.
+
+### Figures
+
+A plot with an `id` is a numbered figure: its caption starts with **Figure n**, counting the images and plots with an `id` in order. Reference it in the text with `FigRef`, which stays right as figures move:
+
+````tsx -- title="scatter-plot-figure.cdrm"
+<ScatterPlot id="trials" caption="Every trial." data="trials" x="dose" y="response" />
+
+Figure <FigRef id="trials" /> shows no clear trend.
+````
+
+### Themes
+
+Plots match the app's theme and switch with light and dark mode. Set `theme` to change both modes, or `lightTheme` and `darkTheme` to set each one:
+
+- **App themes**: `conundrum` (the default), `zinc`, `slate`, `stone`, `gray`, `neutral`, `red`, `rose`, `orange`, `yellow`, `green`, `blue`, `violet`.
+- **Editor themes**: `dracula`, `nord`, `gruvbox`.
+- **Palettes**: `category10`, `tableau10`, `set1`, `set2`, `set3`, `pastel1`, `pastel2`, `dark2`, `paired`, `accent`.
+- **Color maps**, for surfaces and colored points: `viridis`, `inferno`, `magma`, `plasma`, `cividis`, `turbo`, `warm`, `cool`, `cubehelix`, `rainbow`, `sinebow`, `spectral`, `red-blue`, `red-yellow-blue`, `blues`, `greens`, `greys`, `oranges`, `purples`, `reds`.
+- **Templates**, which build a palette from `color`: `monochrome`, `analogous`, `complementary`, `split-complementary`, `triad`, `tetrad`.
+
+A color works as a theme too: `theme="#e11d48"` builds a palette around it. `colors` sets the exact colors instead, in order.
+
+### In other formats
+
+In the terminal, scatter plots are drawn with Braille characters. Exported to Markdown or plain text, a plot becomes a description of what it shows, with its caption. When a note is sent to an AI model, it also gets a sample of the plotted values.
+
+### Properties
+
+#### y, y2 … y9
+
+The series to plot: arrays, columns, or functions of x.
+
+**Array, string or arrow function (optional)**
+
+#### label, label2 … label9
+
+The legend label for `y`, `y2` and so on.
+
+**String (optional)**
+
+#### x
+
+The x values, as an array or a column.
+
+**Array or string (optional)**
+
+#### xt, yt
+
+A parametric curve: x and y as functions of `t`.
+
+**Arrow function (optional)**
+
+#### xMin, xMax
+
+The range of x that functions are drawn over.
+
+**Number (optional)**
+
+**Default:**: -10 and 10
+
+#### samples
+
+How many points each function is evaluated at, from 2 to 5,000.
+
+**Number (optional)**
+
+**Default:**: 400
+
+#### yMin, yMax
+
+Fixes the vertical range.
+
+**Number (optional)**
+
+#### colorBy
+
+Colors each point by a value, along the theme's color scale: an array, a column, or a function of x and y.
+
+**Array, string or arrow function (optional)**
+
+#### size
+
+The size of each point, in pixels.
+
+**Number (optional)**
+
+**Default:**: 8
+
+#### lines
+
+Connects the points with lines.
+
+**Boolean (optional)**
+
+#### opacity
+
+The points' opacity, from 0 to 1.
+
+**Number (optional)**
+
+#### id
+
+Makes the plot a numbered figure, with `Figure n` before its caption, that `FigRef` can reference.
+
+**String (optional)**
+
+#### caption
+
+Text under the plot. Markdown works here.
+
+**String (optional)**
+
+#### title
+
+A title above the plot. Off by default.
+
+**String (optional)**
+
+#### xLabel, yLabel
+
+Labels for the axes.
+
+**String (optional)**
+
+#### height
+
+The plot's height in pixels.
+
+**Number (optional)**
+
+**Default:**: 360
+
+#### legend
+
+Shows the legend. By default it's shown when there's more than one series.
+
+**Boolean (optional)**
+
+#### grid
+
+Draws grid lines.
+
+**Boolean (optional)**
+
+**Default:**: true
+
+#### logX, logY
+
+Use a logarithmic scale for the axis.
+
+**Boolean (optional)**
+
+#### theme, lightTheme, darkTheme
+
+The colors: a theme name or a color. `lightTheme` and `darkTheme` override `theme` in their mode.
+
+**String (optional)**
+
+**Default:**: conundrum, the app's theme
+
+#### color
+
+A base color for the theme's template (`theme="triad" color="#e11d48"`).
+
+**Color (optional)**
+
+#### colors
+
+The exact colors, in order: `colors={["#e11d48", "#0ea5e9"]}` or `colors="#e11d48, #0ea5e9"`.
+
+**Array or string (optional)**
+
+#### data
+
+The dataset that column names refer to.
+
+**String (optional)**

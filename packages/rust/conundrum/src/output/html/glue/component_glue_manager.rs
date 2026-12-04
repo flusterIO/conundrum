@@ -143,6 +143,14 @@ lazy_static! {
         map.insert(format!("{}-js", EmbeddableComponentId::Tabs), web_asset_str!("js/tabs.es.js").to_string().as_bytes().to_vec());
 
         map.insert(format!("{}-js", EmbeddableComponentId::Toc), web_asset_str!("js/toc.es.js").to_string().as_bytes().to_vec());
+        // Every plot shares one script, which runs once however many kinds of plot a note has.
+        map.insert(format!("{}-js", EmbeddableComponentId::LinePlot), web_asset_str!("js/plot.es.js").to_string().as_bytes().to_vec());
+        map.insert(format!("{}-js", EmbeddableComponentId::ScatterPlot), web_asset_str!("js/plot.es.js").to_string().as_bytes().to_vec());
+        map.insert(format!("{}-js", EmbeddableComponentId::BarChart), web_asset_str!("js/plot.es.js").to_string().as_bytes().to_vec());
+        map.insert(format!("{}-js", EmbeddableComponentId::PieChart), web_asset_str!("js/plot.es.js").to_string().as_bytes().to_vec());
+        map.insert(format!("{}-js", EmbeddableComponentId::LinePlot3D), web_asset_str!("js/plot.es.js").to_string().as_bytes().to_vec());
+        map.insert(format!("{}-js", EmbeddableComponentId::ScatterPlot3D), web_asset_str!("js/plot.es.js").to_string().as_bytes().to_vec());
+        map.insert(format!("{}-js", EmbeddableComponentId::SurfacePlot), web_asset_str!("js/plot.es.js").to_string().as_bytes().to_vec());
         map
     };
 }

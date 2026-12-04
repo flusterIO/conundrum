@@ -54,6 +54,7 @@ pub fn embeddable_component_configs() -> Vec<EmbeddableComponentConfig> {
         configs::tab::config(),
         configs::tabs::config(),
         configs::eq_ref::config(),
+        configs::fig_ref::config(),
         configs::emoji::config(),
         configs::toc::config(),
         configs::quote::config(),
@@ -61,7 +62,13 @@ pub fn embeddable_component_configs() -> Vec<EmbeddableComponentConfig> {
         configs::color::config(),
         configs::youtube::config(),
         configs::logic::config(),
-        configs::plot::config(),
+        configs::line_plot::config(),
+        configs::scatter_plot::config(),
+        configs::bar_chart::config(),
+        configs::pie_chart::config(),
+        configs::line_plot_3d::config(),
+        configs::scatter_plot_3d::config(),
+        configs::surface_plot::config(),
     ]
 }
 

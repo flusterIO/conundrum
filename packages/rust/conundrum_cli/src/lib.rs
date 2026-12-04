@@ -1,4 +1,5 @@
 mod commands;
+mod note_datasets;
 mod environments;
 mod errors;
 pub mod models;

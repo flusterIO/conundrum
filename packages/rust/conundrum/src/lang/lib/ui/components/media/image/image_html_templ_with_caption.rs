@@ -8,6 +8,7 @@ use tw_merge::*;
 ///
 /// ```askama
 /// <div
+/// {% if let Some(figure_id) = figure_id %}id="{{figure_id}}"{% endif %}
 /// class="{{tw_merge!("w-fit flex flex-col justify-center items-center gap-y-2 overflow-hidden", self.sizable.as_class(crate::lang::lib::ui::shared_props::sizable::SizablePropsOutputTarget::ImageParent)) | safe}}"
 /// >
 /// <img
@@ -28,7 +29,10 @@ use tw_merge::*;
 pub struct ImageHtmlTemplateWithCaption {
     pub img_templ: ImageHtmlTemplate,
     pub sizable: SizablePropsGroup,
+    /// The rendered caption, with its `Figure n` label when the image is a numbered figure.
     pub caption: String,
+    /// The DOM id of a numbered figure, for `FigRef` links.
+    pub figure_id: Option<String>,
     pub caption_left: bool,
     pub caption_right: bool,
     pub cover: bool,

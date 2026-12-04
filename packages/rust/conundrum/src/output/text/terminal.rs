@@ -301,7 +301,13 @@ impl TerminalComponentResult for ConundrumComponentType {
             ConundrumComponentType::Hr(h) => h.to_terminal(res),
             ConundrumComponentType::Hl(h) => h.to_terminal(res),
             ConundrumComponentType::Ul(u) => u.to_terminal(res),
-            ConundrumComponentType::Plot(p) => p.to_terminal(res),
+            ConundrumComponentType::LinePlot(p) => p.to_terminal(res),
+            ConundrumComponentType::ScatterPlot(p) => p.to_terminal(res),
+            ConundrumComponentType::BarChart(p) => p.to_terminal(res),
+            ConundrumComponentType::PieChart(p) => p.to_terminal(res),
+            ConundrumComponentType::LinePlot3d(p) => p.to_terminal(res),
+            ConundrumComponentType::ScatterPlot3d(p) => p.to_terminal(res),
+            ConundrumComponentType::SurfacePlot(p) => p.to_terminal(res),
             other => other.to_markdown(res),
         }
     }

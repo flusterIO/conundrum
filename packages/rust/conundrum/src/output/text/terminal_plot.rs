@@ -2,8 +2,14 @@
 
 use crate::{
     output::text::ansi::{self, AnsiColor},
-    parsers::conundrum::rhai::{plot_svg::SvgSeries, rhai_value_format::format_float},
+    parsers::conundrum::rhai::rhai_value_format::format_float,
 };
+
+/// One line to draw: its legend label and its points. Undefined points break the line.
+pub struct TerminalSeries {
+    pub label: Option<String>,
+    pub points: Vec<(f64, f64)>,
+}
 
 /// The dot bits of a Braille character, by column and row.
 const DOT_BITS: [[u32; 4]; 2] = [[0x01, 0x02, 0x04, 0x40], [0x08, 0x10, 0x20, 0x80]];
@@ -67,7 +73,7 @@ impl Canvas {
 
 /// Draws `series` over the ranges `x` and `y` on a `cols` × `rows` character grid, with the y
 /// range on the left, the x range underneath and a legend when there is more than one series.
-pub fn render_braille_plot(series: &[SvgSeries], x: (f64, f64), y: (f64, f64), cols: usize, rows: usize) -> String {
+pub fn render_braille_plot(series: &[TerminalSeries], x: (f64, f64), y: (f64, f64), cols: usize, rows: usize) -> String {
     let mut canvas = Canvas::new(cols.max(8), rows.max(2));
     let (w, h) = ((canvas.width() - 1) as f64, (canvas.height() - 1) as f64);
     let to_dot = |px: f64, py: f64| ((px - x.0) / (x.1 - x.0) * w, (y.1 - py) / (y.1 - y.0) * h);
@@ -126,13 +132,59 @@ pub fn render_braille_plot(series: &[SvgSeries], x: (f64, f64), y: (f64, f64), c
     lines.join("\n")
 }
 
+/// The x and y ranges to draw: the fixed x range or the data's, and the data's y range unless
+/// `y_min`/`y_max` pin it. `finite` must hold only finite points, at least one.
+pub fn axis_ranges(finite: &[(f64, f64)],
+                   x_range: Option<(f64, f64)>,
+                   y_min: Option<f64>,
+                   y_max: Option<f64>)
+                   -> ((f64, f64), (f64, f64)) {
+    let x = x_range.unwrap_or_else(|| padded(min_of(finite.iter().map(|p| p.0)), max_of(finite.iter().map(|p| p.0))));
+    let (auto_y0, auto_y1) = robust_y_range(finite);
+    let (y0, y1) = padded(y_min.unwrap_or(auto_y0), y_max.unwrap_or(auto_y1));
+    (x, (y_min.unwrap_or(y0), y_max.unwrap_or(y1)))
+}
+
+/// The y range of the data, ignoring the extreme 1% at each end so a single asymptote doesn't
+/// flatten everything else.
+fn robust_y_range(points: &[(f64, f64)]) -> (f64, f64) {
+    let mut ys: Vec<f64> = points.iter().map(|p| p.1).collect();
+    ys.sort_by(|a, b| a.partial_cmp(b).unwrap_or(std::cmp::Ordering::Equal));
+    let n = ys.len();
+    if n < 50 {
+        return (ys[0], ys[n - 1]);
+    }
+    let cut = n / 100;
+    (ys[cut], ys[n - 1 - cut])
+}
+
+fn padded(min: f64, max: f64) -> (f64, f64) {
+    if !min.is_finite() || !max.is_finite() {
+        return (-1.0, 1.0);
+    }
+    if (max - min).abs() < f64::EPSILON * 16.0 {
+        let pad = if min.abs() > 0.0 { min.abs() * 0.1 } else { 1.0 };
+        return (min - pad, max + pad);
+    }
+    let pad = (max - min) * 0.05;
+    (min - pad, max + pad)
+}
+
+fn min_of(values: impl Iterator<Item = f64>) -> f64 {
+    values.fold(f64::INFINITY, f64::min)
+}
+
+fn max_of(values: impl Iterator<Item = f64>) -> f64 {
+    values.fold(f64::NEG_INFINITY, f64::max)
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
 
     #[test]
     fn draws_a_line_across_the_plot() {
-        let series = vec![SvgSeries { label: None,
+        let series = vec![TerminalSeries { label: None,
                                       points: (0..=10).map(|i| (i as f64, i as f64)).collect() }];
         let out = render_braille_plot(&series, (0.0, 10.0), (0.0, 10.0), 10, 4);
         let plain = ansi::strip(&out);

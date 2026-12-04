@@ -1,3 +1,4 @@
+pub mod array;
 pub mod bool;
 pub mod function;
 pub mod lambda;

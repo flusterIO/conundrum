@@ -3480,6 +3480,7 @@ dependencies = [
  "crossbeam",
  "css-color",
  "cssparser 0.36.0",
+ "csv",
  "dashmap 6.2.1",
  "dashu",
  "derive_more 2.1.1",
@@ -3532,6 +3533,8 @@ dependencies = [
  "once_cell",
  "palette",
  "parking_lot 0.12.5",
+ "plotters",
+ "plotters-backend",
  "polars 0.39.2",
  "pretty_assertions",
  "prettyplease 0.2.37",
@@ -3575,6 +3578,7 @@ dependencies = [
  "text_trees",
  "textwrap",
  "thiserror 2.0.21",
+ "tiny-skia 0.11.4",
  "tokio",
  "tower-lsp",
  "tower-test",
@@ -15457,7 +15461,9 @@ version = "0.3.7"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5aeb6f403d7a4911efb1e33402027fc44f29b5bf6def3effcc22d7bb75f2b747"
 dependencies = [
+ "ab_glyph",
  "num-traits",
+ "once_cell",
  "plotters-backend",
  "plotters-svg",
  "wasm-bindgen",

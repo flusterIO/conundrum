@@ -1,8 +1,8 @@
 //! Arrow functions in component properties, run with Rhai:
 //!
 //! ```conundrum
-//! <Plot fn={(x) => sin(x) / x} />
-//! <Plot fn={(x) => { let y = x * x; y - 1.0 }} />
+//! <LinePlot y={(x) => sin(x) / x} />
+//! <SurfacePlot z={(x, y) => { let r = x * x + y * y; exp(-r) }} />
 //! ```
 //!
 //! The body is Rhai, not JavaScript. It can call any function defined in the note's `<Logic>`

@@ -64,8 +64,8 @@ impl FromStr for LogicRenderMode {
 /// ## Logic
 ///
 /// Runs [Rhai](https://rhai.rs) code in a note and shows what it produced, like a notebook cell.
-/// Every `fn` defined in any `Logic` block is available to every other block and to `Plot`
-/// functions in the note (see [`LogicRuntime`]); variables stay local to their block.
+/// Every `fn` defined in any `Logic` block is available to every other block and to the plot
+/// components' functions in the note (see [`LogicRuntime`]); variables stay local to their block.
 ///
 /// The full user-facing documentation lives in `embedded/component_docs/logic-full.mdx` and is
 /// registered through [`logic_component_config`](super::logic_config::logic_component_config).
@@ -348,7 +348,7 @@ mod tests {
     fn functions_reach_other_blocks_and_plots() {
         let html = render("<Logic render=\"code\">\nfn cube(x) { x * x * x }\n</Logic>\n\n<Logic>\ncube(3)\n</Logic>\n\n<Plot fn={(x) => cube(x)} xMin={-2} xMax={2} />\n");
         assert!(html.contains(">27<"), "The second block shows cube(3): {}", html);
-        assert!(html.contains("<svg"), "The plot renders");
+        assert!(html.contains("data-cdrm-plot") && html.contains("-8.0"), "The plot calls cube: {}", html);
     }
 
     #[test]

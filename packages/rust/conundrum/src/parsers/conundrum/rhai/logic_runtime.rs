@@ -117,6 +117,15 @@ impl LogicRuntime {
         outcome
     }
 
+    /// A hash of every block's code, for caching results that depend on the note's functions
+    /// (plot data, say): it changes whenever any `Logic` block changes.
+    pub fn fingerprint(&self) -> u64 {
+        let inner = self.0.lock();
+        let mut hasher = DefaultHasher::new();
+        inner.sources.hash(&mut hasher);
+        hasher.finish()
+    }
+
     /// Compiles `functions` (Rhai `fn` definitions, e.g. generated from arrow functions) together
     /// with the document's library, for calling with `call`.
     pub fn compile_with_library(&self, functions: &str) -> Result<CompiledFunctions, String> {
@@ -167,6 +176,49 @@ impl CompiledFunctions {
             Ok(value) => dynamic_to_f64(&value),
             Err(_) => f64::NAN,
         }
+    }
+
+    /// Calls a function with any arguments (arrays included) and returns what it returned.
+    pub fn call(&self, name: &str, args: Vec<Dynamic>) -> Result<Dynamic, String> {
+        let mut scope = Scope::new();
+        self.engine.call_fn::<Dynamic>(&mut scope, &self.ast, name, args).map_err(|e| format!("{}", e))
+    }
+
+    /// Calls a function numpy style: once with every input as an array, expecting an array of
+    /// the same length back. Functions that only work on single
+    /// numbers (an `if x > 0`, say) are called once per point instead. Points that fail are NaN;
+    /// if every point fails, the first error is returned.
+    pub fn call_vectorized(&self, name: &str, inputs: &[&[f64]]) -> Result<Vec<f64>, String> {
+        let n = inputs.first().map(|i| i.len()).unwrap_or(0);
+        let as_array = |values: &[f64]| -> Dynamic {
+            Dynamic::from_array(values.iter().map(|v| Dynamic::from_float(*v as FLOAT)).collect())
+        };
+        let whole = self.call(name, inputs.iter().map(|i| as_array(i)).collect());
+        // Only an array back means the function worked on arrays. A single number could be a
+        // constant, or a per-number function that compared an array with a number (Rhai says
+        // `false` instead of failing), so those run once per point.
+        if let Ok(array) = whole.clone().and_then(|v| v.into_array().map_err(|t| t.to_string())) {
+            if array.len() == n {
+                return Ok(array.iter().map(dynamic_to_f64).collect());
+            }
+        }
+        let mut first_error: Option<String> = None;
+        let values: Vec<f64> = (0..n).map(|k| {
+                                         let args = inputs.iter().map(|i| Dynamic::from_float(i[k] as FLOAT)).collect();
+                                         match self.call(name, args) {
+                                             Ok(v) => dynamic_to_f64(&v),
+                                             Err(e) => {
+                                                 first_error.get_or_insert(e);
+                                                 f64::NAN
+                                             }
+                                         }
+                                     })
+                                     .collect();
+        if n > 0 && values.iter().all(|v| v.is_nan()) {
+            return Err(first_error.or_else(|| whole.err())
+                                  .unwrap_or_else(|| String::from("the function didn't return numbers")));
+        }
+        Ok(values)
     }
 
     /// Like `call_f64`, but reports the error, for surfacing the first failure to the user.
@@ -226,8 +278,85 @@ pub fn build_engine(printed: Option<Arc<Mutex<Vec<String>>>>) -> Engine {
     engine
 }
 
-/// The first pieces of a numpy-like API. A fuller array package comes in a later pass.
+/// Elementwise math on arrays, numpy style: `sin(x)`, `x * 2.0`, `x + y` and `x ** 2` work on
+/// arrays of numbers as well as on single numbers. This replaces Rhai's array `+`
+/// (concatenation) with elementwise addition; use `append` to join arrays.
+fn register_array_math(engine: &mut Engine) {
+    fn map(a: &Array, f: impl Fn(f64) -> f64) -> Array {
+        a.iter().map(|v| Dynamic::from_float(f(dynamic_to_f64(v)) as FLOAT)).collect()
+    }
+    fn zip(a: &Array, b: &Array, f: impl Fn(f64, f64) -> f64) -> Array {
+        a.iter()
+         .zip(b.iter())
+         .map(|(x, y)| Dynamic::from_float(f(dynamic_to_f64(x), dynamic_to_f64(y)) as FLOAT))
+         .collect()
+    }
+    macro_rules! binary {
+        ($op:literal, $f:expr) => {
+            engine.register_fn($op, |a: Array, b: Array| zip(&a, &b, $f));
+            engine.register_fn($op, |a: Array, b: FLOAT| map(&a, |x| ($f)(x, b as f64)));
+            engine.register_fn($op, |a: FLOAT, b: Array| map(&b, |y| ($f)(a as f64, y)));
+            engine.register_fn($op, |a: Array, b: INT| map(&a, |x| ($f)(x, b as f64)));
+            engine.register_fn($op, |a: INT, b: Array| map(&b, |y| ($f)(a as f64, y)));
+        };
+    }
+    binary!("+", |x: f64, y: f64| x + y);
+    binary!("-", |x: f64, y: f64| x - y);
+    binary!("*", |x: f64, y: f64| x * y);
+    binary!("/", |x: f64, y: f64| x / y);
+    binary!("%", |x: f64, y: f64| x % y);
+    binary!("**", |x: f64, y: f64| x.powf(y));
+    binary!("atan2", |y: f64, x: f64| y.atan2(x));
+    engine.register_fn("-", |a: Array| map(&a, |x| -x));
+
+    macro_rules! unary {
+        ($($name:literal => $f:expr),* $(,)?) => {
+            $(engine.register_fn($name, |a: Array| map(&a, $f));)*
+        };
+    }
+    unary!("sin" => f64::sin, "cos" => f64::cos, "tan" => f64::tan,
+           "asin" => f64::asin, "acos" => f64::acos, "atan" => f64::atan,
+           "sinh" => f64::sinh, "cosh" => f64::cosh, "tanh" => f64::tanh,
+           "exp" => f64::exp, "ln" => f64::ln, "log" => f64::log10, "sqrt" => f64::sqrt,
+           "abs" => f64::abs, "floor" => f64::floor, "ceiling" => f64::ceil, "round" => f64::round,
+           "sign" => f64::signum);
+}
+
+/// The first pieces of a numpy-like API, with elementwise array math.
 fn register_helpers(engine: &mut Engine) {
+    register_array_math(engine);
+    engine.register_fn("arange", |start: FLOAT, end: FLOAT, step: FLOAT| -> Array {
+        if step == 0.0 || (end - start) / step < 0.0 {
+            return Array::new();
+        }
+        let n = ((end - start) / step).ceil().min(100_000.0) as usize;
+        (0..n).map(|i| Dynamic::from_float(start + step * i as FLOAT)).collect()
+    });
+    engine.register_fn("zeros", |n: INT| -> Array { vec![Dynamic::from_float(0.0); n.clamp(0, 100_000) as usize] });
+    engine.register_fn("ones", |n: INT| -> Array { vec![Dynamic::from_float(1.0); n.clamp(0, 100_000) as usize] });
+    engine.register_fn("min", |values: Array| -> FLOAT {
+        values.iter().map(|v| dynamic_to_f64(v) as FLOAT).fold(FLOAT::NAN, FLOAT::min)
+    });
+    engine.register_fn("max", |values: Array| -> FLOAT {
+        values.iter().map(|v| dynamic_to_f64(v) as FLOAT).fold(FLOAT::NAN, FLOAT::max)
+    });
+    engine.register_fn("cumsum", |values: Array| -> Array {
+        let mut total = 0.0;
+        values.iter()
+              .map(|v| {
+                  total += dynamic_to_f64(v);
+                  Dynamic::from_float(total as FLOAT)
+              })
+              .collect()
+    });
+    engine.register_fn("std", |values: Array| -> FLOAT {
+        let n = values.len() as f64;
+        if n == 0.0 {
+            return FLOAT::NAN;
+        }
+        let mean = values.iter().map(dynamic_to_f64).sum::<f64>() / n;
+        (values.iter().map(|v| (dynamic_to_f64(v) - mean).powi(2)).sum::<f64>() / n).sqrt() as FLOAT
+    });
     engine.register_fn("linspace", |start: FLOAT, end: FLOAT, count: INT| -> Array {
         let n = count.max(0) as usize;
         match n {
@@ -299,5 +428,33 @@ mod tests {
         let compiled = runtime.compile_with_library("fn __f(x) { square(x) + 1.0 }")
                               .expect("Compiles the plot function");
         assert_eq!(compiled.call_f64("__f", 3.0), 10.0);
+    }
+
+    #[test]
+    fn array_math_is_elementwise() {
+        let runtime = LogicRuntime::default();
+        let source = "let x = [1.0, 2.0, 3.0]; x * 2.0 + x ** 2";
+        runtime.register_source(source);
+        assert_eq!(runtime.evaluate(source).value.as_deref(), Some("[3, 8, 15]"));
+    }
+
+    #[test]
+    fn calls_functions_numpy_style_with_a_per_point_fallback() {
+        let runtime = LogicRuntime::default();
+        let compiled = runtime.compile_with_library("fn __a(x) { sin(x) * 0.0 + x }\nfn __b(x) { if x > 1.0 { x } else { 0.0 } }\nfn __c(x, y) { x * y }\nfn __d(x) { 2 }")
+                              .expect("Compiles");
+        let xs = [0.0, 1.0, 2.0];
+        assert_eq!(compiled.call_vectorized("__a", &[&xs]).unwrap(), vec![0.0, 1.0, 2.0]);
+        assert_eq!(compiled.call_vectorized("__b", &[&xs]).unwrap(), vec![0.0, 0.0, 2.0]);
+        assert_eq!(compiled.call_vectorized("__c", &[&xs, &xs]).unwrap(), vec![0.0, 1.0, 4.0]);
+        assert_eq!(compiled.call_vectorized("__d", &[&xs]).unwrap(), vec![2.0, 2.0, 2.0]);
+    }
+
+    #[test]
+    fn fingerprint_follows_the_code() {
+        let runtime = LogicRuntime::default();
+        let before = runtime.fingerprint();
+        runtime.register_source("fn f(x) { x }");
+        assert_ne!(before, runtime.fingerprint());
     }
 }
