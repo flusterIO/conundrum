@@ -19,8 +19,17 @@ db = ["dep:lancedb", "dep:axum", "dep:rspc"]
 component_configs = []
 ## This is mostly used for documentation generation, but might be useful in some edge use cases.
 docgen = []
+## Math as images in the terminal target (kitty graphics protocol). Used by `cdrm`; off for the
+## Swift and wasm builds.
+terminal_graphics = ["dep:ratex-parser", "dep:ratex-layout", "dep:ratex-render", "dep:ratex-types"]
 
 [dependencies]
+ratex-parser = { version = "0.1.16", optional = true }
+ratex-layout = { version = "0.1.16", optional = true }
+# "embed-fonts" builds the KaTeX fonts in; without it every formula fails to render (no font
+# directory) and quietly falls back to LaTeX text.
+ratex-render = { version = "0.1.16", optional = true, features = ["embed-fonts"] }
+ratex-types = { version = "0.1.16", optional = true }
 serde_arrow = { version = "0.14.2", features = ["arrow-58"] }
 arrow-array = "58"
 arrow-schema = "58"
@@ -78,6 +87,9 @@ lucide-icons = { version = "1.8.0", features = ["serde"] }
 yewdux = "0.13.0"
 katex-rs = "0.2.4"
 askama-enum = { version = "0.0.2", features = ["docsrs"]}
+# Runs `<Logic>` blocks and plot functions. `sync` because parse state is shared across threads;
+# `no_time` because notes have no use for timestamps and it keeps the wasm build simple.
+rhai = { version = "1", features = ["sync", "no_time"] }
 askama-markdown-cmark = "0.4.0"
 wildmatch = { version = "2.6.1", features = ["serde"] }
 base64 = "0.22.1"
@@ -158,6 +170,8 @@ uuid = { version = "1.23.2", features = ["v4"] }
 # tui-math = "^0.1.1"
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
+# Rhai needs the browser's randomness for its hashers.
+rhai = { version = "1", features = ["sync", "no_time", "wasm-bindgen"] }
 uniffi = { version = "=0.29.5", default-features = false, features = ["wasm-unstable-single-threaded"] }
 tokio = { version = "1.50.0", features = ["io-util", "macros", "rt", "sync"] }
 katex-rs = {version = "0.2.4", features = ["wasm", "backtrace"]}

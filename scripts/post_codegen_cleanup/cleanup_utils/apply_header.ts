@@ -4,11 +4,13 @@ import { execReplacers, Replacer, ReplacerData } from "./exec_replacer";
 export const HEADING_MARKER =
     "// This note has been modified by the build script. All work done here will be lost.";
 
+/** Prepends the header, replacing any copies an earlier run left, so running twice is harmless. */
 export const applyHeader = (content: string, header: string) => {
-    return `${HEADING_MARKER}
+    const block = `${HEADING_MARKER}
 ${header}
 
-${content}`;
+`;
+    return `${block}${content.split(block).join("")}`;
 };
 
 export const applyHeaderAndReplacers = (

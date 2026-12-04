@@ -1,5 +1,6 @@
 pub mod bool;
 pub mod function;
+pub mod lambda;
 pub mod number;
 pub mod object;
 pub mod operators;

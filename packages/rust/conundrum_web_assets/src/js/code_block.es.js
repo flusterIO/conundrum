@@ -13,7 +13,7 @@ const applyCopyConundrumCodeBlockListeners = () => {
   for (var i = 0; i < icons.length; i++) {
     const item = icons.item(i);
     item.addEventListener("click", async (e) => {
-      Promise.resolve().then(() => methods_es).then((a) => a.onCopyCodeBlockClick(e));
+      Promise.resolve().then(() => methods).then((a) => a.onCopyCodeBlockClick(e));
     });
   }
 };
@@ -747,7 +747,36 @@ const onAdmonitionHeadingClick = (e) => {
     }
   }
 };
-function handleTabGroupRowAndHeight(container) {
+const observedElements = /* @__PURE__ */ new WeakSet();
+const observeContentHeight = (target, onChange) => {
+  if (typeof ResizeObserver === "undefined" || observedElements.has(target)) {
+    return;
+  }
+  observedElements.add(target);
+  let frame;
+  const observer = new ResizeObserver(() => {
+    if (typeof frame !== "undefined") {
+      return;
+    }
+    frame = requestAnimationFrame(() => {
+      frame = void 0;
+      if (!target.isConnected) {
+        observer.disconnect();
+        return;
+      }
+      onChange();
+    });
+  });
+  observer.observe(target);
+};
+const withoutTransition = (em, update) => {
+  const previous = em.style.transition;
+  em.style.transition = "none";
+  update();
+  void em.offsetHeight;
+  em.style.transition = previous;
+};
+function handleTabGroupRowAndHeight(container, animate = true) {
   const focusedIndexString = container.getAttribute("data-cdrm-focused-idx");
   if (typeof focusedIndexString === "undefined" || focusedIndexString === null) {
     console.error("No focused index found for the specified tab group.");
@@ -776,7 +805,7 @@ function handleTabGroupRowAndHeight(container) {
     return;
   }
   const targetHeight = Math.min(focusedTab.getBoundingClientRect().height, 450);
-  bodyContainer.style.transition = "height 0.3s ease-in-out";
+  bodyContainer.style.transition = animate ? "height 0.3s ease-in-out" : "none";
   bodyContainer.style.overflowY = targetHeight === 450 ? "auto" : "hidden";
   bodyContainer.style.height = `${targetHeight}px`;
 }
@@ -801,6 +830,13 @@ const onTabLoad = () => {
       attributes: true,
       attributeFilter: ["data-cdrm-focused-idx"]
     });
+    const tabs = tabGroup.getElementsByClassName("cdrm-tab-group-item");
+    for (let j = 0; j < tabs.length; j++) {
+      const tab = tabs.item(j);
+      if (tab) {
+        observeContentHeight(tab, () => handleTabGroupRowAndHeight(tabGroup, false));
+      }
+    }
   }
 };
 const onFootnoteAnchorClick = (e) => {
@@ -846,16 +882,18 @@ const onFootnotesLoad = () => {
     }
   }
 };
-const methods_es = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
+const methods = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
   handleConundrumAdmonitionHeight,
   handleConundrumTabClick,
+  observeContentHeight,
   onAdmonitionHeadingClick,
   onCodeBlockContainerClick,
   onCopyCodeBlockClick,
   onFootnotesLoad,
   onTabLoad,
-  onTabResize
+  onTabResize,
+  withoutTransition
 }, Symbol.toStringTag, { value: "Module" }));
 export {
   applyCopyConundrumCodeBlockListeners

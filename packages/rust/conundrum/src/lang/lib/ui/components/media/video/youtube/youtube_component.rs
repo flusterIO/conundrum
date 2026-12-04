@@ -13,9 +13,12 @@ use crate::{
             ui_traits::jsx_prop_representable::FromJsxPropsOptional,
         },
         runtime::{
-            state::{conundrum_error::ConundrumError, conundrum_error_variant::ConundrumErrorVariant},
+            state::{
+                conundrum_error::ConundrumError, conundrum_error_variant::ConundrumErrorVariant,
+            },
             traits::{
-                fluster_component_result::ConundrumComponentResult, html_js_component_result::HtmlJsComponentResult,
+                fluster_component_result::ConundrumComponentResult,
+                html_js_component_result::HtmlJsComponentResult,
                 markdown_component_result::MarkdownComponentResult,
                 plain_text_component_result::PlainTextComponentResult,
             },
@@ -71,7 +74,10 @@ pub struct YoutubeComponent {
 const YOUTUBE_ID_LEN: usize = 11;
 
 fn is_valid_youtube_id(candidate: &str) -> bool {
-    candidate.len() == YOUTUBE_ID_LEN && candidate.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
+    candidate.len() == YOUTUBE_ID_LEN
+        && candidate
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')
 }
 
 impl YoutubeComponent {
@@ -101,22 +107,27 @@ impl YoutubeComponent {
         let segments: Vec<&str> = path_part.split('/').filter(|s| !s.is_empty()).collect();
         let host = segments.first().copied().unwrap_or("");
         if host.ends_with("youtu.be") {
-            return segments.get(1).filter(|s| is_valid_youtube_id(s)).map(|s| s.to_string());
-        }
-        segments.iter()
-                .position(|s| matches!(*s, "embed" | "shorts" | "live" | "v"))
-                .and_then(|i| segments.get(i + 1))
+            return segments
+                .get(1)
                 .filter(|s| is_valid_youtube_id(s))
-                .map(|s| s.to_string())
+                .map(|s| s.to_string());
+        }
+        segments
+            .iter()
+            .position(|s| matches!(*s, "embed" | "shorts" | "live" | "v"))
+            .and_then(|i| segments.get(i + 1))
+            .filter(|s| is_valid_youtube_id(s))
+            .map(|s| s.to_string())
     }
 
     /// The start time, in seconds, found in the url (`t=90`, `t=90s`,
     /// `start=90`), if any.
     pub fn start_seconds(&self) -> Option<u32> {
         let (_, query) = self.url.0.split_once('?')?;
-        query.split(['&', '#'])
-             .filter_map(|kv| kv.strip_prefix("t=").or_else(|| kv.strip_prefix("start=")))
-             .find_map(|v| v.trim_end_matches('s').parse::<u32>().ok())
+        query
+            .split(['&', '#'])
+            .filter_map(|kv| kv.strip_prefix("t=").or_else(|| kv.strip_prefix("start=")))
+            .find_map(|v| v.trim_end_matches('s').parse::<u32>().ok())
     }
 
     /// The `youtube-nocookie.com` embed url. `enablejsapi` is on so that
@@ -126,7 +137,10 @@ impl YoutubeComponent {
         let Some(id) = self.video_id() else {
             return String::new();
         };
-        let mut url = format!("https://www.youtube-nocookie.com/embed/{}?enablejsapi=1&rel=0", id);
+        let mut url = format!(
+            "https://www.youtube-nocookie.com/embed/{}?enablejsapi=1&rel=0",
+            id
+        );
         if let Some(start) = self.start_seconds() {
             url.push_str(&format!("&start={}", start));
         }
@@ -136,63 +150,80 @@ impl YoutubeComponent {
     /// Tailwind classes for the player's container, merged with the user's
     /// sizable properties.
     pub fn container_classes(&self) -> String {
-        tw_merge::tw_merge!("video-container aspect-video max-w-[768px] w-full",
-                            self.sizable.as_class(SizablePropsOutputTarget::General))
+        tw_merge::tw_merge!(
+            "video-container aspect-video max-w-[768px] w-full my-4",
+            self.sizable.as_class(SizablePropsOutputTarget::General)
+        )
     }
 }
 
 impl HtmlJsComponentResult for YoutubeComponent {
-    fn to_html_js_component(&self,
-                            _: crate::lang::runtime::traits::conundrum_input::ArcState)
-                            -> crate::lang::runtime::state::conundrum_error_variant::ConundrumModalResult<String> {
+    fn to_html_js_component(
+        &self,
+        _: crate::lang::runtime::traits::conundrum_input::ArcState,
+    ) -> crate::lang::runtime::state::conundrum_error_variant::ConundrumModalResult<String> {
         self.render().map_err(|e| {
-                    eprintln!("Error: {:#?}", e);
-                    ErrMode::Cut(ConundrumErrorVariant::InternalParserError(ConundrumError::general_render_error()))
-                })
+            eprintln!("Error: {:#?}", e);
+            ErrMode::Cut(ConundrumErrorVariant::InternalParserError(
+                ConundrumError::general_render_error(),
+            ))
+        })
     }
 }
 
 impl PlainTextComponentResult for YoutubeComponent {
-    fn to_plain_text(&self,
-                     _: crate::lang::runtime::traits::conundrum_input::ArcState)
-                     -> crate::lang::runtime::state::conundrum_error_variant::ConundrumModalResult<String> {
-        Ok(String::from(""))
+    fn to_plain_text(&self, _: crate::lang::runtime::traits::conundrum_input::ArcState) -> crate::lang::runtime::state::conundrum_error_variant::ConundrumModalResult<String> {
+        Ok(format!("YouTube video: {}", self.watch_url()))
+    }
+}
+
+impl YoutubeComponent {
+    /// The video's page on YouTube, or the url as written when no id can be found in it.
+    pub fn watch_url(&self) -> String {
+        match self.video_id() {
+            Some(id) => format!("https://www.youtube.com/watch?v={}", id),
+            None => self.url.to_string(),
+        }
     }
 }
 
 impl MarkdownComponentResult for YoutubeComponent {
-    fn to_markdown(&self,
-                   _: crate::lang::runtime::traits::conundrum_input::ArcState)
-                   -> crate::lang::runtime::state::conundrum_error_variant::ConundrumModalResult<String> {
-        Ok(String::from(""))
+    fn to_markdown(&self, _: crate::lang::runtime::traits::conundrum_input::ArcState) -> crate::lang::runtime::state::conundrum_error_variant::ConundrumModalResult<String> {
+        Ok(format!("[YouTube video]({})", self.watch_url()))
     }
 }
 
 impl ConundrumComponent for YoutubeComponent {
-    fn get_component_id() -> crate::output::general::component_constants::any_component_id::AnyComponentName {
+    fn get_component_id()
+    -> crate::output::general::component_constants::any_component_id::AnyComponentName {
         AnyComponentName::UserEmbedded(EmbeddableComponentName::Youtube)
     }
 
-    fn from_props(props: crate::parsers::conundrum::logic::object::object::ConundrumObject,
-                  _: Option<Vec<crate::lang::elements::parsed_elements::ParsedElement>>,
-                  _: crate::lang::runtime::traits::conundrum_input::ArcState)
-                  -> crate::lang::runtime::state::conundrum_error_variant::ConundrumModalResult<Self>
-        where Self: Sized {
-        let url = props.get_string("url", Some("A url is a required field for the Youtube component and must be a string."))
-                       .map_err(|e| ErrMode::Cut(e))?;
+    fn from_props(
+        props: crate::parsers::conundrum::logic::object::object::ConundrumObject,
+        _: Option<Vec<crate::lang::elements::parsed_elements::ParsedElement>>,
+        _: crate::lang::runtime::traits::conundrum_input::ArcState,
+    ) -> crate::lang::runtime::state::conundrum_error_variant::ConundrumModalResult<Self>
+    where
+        Self: Sized,
+    {
+        let url = props
+            .get_string(
+                "url",
+                Some("A url is a required field for the Youtube component and must be a string."),
+            )
+            .map_err(|e| ErrMode::Cut(e))?;
         let id = props.get_string("id", None).ok();
         let sizable = SizablePropsGroup::from_jsx_props(&props, "").unwrap_or_default();
-        Ok(YoutubeComponent { url,
-                              id,
-                              sizable })
+        Ok(YoutubeComponent { url, id, sizable })
     }
 }
 
 impl ConundrumComponentResult for YoutubeComponent {
-    fn to_conundrum_component(&self,
-                              res: crate::lang::runtime::traits::conundrum_input::ArcState)
-                              -> crate::lang::runtime::state::conundrum_error_variant::ConundrumModalResult<String>
-    {
+    fn to_conundrum_component(
+        &self,
+        res: crate::lang::runtime::traits::conundrum_input::ArcState,
+    ) -> crate::lang::runtime::state::conundrum_error_variant::ConundrumModalResult<String> {
         let state = res.read_arc();
         if state.targets_html_js() {
             drop(state);

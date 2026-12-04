@@ -167,6 +167,14 @@ impl ConundrumParser<BlockQuoteResult> for BlockQuoteResult {
 // Tests
 // ---------------------------------------------------------------------------
 
+impl crate::lang::runtime::traits::markdown_component_result::MarkdownComponentResult for BlockQuoteResult {
+    fn to_markdown(&self, res: ArcState) -> ConundrumModalResult<String> {
+        use crate::output::text::markdown_format as md;
+        Ok(md::block(&md::blockquote(&self.children.render(res)?)))
+    }
+}
+
+
 #[cfg(test)]
 mod tests {
     use crate::{

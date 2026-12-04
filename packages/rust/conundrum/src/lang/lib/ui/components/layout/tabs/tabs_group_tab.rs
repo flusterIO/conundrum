@@ -40,7 +40,9 @@ pub struct Tab {
 
 impl PlainTextComponentResult for Tab {
     fn to_plain_text(&self, res: ArcState) -> ConundrumModalResult<String> {
-        self.children.render(res)
+        Ok(crate::output::text::markdown_format::block(&format!("{}\n{}",
+                                                                self.label,
+                                                                self.children.render(res)?.trim_matches('\n'))))
     }
 }
 
@@ -118,6 +120,8 @@ impl JsxComponentResult for Tab {
 
 impl MarkdownComponentResult for Tab {
     fn to_markdown(&self, res: ArcState) -> ConundrumModalResult<String> {
-        self.children.render(res)
+        Ok(crate::output::text::markdown_format::block(&format!("**{}**\n\n{}",
+                                                                self.label,
+                                                                self.children.render(res)?.trim_matches('\n'))))
     }
 }

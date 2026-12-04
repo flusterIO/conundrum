@@ -1,6 +1,6 @@
 {
     "name": "@conundrum/wasm",
-    "version": "0.0.1",
+    "version": "0.0.7",
     "description": "The Conundrum parser compiled to WebAssembly, with TypeScript helpers.",
     "license": "MIT",
     "homepage": "https://github.com/flusterIO/conundrum",

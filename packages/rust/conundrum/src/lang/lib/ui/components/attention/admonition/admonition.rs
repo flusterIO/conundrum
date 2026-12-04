@@ -99,17 +99,11 @@ impl JsxComponentResult for Admonition {
 
 impl MarkdownComponentResult for Admonition {
     fn to_markdown(&self, res: ArcState) -> ConundrumModalResult<String> {
-        let depth = self.markdown_title_depth.unwrap_or(HeadingDepth(ConundrumInt(5)));
-        let cloned_state = Arc::clone(&res);
-        let title_string = self.title.render(cloned_state)?;
-        Ok(format!(
-                   r#"{} {}
-
-{}"#,
-                   depth,
-                   title_string,
-                   self.children.render(res)?
-        ))
+        let title_string = self.title.render(Arc::clone(&res))?;
+        let body = self.children.render(res)?;
+        Ok(crate::output::text::markdown_format::blockquote(&format!("**{}**\n\n{}",
+                                                                     title_string.trim(),
+                                                                     body.trim_matches('\n'))))
     }
 }
 
@@ -138,14 +132,8 @@ impl InlineMarkdownComponentResult for Admonition {
 
 impl PlainTextComponentResult for Admonition {
     fn to_plain_text(&self, res: ArcState) -> ConundrumModalResult<String> {
-        let cloned_res = Arc::clone(&res);
-        let title_string = self.title.render(cloned_res)?;
-        Ok(format!(
-                   r#"{}
-{}"#,
-                   title_string,
-                   self.children.render(res)?
-        ))
+        let title_string = self.title.render(Arc::clone(&res))?;
+        Ok(format!("{}\n{}", title_string.trim(), self.children.render(res)?.trim_matches('\n')))
     }
 }
 

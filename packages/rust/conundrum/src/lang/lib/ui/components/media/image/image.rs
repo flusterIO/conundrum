@@ -24,7 +24,6 @@ use crate::{
             state::{
                 conundrum_error::ConundrumError,
                 conundrum_error_variant::{ConundrumErrorVariant, ConundrumModalResult},
-                parse_state::ConundrumModifier,
             },
             traits::{
                 conundrum_input::ArcState, conundrum_template::HTMLTemplatePossiblyRepresentable,
@@ -110,26 +109,32 @@ impl HTMLTemplatePossiblyRepresentable<AnyImageHtmlTemplate> for Image {
 }
 
 impl InlineMarkdownComponentResult for Image {
-    fn to_inline_markdown(&self, _: ArcState) -> ConundrumModalResult<String> {
-        Ok(String::from(""))
+    fn to_inline_markdown(&self, res: ArcState) -> ConundrumModalResult<String> {
+        self.to_markdown(res)
     }
 }
 
 impl MarkdownComponentResult for Image {
     fn to_markdown(&self, res: ArcState) -> ConundrumModalResult<String> {
-        let read_state = res.read_arc();
-        if read_state.contains_modifier(&ConundrumModifier::PreferInlineMarkdownSyntax) {
-            drop(read_state);
-            self.to_inline_markdown(res)
-        } else {
-            Ok(format!("![{}]({})", self.alt.as_ref().cloned().unwrap_or_default(), self.src))
+        let mut s = format!("![{}]({})", self.alt.as_ref().map(|a| a.to_string()).unwrap_or_default(), self.src);
+        if let Some(caption) = &self.caption {
+            let caption = caption.render(res)?;
+            if !caption.trim().is_empty() {
+                s += &format!("\n\n_{}_", caption.trim());
+            }
         }
+        Ok(s)
     }
 }
 
 impl PlainTextComponentResult for Image {
     fn to_plain_text(&self, res: ArcState) -> ConundrumModalResult<String> {
-        Ok(String::from(""))
+        let caption = match &self.caption {
+            Some(c) => c.render(res)?.trim().to_string(),
+            None => String::new(),
+        };
+        let alt = self.alt.as_ref().map(|a| a.to_string()).unwrap_or_default();
+        Ok([alt, caption].into_iter().filter(|s| !s.trim().is_empty()).collect::<Vec<String>>().join(" — "))
     }
 }
 

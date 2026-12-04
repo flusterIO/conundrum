@@ -15,19 +15,26 @@ path = "src/lib.rs"
 name = "cdrm"
 path = "src/main.rs"
 
+[features]
+default = ["tui"]
+# `cdrm tui`. Off for the copy of cdrm bundled into the Fluster apps (scripts/build/bundle_cdrm.sh).
+tui = ["dep:ratatui", "dep:ratatui-textarea", "dep:tui-big-text", "dep:tui-checkbox", "dep:tui-nodes",
+       "dep:tui-piechart", "dep:tui-scrollview", "dep:ratatui-image", "dep:vt100", "dep:portable-pty",
+       "dep:fuzzy-matcher", "dep:image", "conundrum_lang/terminal_graphics"]
+
 [dependencies]
 clap = { version = "4.6.0", features = ["derive"] }
-ratatui = { version = "0.30.2", features = ["all-widgets", "serde"] }
-ratatui-textarea = { version = "0.8.0", features = ["search", "serde"] }
+ratatui = { version = "0.30.2", features = ["all-widgets", "serde"], optional = true }
+ratatui-textarea = { version = "0.8.0", features = ["search", "serde"], optional = true }
 reedline = "0.46.0"
 reedline-repl-rs = { version = "1.3.0", features = ["async", "async_derive", "derive", "scripts", "shlex", "macro"] }
 tokio = { version = "1.52.3", features = ["full"] }
 tree-sitter-highlight = "0.26.8"
-tui-big-text = "0.8.2"
-tui-checkbox = "0.4.3"
-tui-nodes = "0.10.0"
-tui-piechart = "0.3.1"
-tui-scrollview = "0.6.2"
+tui-big-text = { version = "0.8.2", optional = true }
+tui-checkbox = { version = "0.4.3", optional = true }
+tui-nodes = { version = "0.10.0", optional = true }
+tui-piechart = { version = "0.3.1", optional = true }
+tui-scrollview = { version = "0.6.2", optional = true }
 conundrum_lang = { path = "../conundrum/", version = "0", features = ["db"] }
 conundrum_db = { path = "../conundrum_db/", version = "0" }
 cdrm_server_lib = { package = "conundrum_server_rs", path = "../conundrum_server_rs/", version = "0" }
@@ -40,6 +47,10 @@ serde_json = { version = "1.0.45", default-features = false, features = ["alloc"
 schemars = { version = "1.2.1", features = ["either1"] }
 package_json_schema = "0.3.0"
 tempfile = "3.27.0"
+# The blog's SQLite output. 0.32 shares libsqlite3-sys with the rest of the workspace; "bundled"
+# builds SQLite with FTS5 for search.
+rusqlite = { version = "0.32", features = ["bundled"] }
+regex.workspace = true
 config = { version = "0.15.23", features = ["json"] }
 figment = { version = "0.10.19", features = ["json", "toml", "yaml", "serde_json", "env", "parking_lot", "tempfile"] }
 just = "1.51.0"
@@ -64,10 +75,16 @@ better-panic = "0.3.0"
 directories = "6.0.0"
 inquire = { version = "0.9.4", features = ["editor"] }
 inquire-derive = "0.9.4"
+# TUI: the editor pane's terminal emulation, and the file finder.
+vt100 = { version = "0.15", optional = true }
+fuzzy-matcher = { version = "0.3.7", optional = true }
+# Decodes rendered math for ratatui-image; must match ratatui-image's `image` version.
+image = { version = "0.25.6", default-features = false, features = ["png"], optional = true }
 
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-ratatui-image = "11.0.2"
+ratatui-image = { version = "11.0.2", optional = true }
+portable-pty = { version = "0.9", optional = true }
 # crossterm = { version = "0.29.0", features = ["serde"] }
 
 [lints]

@@ -39,6 +39,10 @@ impl ConundrumParserWithParam<usize, MarkdownTableAlignmentRow> for MarkdownTabl
 }
 
 impl MarkdownTableAlignmentRow {
+    pub fn cells(&self) -> &[MarkdownTableAlignmentCell] {
+        &self.0
+    }
+
     pub fn to_col_map(&self) -> TableCellAlignmentMap {
         let m: DashMap<usize, TableCellAlignment> = DashMap::new();
         self.0.iter().enumerate().for_each(|(idx, cell)| {

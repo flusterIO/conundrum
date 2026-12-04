@@ -3,4 +3,7 @@ mod environments;
 mod errors;
 pub mod models;
 mod utils;
-mod tui;
+#[cfg(feature = "tui")]
+mod terminal_images;
+#[cfg(feature = "tui")]
+pub mod tui;

@@ -108,8 +108,29 @@ impl HtmlJsComponentResult for ParsedInspectionRequest {
 }
 
 impl PlainTextComponentResult for ParsedInspectionRequest {
-    fn to_plain_text(&self, _: ArcState) -> ConundrumModalResult<String> {
-        Ok(String::from(""))
+    fn to_plain_text(&self, res: ArcState) -> ConundrumModalResult<String> {
+        self.render_docs_for_target(res)
+    }
+}
+
+impl crate::lang::runtime::traits::markdown_component_result::MarkdownComponentResult for ParsedInspectionRequest {
+    fn to_markdown(&self, res: ArcState) -> ConundrumModalResult<String> {
+        self.render_docs_for_target(res)
+    }
+}
+
+impl ParsedInspectionRequest {
+    /// The requested docs, compiled for the state's target (Markdown, plain text, ...).
+    fn render_docs_for_target(&self, res: ArcState) -> ConundrumModalResult<String> {
+        match self.get_content() {
+            Some(body) => {
+                let mut new_input = ConundrumInput { input: &body,
+                                                     state: Arc::clone(&res) };
+                let c = parse_elements(&mut new_input)?;
+                Ok(crate::output::text::markdown_format::block(&Children(c).render(res)?))
+            }
+            None => Ok(self.full_match.clone()),
+        }
     }
 }
 

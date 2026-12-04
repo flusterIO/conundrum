@@ -36,7 +36,7 @@ pub struct FootnoteFooter {
 
 impl PlainTextComponentResult for FootnoteFooter {
     fn to_plain_text(&self, res: ArcState) -> ConundrumModalResult<String> {
-        Ok(format!("{}) {}", self.idx, self.content.render(res)?))
+        Ok(crate::output::text::markdown_format::block(&format!("[{}] {}", self.idx, self.content.render(res)?.trim())))
     }
 }
 
@@ -46,7 +46,7 @@ impl MarkdownComponentResult for FootnoteFooter {
         if state.contains_modifier(&ConundrumModifier::PreferInlineMarkdownSyntax) {
             Ok(String::from(""))
         } else {
-            Ok(format!("[^{}]: {}", self.idx, self.content.render(Arc::clone(&res))?))
+            Ok(crate::output::text::markdown_format::block(&format!("[^{}]: {}", self.idx, self.content.render(Arc::clone(&res))?.trim())))
         }
     }
 }

@@ -42,27 +42,20 @@ pub struct TableOfContents {
 // }
 
 impl MarkdownComponentResult for TableOfContents {
-    fn to_markdown(&self,
-                   res: ArcState)
-                   -> crate::lang::runtime::state::conundrum_error_variant::ConundrumModalResult<String> {
-        let mut s = String::from("");
-        let mut last_depth = 0;
-        let mut last_tab_depth = 0;
+    fn to_markdown(&self, res: ArcState) -> crate::lang::runtime::state::conundrum_error_variant::ConundrumModalResult<String> {
         let state = res.read_arc();
-        for item in &state.data.toc {
-            if item.depth > last_depth {
-                last_tab_depth += 1;
-            } else if item.depth < last_depth {
-                last_tab_depth -= 1;
-            }
-            last_depth = item.depth;
-            let mut tab_string = String::from("");
-            for _ in 0..last_tab_depth {
-                tab_string += "    ";
-            }
-            s += &format!("{} {}", tab_string, item.content);
-        }
-        Ok(s)
+        let min_depth = state.data.toc.iter().map(|item| item.tab_depth).min().unwrap_or(0);
+        let lines: Vec<String> = state.data
+                                      .toc
+                                      .iter()
+                                      .map(|item| {
+                                          format!("{}- [{}](#{})",
+                                                  "  ".repeat((item.tab_depth - min_depth) as usize),
+                                                  item.content.trim(),
+                                                  item.id)
+                                      })
+                                      .collect();
+        Ok(lines.join("\n"))
     }
 }
 
@@ -80,10 +73,15 @@ impl HtmlJsComponentResult for TableOfContents {
 }
 
 impl PlainTextComponentResult for TableOfContents {
-    fn to_plain_text(&self,
-                     _: ArcState)
-                     -> crate::lang::runtime::state::conundrum_error_variant::ConundrumModalResult<String> {
-        Ok(String::from(""))
+    fn to_plain_text(&self, res: ArcState) -> crate::lang::runtime::state::conundrum_error_variant::ConundrumModalResult<String> {
+        let state = res.read_arc();
+        let min_depth = state.data.toc.iter().map(|item| item.tab_depth).min().unwrap_or(0);
+        let lines: Vec<String> = state.data
+                                      .toc
+                                      .iter()
+                                      .map(|item| format!("{}{}", "  ".repeat((item.tab_depth - min_depth) as usize), item.content.trim()))
+                                      .collect();
+        Ok(lines.join("\n"))
     }
 }
 

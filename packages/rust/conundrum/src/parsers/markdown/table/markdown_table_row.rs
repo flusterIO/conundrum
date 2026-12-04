@@ -54,6 +54,13 @@ impl HTMLTemplatePossiblyRepresentableWithParam<MarkdownTableRowTemplate, &Table
     }
 }
 
+impl MarkdownTableRow {
+    pub fn cells(&self) -> &[MarkdownTableCell] {
+        &self.0
+    }
+}
+
+
 #[cfg(test)]
 mod tests {
     use crate::testing::wrap_test_content::wrap_test_conundrum_content;

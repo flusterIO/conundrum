@@ -105,3 +105,10 @@ impl ConundrumParser<ParsedCitation> for ParsedCitation {
         char == '['
     }
 }
+
+impl crate::lang::runtime::traits::markdown_component_result::MarkdownComponentResult for ParsedCitation {
+    fn to_markdown(&self, _: ArcState) -> ConundrumModalResult<String> {
+        Ok(format!("[@{}]", self.key))
+    }
+}
+

@@ -19,7 +19,7 @@ use crate::{
             mdx_parsing_result::MdxParsingResult,
         },
     },
-    parsers::markdown::heading_sluggger::Slugger,
+    parsers::{conundrum::rhai::logic_runtime::LogicRuntime, markdown::heading_sluggger::Slugger},
 };
 
 /// The goal with these modifiers is to have a few different compile targets
@@ -102,6 +102,11 @@ pub enum ConundrumCompileTarget {
     #[strum(to_string = "math_svg", serialize = "math-svg", serialize = "math")]
     #[serde(rename = "math_svg")]
     MathModeSvg,
+    /// Text styled with ANSI escape codes, for printing in a terminal. Math stays as LaTeX, and
+    /// plots and diagrams are drawn with text.
+    #[strum(to_string = "terminal", serialize = "term", serialize = "ansi", serialize = "cli")]
+    #[serde(rename = "terminal")]
+    Terminal,
 }
 
 impl ConundrumCompileTarget {
@@ -114,6 +119,7 @@ impl ConundrumCompileTarget {
             Self::PlainText => "txt".to_string(),
             Self::Mdx => "mdx".to_string(),
             Self::MathModeSvg => "svg".to_string(),
+            Self::Terminal => "txt".to_string(),
         }
     }
 }
@@ -144,6 +150,16 @@ pub struct ParseState {
     #[serde(skip)]
     pub highlight_assets: Arc<Mutex<HighlightingAssets>>,
     pub uncompiled_dictionary_entries: Vec<DictionaryEntryResultUnCompiled>,
+    /// The Rhai runtime shared by the document's `<Logic>` blocks and plots.
+    #[serde(skip)]
+    pub logic: LogicRuntime,
+    /// Set for the terminal target when the terminal can show images: math is drawn as images.
+    #[serde(skip)]
+    pub terminal_graphics: Option<crate::output::text::terminal_graphics::TerminalGraphics>,
+    /// The terminal's width in columns, for the terminal target. Tables wrap their cells to fit;
+    /// without it they're as wide as their content.
+    #[serde(skip)]
+    pub terminal_width: Option<usize>,
 }
 
 impl Default for ParseState {
@@ -162,6 +178,9 @@ impl Default for ParseState {
                uncompiled_dictionary_entries: Vec::new(),
                compile_target: Default::default(),
                trusted: Default::default(),
+               logic: LogicRuntime::default(),
+               terminal_graphics: None,
+               terminal_width: None,
                highlight_assets: Arc::new(Mutex::new(HighlightingAssets::from_binary())) }
     }
 }
@@ -184,7 +203,9 @@ impl ParseState {
 
         s.data.dictionary_entries.iter().for_each(|dict| {
                                             self.data.dictionary_entries.push(dict.clone());
-                                        })
+                                        });
+
+        self.logic.absorb(&s.logic);
     }
 
     pub fn contains_one_of_modifiers(&self, modifiers: Vec<ConundrumModifier>) -> bool {
@@ -211,6 +232,17 @@ impl ParseState {
     }
 
     /// A simple utility wrapper around the `TargetXYZ` flags.
+    /// True for the targets that produce text rather than a page: Markdown, plain text, the
+    /// terminal, and MDX/JSX. These skip the HTML document template.
+    pub fn targets_text(&self) -> bool {
+        matches!(self.compile_target,
+                 ConundrumCompileTarget::Markdown
+                 | ConundrumCompileTarget::PlainText
+                 | ConundrumCompileTarget::Terminal
+                 | ConundrumCompileTarget::Mdx
+                 | ConundrumCompileTarget::Jsx)
+    }
+
     pub fn targets_html_js(&self) -> bool {
         self.compile_target == ConundrumCompileTarget::Html
     }

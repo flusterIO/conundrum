@@ -63,8 +63,8 @@ impl ConundrumStateModifier<ParsedOutgoingNoteLink> for ParsedOutgoingNoteLink {
 }
 
 impl PlainTextComponentResult for ParsedOutgoingNoteLink {
-    fn to_plain_text(&self, _: ArcState) -> ConundrumModalResult<String> {
-        Ok(self.full_match.clone())
+    fn to_plain_text(&self, res: ArcState) -> ConundrumModalResult<String> {
+        self.content.render(res)
     }
 }
 
@@ -138,6 +138,13 @@ impl ConundrumParser<ParsedOutgoingNoteLink> for ParsedOutgoingNoteLink {
         char == '['
     }
 }
+
+impl crate::lang::runtime::traits::markdown_component_result::MarkdownComponentResult for ParsedOutgoingNoteLink {
+    fn to_markdown(&self, res: ArcState) -> ConundrumModalResult<String> {
+        Ok(format!("[{}](note:{})", self.content.render(res)?, self.note_id))
+    }
+}
+
 
 #[cfg(test)]
 mod tests {

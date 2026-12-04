@@ -109,6 +109,17 @@ impl ConundrumParser<MarkdownLinkResult> for MarkdownLinkResult {
     }
 }
 
+impl crate::lang::runtime::traits::markdown_component_result::MarkdownComponentResult for MarkdownLinkResult {
+    fn to_markdown(&self, res: ArcState) -> ConundrumModalResult<String> {
+        let href = match &self.url {
+            MarkdownLinkTarget::NoteId(id) => format!("note:{}", id),
+            other => other.to_html_js_component(Arc::clone(&res))?,
+        };
+        Ok(format!("[{}]({})", self.text.render(res)?, href))
+    }
+}
+
+
 #[cfg(test)]
 mod tests {
     use crate::testing::wrap_test_content::wrap_test_conundrum_content;

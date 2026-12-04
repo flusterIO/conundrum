@@ -84,19 +84,23 @@ impl HtmlJsComponentResult for Quote {
 }
 
 impl PlainTextComponentResult for Quote {
-    fn to_plain_text(&self,
-                     res: crate::lang::runtime::traits::conundrum_input::ArcState)
-                     -> ConundrumModalResult<String> {
-        todo!()
+    fn to_plain_text(&self, res: crate::lang::runtime::traits::conundrum_input::ArcState) -> ConundrumModalResult<String> {
+        let content = self.content.render(Arc::clone(&res))?;
+        let source = match &self.source {
+            Some(s) => format!("\n— {}", s.render(Arc::clone(&res))?.trim()),
+            None => String::new(),
+        };
+        Ok(format!("\u{201C}{}\u{201D}{}", content.trim(), source))
     }
 }
 
 impl MarkdownComponentResult for Quote {
-    fn to_markdown(&self,
-                   res: crate::lang::runtime::traits::conundrum_input::ArcState)
-                   -> ConundrumModalResult<String> {
-        // TODO: Actually implement the markdown output.
-        todo!()
+    fn to_markdown(&self, res: crate::lang::runtime::traits::conundrum_input::ArcState) -> ConundrumModalResult<String> {
+        let mut s = self.content.render(Arc::clone(&res))?.trim().to_string();
+        if let Some(source) = &self.source {
+            s += &format!("\n\n— {}", source.render(Arc::clone(&res))?.trim());
+        }
+        Ok(crate::output::text::markdown_format::blockquote(&s))
     }
 }
 

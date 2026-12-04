@@ -64,18 +64,14 @@ impl HtmlJsComponentResult for LocalVideoComponent {
 }
 
 impl PlainTextComponentResult for LocalVideoComponent {
-    fn to_plain_text(&self,
-                     _: crate::lang::runtime::traits::conundrum_input::ArcState)
-                     -> crate::lang::runtime::state::conundrum_error_variant::ConundrumModalResult<String> {
-        Ok(String::from(""))
+    fn to_plain_text(&self, _: crate::lang::runtime::traits::conundrum_input::ArcState) -> crate::lang::runtime::state::conundrum_error_variant::ConundrumModalResult<String> {
+        Ok(format!("Video: {}", self.path))
     }
 }
 
 impl MarkdownComponentResult for LocalVideoComponent {
-    fn to_markdown(&self,
-                   _: crate::lang::runtime::traits::conundrum_input::ArcState)
-                   -> crate::lang::runtime::state::conundrum_error_variant::ConundrumModalResult<String> {
-        Ok(String::from(""))
+    fn to_markdown(&self, _: crate::lang::runtime::traits::conundrum_input::ArcState) -> crate::lang::runtime::state::conundrum_error_variant::ConundrumModalResult<String> {
+        Ok(format!("[Video]({})", self.path))
     }
 }
 

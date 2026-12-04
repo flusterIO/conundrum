@@ -4,6 +4,7 @@ use std::{fmt::Display, sync::Arc};
 use winnow::{
     Parser,
     ascii::{dec_int, float},
+    combinator::opt,
     error::ErrMode,
     stream::{AsChar, Stream},
     token::take_till,
@@ -52,6 +53,11 @@ pub fn conundrum_float(input: &mut ConundrumInput) -> ConundrumModalResult<Conun
 impl ConundrumLogicParser for ConundrumNumber {
     fn parse_conundrum(input: &mut ConundrumInput) -> ConundrumModalResult<ConundrumNumber> {
         let start = input.input.checkpoint();
+        // A leading minus sign, e.g. `xMin={-2}`.
+        let negative = opt('-').parse_next(input).inspect_err(|_| {
+                                                     input.input.reset(&start);
+                                                 })?
+                                                 .is_some();
         let res = take_till(1.., |c| !AsChar::is_dec_digit(c) && c != '.').verify_map(|s| {
                       let mut nested_input = ConundrumInput {
                 input: s,
@@ -78,7 +84,7 @@ impl ConundrumLogicParser for ConundrumNumber {
                   .inspect_err(|_| {
                       input.input.reset(&start);
                   })?;
-        Ok(res)
+        Ok(if negative { res.negated() } else { res })
     }
 }
 impl FromJsxPropsOptional for ConundrumNumber {
@@ -108,6 +114,13 @@ impl Display for ConundrumNumber {
 }
 
 impl ConundrumNumber {
+    pub fn negated(&self) -> ConundrumNumber {
+        match self {
+            ConundrumNumber::Int(n) => ConundrumNumber::Int(ConundrumInt(-n.0)),
+            ConundrumNumber::Float(n) => ConundrumNumber::Float(ConundrumFloat(-n.0)),
+        }
+    }
+
     /// Return the number as an f64, unchanged if already
     /// `ConundrumNumber::Float`, else just a simple type cast.
     pub fn as_float(&self) -> f64 {
@@ -151,6 +164,13 @@ mod tests {
         assert!(matches!(res, ConundrumNumber::Int(_)), "Finds an int when one is present.");
         assert!(res.is_int_and(|n| *n == 31415), "Finds the proper integer value");
     }
+    #[test]
+    fn parses_negative_numbers() {
+        let mut input = wrap_test_conundrum_content("-2.5");
+        let res = ConundrumNumber::parse_conundrum(&mut input).expect("Parses a negative number");
+        assert_eq!(res.as_float(), -2.5);
+    }
+
     #[test]
     fn parses_floats() {
         let mut input = wrap_test_conundrum_content("3.1415");

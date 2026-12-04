@@ -70,3 +70,27 @@ impl ConundrumParser<UnorderedTaskListModel> for UnorderedTaskListModel {
         char == '+' || char == '*' || char == '-'
     }
 }
+
+impl crate::lang::runtime::traits::markdown_component_result::MarkdownComponentResult for UnorderedTaskListModel {
+    fn to_markdown(&self, res: ArcState) -> ConundrumModalResult<String> {
+        use crate::output::text::markdown_format as md;
+        let mut items = Vec::new();
+        for item in &self.items {
+            let heading = item.heading.render(Arc::clone(&res))?;
+            let body = match &item.body {
+                Some(b) => Some(b.render(Arc::clone(&res))?),
+                None => None,
+            };
+            items.push(md::list_item(&format!("- [{}]", item.status), &heading, body.as_deref()));
+        }
+        Ok(md::block(&items.join("\n")))
+    }
+}
+
+impl crate::lang::runtime::traits::plain_text_component_result::PlainTextComponentResult for UnorderedTaskListModel {
+    fn to_plain_text(&self, res: ArcState) -> ConundrumModalResult<String> {
+        use crate::lang::runtime::traits::markdown_component_result::MarkdownComponentResult;
+        self.to_markdown(res)
+    }
+}
+

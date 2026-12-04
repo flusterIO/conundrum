@@ -6,7 +6,7 @@ use crate::{
         traits::{conundrum_input::ArcState, fluster_component_result::ConundrumComponentResult},
     },
     parsers::conundrum::logic::{
-        bool::boolean::ConundrumBoolean, function::conundrum_function::ConundrumFunction,
+        bool::boolean::ConundrumBoolean, function::conundrum_function::ConundrumFunction, lambda::LogicLambda,
         number::conundrum_number::ConundrumNumber, object::object::ConundrumObject,
         string::conundrum_string::ConundrumString,
     },
@@ -23,6 +23,8 @@ pub enum ConundrumLogicToken {
     Bool(ConundrumBoolean),
     Object(ConundrumObject),
     Function(ConundrumFunction),
+    /// An arrow function whose body is Rhai, e.g. `{(x) => x ** 2}`.
+    Lambda(LogicLambda),
 }
 
 impl ConundrumComponentResult for ConundrumLogicToken {
@@ -33,6 +35,7 @@ impl ConundrumComponentResult for ConundrumLogicToken {
             ConundrumLogicToken::Bool(b) => b.to_conundrum_component(res),
             ConundrumLogicToken::Object(b) => b.to_conundrum_component(res),
             ConundrumLogicToken::Function(f) => f.to_conundrum_component(res),
+            ConundrumLogicToken::Lambda(l) => l.to_conundrum_component(res),
         }
     }
 }

@@ -1,7 +1,8 @@
 use config::{Config, Environment, File};
 use conundrum_lang::{
     ecosystem::glue::conundrum_web_types::{
-        builder_output::next::BlogFileSummary, conundrum_web_builder::ConundrumWebProjectBuilder,
+        blog_config::BlogConfig, builder_output::next::BlogFileSummary,
+        conundrum_web_builder::ConundrumWebProjectBuilder,
     },
     lang::{
         constants::{file_names::PROJECT_CONFIG_FILE_NAME, file_types::ParsableFileType},
@@ -91,6 +92,8 @@ pub struct ProjectConfig {
     #[serde(skip)]
     pub root: PathBuf,
     pub ignore: IgnoreConfig,
+    /// How the notes are presented as a blog by the web components.
+    pub blog: BlogConfig,
 }
 
 impl Default for ProjectConfig {
@@ -105,7 +108,8 @@ impl Default for ProjectConfig {
                build_target: Default::default(),
                source: Default::default(),
                root: Default::default(),
-               ignore: Default::default() }
+               ignore: Default::default(),
+               blog: Default::default() }
     }
 }
 

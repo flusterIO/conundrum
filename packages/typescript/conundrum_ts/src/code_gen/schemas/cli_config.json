@@ -33,9 +33,19 @@
     },
     "ignore": {
       "$ref": "#/$defs/IgnoreConfig"
+    },
+    "blog": {
+      "description": "How the notes are presented as a blog by the web components.",
+      "$ref": "#/$defs/BlogConfig"
     }
   },
-  "required": ["name", "desc", "build_target", "source", "ignore"],
+  "required": [
+    "name",
+    "desc",
+    "build_target",
+    "source",
+    "ignore"
+  ],
   "title": "Plans",
   "description": "Shocker... I've accomplished none of these yet. This is basically just\na placeholder until I get [Fluster](https://flusterapp.com) released and I'm in a better living\nsituation to where I can focus more time on the cli.\n\n- [ ] Allow relative paths being while being executable from anywhere... my\n  *%#@&* pet peeve.\n- [ ] Read from file\n  - [x] yaml\n  - [x] json\n  - [ ] Conundrum (a future goal, once the logic layer is in place)\n- [ ] Allow environment variable overrides (probably going to use figment\n  for this) for the\neasy relative path support.\n- [ ] Accept config file path as parameter.\n- [ ] Allow global and project specific configuration.",
   "$schema": "https://json-schema.org/draft/2020-12/schema",
@@ -44,7 +54,10 @@
       "type": "object",
       "properties": {
         "note_id": {
-          "type": ["string", "null"],
+          "type": [
+            "string",
+            "null"
+          ],
           "description": "The id of your note. This can be generic, unique to each application,\nbut so-long as the note has the **concept** of an id the id can be\ninserted into certain components to make it easier for the front-end\nto collect data without the need for complicated outside state."
         },
         "content": {
@@ -89,7 +102,9 @@
       "oneOf": [
         {
           "type": "string",
-          "enum": ["HideEmojis"]
+          "enum": [
+            "HideEmojis"
+          ]
         },
         {
           "type": "string",
@@ -178,7 +193,11 @@
           ]
         }
       },
-      "required": ["dark_mode", "font_scalar", "math_font_scalar"]
+      "required": [
+        "dark_mode",
+        "font_scalar",
+        "math_font_scalar"
+      ]
     },
     "SupportedCodeBlockTheme": {
       "type": "string",
@@ -211,7 +230,15 @@
     },
     "ConundrumCompileTarget": {
       "type": "string",
-      "enum": ["jsx", "html", "markdown", "text", "mdx"]
+      "enum": [
+        "jsx",
+        "html",
+        "markdown",
+        "text",
+        "mdx",
+        "math_svg",
+        "terminal"
+      ]
     },
     "ConundrumWebProjectBuilder": {
       "oneOf": [
@@ -234,7 +261,10 @@
           "$ref": "#/$defs/SourceOutputConfig"
         }
       },
-      "required": ["input", "output"]
+      "required": [
+        "input",
+        "output"
+      ]
     },
     "config-path": {
       "type": "string",
@@ -245,7 +275,10 @@
           "type": "object",
           "properties": {
             "note_id": {
-              "type": ["string", "null"],
+              "type": [
+                "string",
+                "null"
+              ],
               "description": "The id of your note. This can be generic, unique to each application,\nbut so-long as the note has the **concept** of an id the id can be\ninserted into certain components to make it easier for the front-end\nto collect data without the need for complicated outside state."
             },
             "content": {
@@ -290,7 +323,9 @@
           "oneOf": [
             {
               "type": "string",
-              "enum": ["HideEmojis"]
+              "enum": [
+                "HideEmojis"
+              ]
             },
             {
               "type": "string",
@@ -379,7 +414,11 @@
               ]
             }
           },
-          "required": ["dark_mode", "font_scalar", "math_font_scalar"]
+          "required": [
+            "dark_mode",
+            "font_scalar",
+            "math_font_scalar"
+          ]
         },
         "SupportedCodeBlockTheme": {
           "type": "string",
@@ -412,7 +451,13 @@
         },
         "ConundrumCompileTarget": {
           "type": "string",
-          "enum": ["jsx", "html", "markdown", "text", "mdx"]
+          "enum": [
+            "jsx",
+            "html",
+            "markdown",
+            "text",
+            "mdx"
+          ]
         },
         "ConundrumWebProjectBuilder": {
           "oneOf": [
@@ -439,7 +484,10 @@
           "$ref": "#/$defs/ConundrumCompileTarget"
         }
       },
-      "required": ["path", "format"]
+      "required": [
+        "path",
+        "format"
+      ]
     },
     "IgnoreConfig": {
       "type": "object",
@@ -448,7 +496,117 @@
           "type": "boolean"
         }
       },
-      "required": ["respect_gitignore"]
+      "required": [
+        "respect_gitignore"
+      ]
+    },
+    "BlogSubjectColor": {
+      "description": "A subject's color, for `BlogConfig::subject_colors`.",
+      "type": "object",
+      "properties": {
+        "subject": {
+          "type": "string"
+        },
+        "color": {
+          "description": "Any CSS color.",
+          "type": "string"
+        }
+      },
+      "required": [
+        "subject",
+        "color"
+      ]
+    },
+    "BlogConfig": {
+      "description": "How a project's notes are presented as a blog: the `blog` section of `cdrm_config`, copied into the builder output for the web components (`@conundrum/ts/ui/blog`).\n\nEvery field is optional; an empty section lists every note that has a `title` and `summary`.",
+      "type": "object",
+      "properties": {
+        "storage": {
+          "description": "How `cdrm` stores the compiled notes for the website. Default: `sqlite`.",
+          "$ref": "#/$defs/BlogStorage",
+          "default": "sqlite"
+        },
+        "title": {
+          "description": "The blog's heading. Default: the project's `name`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "description": {
+          "description": "A sentence or two under the heading. Default: the project's `desc`.",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "featured": {
+          "description": "Posts to feature at the top of the blog, by relative path (e.g. `blog_posts/launch.cdrm`). The first is the lead.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "featured_tags": {
+          "description": "Tags listed first in the sidebar, in this order.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "subject_order": {
+          "description": "Subjects listed first, in this order. Others follow in the order they first appear.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "subject_colors": {
+          "description": "Colors for subjects, as any CSS color (e.g. `\"#0ba5e9\"`). Subjects without one get a color derived from their name. A list rather than a map, because config files can change the case of map keys.",
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/BlogSubjectColor"
+          }
+        },
+        "hidden_subjects": {
+          "description": "Subjects left out of the blog's listings. Their posts are still published.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "posts_per_subject": {
+          "description": "How many posts each subject shows on the blog's front page, with a link to the rest. Default: 5.",
+          "type": [
+            "integer",
+            "null"
+          ],
+          "format": "uint32",
+          "minimum": 0
+        },
+        "hidden_paths": {
+          "description": "Relative path prefixes left out of the blog's listings (e.g. `legal/`). Their notes are still published.",
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "BlogStorage": {
+      "description": "How `cdrm` stores the compiled notes for a website.",
+      "oneOf": [
+        {
+          "description": "One SQLite database with a full-text search index, read by `@conundrum/ts/server`.",
+          "type": "string",
+          "const": "sqlite"
+        },
+        {
+          "description": "One JSON file, imported directly by the site.",
+          "type": "string",
+          "const": "json"
+        }
+      ]
     }
   }
 }

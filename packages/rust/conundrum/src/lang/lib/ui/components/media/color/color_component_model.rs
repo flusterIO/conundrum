@@ -79,16 +79,28 @@ pub enum ColorComponentTemplateVariants {
 }
 
 impl PlainTextComponentResult for ColorComponent {
-    fn to_plain_text(&self,
-                     _: crate::lang::runtime::traits::conundrum_input::ArcState)
-                     -> ConundrumModalResult<String> {
-        todo!()
+    fn to_plain_text(&self, res: crate::lang::runtime::traits::conundrum_input::ArcState) -> ConundrumModalResult<String> {
+        let label = match self.title.as_ref().or(self.foreground_text.as_ref()) {
+            Some(c) => Some(c.render(Arc::clone(&res))?.trim().to_string()),
+            None => None,
+        };
+        Ok(match label {
+            Some(l) => format!("{} ({})", l, self.background_dark.describe()),
+            None => self.background_dark.describe(),
+        })
     }
 }
 
 impl MarkdownComponentResult for ColorComponent {
-    fn to_markdown(&self, _: crate::lang::runtime::traits::conundrum_input::ArcState) -> ConundrumModalResult<String> {
-        todo!()
+    fn to_markdown(&self, res: crate::lang::runtime::traits::conundrum_input::ArcState) -> ConundrumModalResult<String> {
+        let label = match self.title.as_ref().or(self.foreground_text.as_ref()) {
+            Some(c) => Some(c.render(Arc::clone(&res))?.trim().to_string()),
+            None => None,
+        };
+        Ok(match label {
+            Some(l) => format!("{} (`{}`)", l, self.background_dark.describe()),
+            None => format!("`{}`", self.background_dark.describe()),
+        })
     }
 }
 

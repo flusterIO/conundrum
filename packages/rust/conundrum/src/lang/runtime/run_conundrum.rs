@@ -109,6 +109,14 @@ impl ParseConundrumOptions {
 }
 
 pub fn run_conundrum(opts: ParseConundrumOptions) -> ConundrumResult<MdxParsingResult> {
+    run_conundrum_with(opts, |_| {})
+}
+
+/// [`run_conundrum`], with a chance to adjust the parse state first, for settings that aren't
+/// part of [`ParseConundrumOptions`] (e.g. terminal graphics).
+pub fn run_conundrum_with(opts: ParseConundrumOptions,
+                          configure: impl FnOnce(&mut ParseState))
+                          -> ConundrumResult<MdxParsingResult> {
     let response_data = MdxParsingResult::from_initial_mdx_content(&opts.content);
     let state = Arc::new(RwLock::new(ParseState { data: response_data.clone(),
                                                   bib: CitationList::default(),
@@ -119,10 +127,11 @@ pub fn run_conundrum(opts: ParseConundrumOptions) -> ConundrumResult<MdxParsingR
                                                   valid_footnote_indices: Vec::new(),
                                                   ui_params: opts.ui_params.clone(),
                                                   dom: DomData { id_count: 0 },
-                                                  compile_target: ConundrumCompileTarget::Html,
+                                                  compile_target: opts.target.clone(),
                                                   slugger: Slugger::default(),
                                                   trusted: opts.trusted,
                                                   ..Default::default() }));
+    configure(&mut *state.write());
     let content = &response_data.content.clone();
     let b = content.as_str();
 

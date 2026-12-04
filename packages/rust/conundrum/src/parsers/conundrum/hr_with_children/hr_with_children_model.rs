@@ -98,8 +98,13 @@ impl ConundrumComponentResult for HrWithChildrenResult {
 }
 
 impl MarkdownComponentResult for HrWithChildrenResult {
-    fn to_markdown(&self, _: ArcState) -> ConundrumModalResult<String> {
-        Ok(String::from("---"))
+    fn to_markdown(&self, res: ArcState) -> ConundrumModalResult<String> {
+        let label = self.children.render(res)?;
+        if label.trim().is_empty() {
+            Ok(String::from("---"))
+        } else {
+            Ok(format!("---\n\n**{}**\n\n---", label.trim()))
+        }
     }
 }
 

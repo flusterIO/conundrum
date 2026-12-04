@@ -73,3 +73,10 @@ impl ConundrumParser<MarkdownHorizontalRule> for MarkdownHorizontalRule {
         char == '*' || char == '-' || char == '_'
     }
 }
+
+impl crate::lang::runtime::traits::markdown_component_result::MarkdownComponentResult for MarkdownHorizontalRule {
+    fn to_markdown(&self, _: ArcState) -> ConundrumModalResult<String> {
+        Ok(crate::output::text::markdown_format::block("---"))
+    }
+}
+

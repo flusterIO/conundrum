@@ -4,3 +4,4 @@ export * from "./component_glue/code/on_codeblock_container_click";
 export * from "./component_glue/code/on_copy_code";
 export * from "./component_glue/admonition/on_admonition_heading_click";
 export * from "./markdown_glue/extensions/footnotes/on_footnote_load";
+export * from "./component_glue/observe_content_height";

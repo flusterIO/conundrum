@@ -1,6 +1,6 @@
 {
   "name": "@conundrum/web-assets",
-  "version": "0.0.1",
+  "version": "0.0.7",
   "description": "Prebuilt CSS and JavaScript glue for Conundrum's rendered components.",
   "license": "MIT",
   "homepage": "https://github.com/flusterIO/conundrum",

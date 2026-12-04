@@ -34,7 +34,7 @@ export const postCodeGenCleanupTypescript = () => {
     writeFile(conundrumTS, cleanupConundrumTSCodegen);
 };
 
-// The cleanups aren't idempotent (headers are prepended each run), so only clean what was
+// The Swift cleanups aren't idempotent, so only clean what was
 // just regenerated: `--ts-only` after docgen's typeshare, everything after a Swift build.
 if (process.argv.includes("--ts-only")) {
     postCodeGenCleanupTypescript();

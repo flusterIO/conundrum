@@ -9,6 +9,10 @@ mod commands;
 mod environments;
 mod errors;
 mod models;
+#[cfg(feature = "tui")]
+mod terminal_images;
+#[cfg(feature = "tui")]
+mod tui;
 mod utils;
 use clap_verbosity::{InfoLevel, Verbosity};
 
@@ -36,6 +40,21 @@ enum Commands {
         config: Option<String>,
     },
     RunServer,
+    /// Edit and preview notes in the terminal. Opens a directory (default: the current one), or a
+    /// file and its directory.
+    /// Print a note rendered for the terminal. Math is drawn as images in terminals that support
+    /// them (Ghostty, kitty, Konsole, iTerm2, WezTerm).
+    #[cfg(feature = "tui")]
+    Print {
+        file: std::path::PathBuf,
+        /// Keep math as LaTeX text.
+        #[arg(long)]
+        no_images: bool,
+    },
+    #[cfg(feature = "tui")]
+    Tui {
+        path: Option<std::path::PathBuf>,
+    },
 }
 
 #[tokio::main]
@@ -77,6 +96,18 @@ async fn main() {
         Some(Commands::RunServer) => {
             if let Err(err) = run_server().await {
                 eprintln!("Server error: {:#}", err);
+            }
+        }
+        #[cfg(feature = "tui")]
+        Some(Commands::Print { file, no_images }) => {
+            if let Err(err) = commands::print::print_note(file, !no_images) {
+                eprintln!("{:#}", err);
+            }
+        }
+        #[cfg(feature = "tui")]
+        Some(Commands::Tui { path }) => {
+            if let Err(err) = tui::run(path.clone()) {
+                eprintln!("TUI error: {:#}", err);
             }
         }
         None => {

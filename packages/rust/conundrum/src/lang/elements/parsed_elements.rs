@@ -26,6 +26,7 @@ use crate::{
             note_link::note_link_model::ParsedOutgoingNoteLink,
             tag::ParsedTag,
         },
+        conundrum::rhai::computed_element::ComputedElement,
         javascript::parsed_javascript_elements::ParsedJavascriptElement,
         markdown::{
             block_quote::block_quote_model::BlockQuoteResult,
@@ -108,6 +109,8 @@ pub enum ParsedElement {
     Children(Children),
     Javascript(ParsedJavascriptElement),
     Logic(ConundrumLogicToken),
+    /// `<Logic>` blocks and `<Plot />`s, computed with Rhai.
+    Computed(ComputedElement),
 }
 
 impl HtmlJsComponentResult for ParsedElement {
@@ -140,6 +143,7 @@ impl HtmlJsComponentResult for ParsedElement {
             ParsedElement::Children(c) => c.render(res),
             ParsedElement::Javascript(js) => js.to_conundrum_component(res),
             ParsedElement::Logic(l) => l.to_conundrum_component(res),
+            ParsedElement::Computed(c) => c.to_html_js_component(res),
             ParsedElement::UnorderedList(l) => l.to_html_js_component(res),
             ParsedElement::TaskList(l) => l.to_html_js_component(res),
             ParsedElement::OrderedList(l) => l.to_html_js_component(res),
@@ -186,6 +190,7 @@ impl MdxComponentResult for ParsedElement {
             ParsedElement::Children(c) => c.render(res),
             ParsedElement::Javascript(js) => js.to_conundrum_component(res),
             ParsedElement::Logic(l) => l.to_conundrum_component(res),
+            ParsedElement::Computed(c) => c.to_mdx_component(res),
             ParsedElement::UnorderedList(l) => l.to_conundrum_component(res),
             ParsedElement::TaskList(l) => l.to_conundrum_component(res),
             ParsedElement::OrderedList(l) => l.to_conundrum_component(res),
@@ -199,27 +204,27 @@ impl MdxComponentResult for ParsedElement {
 
 impl MarkdownComponentResult for ParsedElement {
     fn to_markdown(&self, res: ArcState) -> ConundrumModalResult<String> {
-        match self {
-            ParsedElement::ParsedInspectionRequest(req) => req.to_mdx_component(res),
+        let output = match self {
+            ParsedElement::ParsedInspectionRequest(req) => req.to_markdown(res),
             ParsedElement::ParsedCodeBlock(block) => block.to_markdown(res),
-            ParsedElement::ParsedCitation(cite) => cite.to_mdx_component(res),
-            ParsedElement::ParsedOutgoingNoteLink(l) => l.to_mdx_component(res),
+            ParsedElement::ParsedCitation(cite) => cite.to_markdown(res),
+            ParsedElement::ParsedOutgoingNoteLink(l) => l.to_markdown(res),
             ParsedElement::Tag(tag) => tag.to_markdown(res),
             ParsedElement::Text(s) => Ok(s.clone()),
             ParsedElement::EscapedStr(s) => Ok(s.clone()),
             ParsedElement::Heading(heading) => heading.to_markdown(res),
             ParsedElement::BlockMath(math) => math.to_markdown(res),
             ParsedElement::InlineMath(math) => math.to_markdown(res),
-            ParsedElement::BlockQuote(quote) => quote.to_mdx_component(res),
+            ParsedElement::BlockQuote(quote) => quote.to_markdown(res),
             ParsedElement::BoldText(t) => t.to_markdown(res),
             ParsedElement::ItalicText(t) => t.to_markdown(res),
             ParsedElement::StrikeThroughText(t) => t.to_markdown(res),
             ParsedElement::BoldAndItalicText(t) => t.to_markdown(res),
-            ParsedElement::MarkdownLink(l) => l.to_mdx_component(res),
-            ParsedElement::MarkdownParagraph(p) => p.to_mdx_component(res),
+            ParsedElement::MarkdownLink(l) => l.to_markdown(res),
+            ParsedElement::MarkdownParagraph(p) => p.to_markdown(res),
             ParsedElement::HrWithChildren(c) => c.to_markdown(res),
-            ParsedElement::Hr(c) => c.to_mdx_component(res),
-            ParsedElement::Comment(c) => c.to_mdx_component(res),
+            ParsedElement::Hr(c) => c.to_markdown(res),
+            ParsedElement::Comment(c) => c.to_markdown(res),
             ParsedElement::ReactComponentSelfClosing(c) => c.component.to_markdown(res),
             ParsedElement::ReactComponentWithChildren(c) => c.component.to_markdown(res),
             ParsedElement::Emoji(e) => e.to_markdown(res),
@@ -227,19 +232,21 @@ impl MarkdownComponentResult for ParsedElement {
             ParsedElement::Children(c) => c.render(res),
             ParsedElement::Javascript(js) => js.to_conundrum_component(res),
             ParsedElement::Logic(l) => l.to_conundrum_component(res),
-            ParsedElement::UnorderedList(l) => l.to_conundrum_component(res),
-            ParsedElement::TaskList(l) => l.to_conundrum_component(res),
-            ParsedElement::OrderedList(l) => l.to_conundrum_component(res),
-            ParsedElement::Table(t) => t.to_conundrum_component(res),
+            ParsedElement::Computed(c) => c.to_markdown(res),
+            ParsedElement::UnorderedList(l) => l.to_markdown(res),
+            ParsedElement::TaskList(l) => l.to_markdown(res),
+            ParsedElement::OrderedList(l) => l.to_markdown(res),
+            ParsedElement::Table(t) => t.to_markdown(res),
             ParsedElement::FootnoteFooter(f) => f.to_markdown(res),
-            ParsedElement::FootnoteAnchor(a) => a.to_html_js_component(res),
-        }
+            ParsedElement::FootnoteAnchor(a) => a.to_markdown(res),
+        }?;
+        Ok(self.separate_text_block(output))
     }
 }
 
 impl PlainTextComponentResult for ParsedElement {
     fn to_plain_text(&self, res: ArcState) -> ConundrumModalResult<String> {
-        match self {
+        let output = match self {
             ParsedElement::ParsedInspectionRequest(req) => req.to_plain_text(res),
             ParsedElement::ParsedCodeBlock(block) => block.to_plain_text(res),
             ParsedElement::ParsedCitation(cite) => cite.to_plain_text(res),
@@ -267,17 +274,29 @@ impl PlainTextComponentResult for ParsedElement {
             ParsedElement::Children(c) => c.render(res),
             ParsedElement::Javascript(js) => js.to_conundrum_component(res),
             ParsedElement::Logic(l) => l.to_conundrum_component(res),
-            ParsedElement::UnorderedList(l) => l.to_conundrum_component(res),
-            ParsedElement::TaskList(l) => l.to_conundrum_component(res),
+            ParsedElement::Computed(c) => c.to_plain_text(res),
+            ParsedElement::UnorderedList(l) => l.to_plain_text(res),
+            ParsedElement::TaskList(l) => l.to_plain_text(res),
             ParsedElement::OrderedList(l) => l.to_plain_text(res),
             ParsedElement::Table(t) => t.to_plain_text(res),
             ParsedElement::FootnoteFooter(f) => f.to_plain_text(res),
-            ParsedElement::FootnoteAnchor(a) => a.to_html_js_component(res),
-        }
+            ParsedElement::FootnoteAnchor(a) => a.to_plain_text(res),
+        }?;
+        Ok(self.separate_text_block(output))
     }
 }
 
 impl ParsedElement {
+    /// In the text targets (Markdown, plain text, terminal), keeps a block-level element's output
+    /// apart from its neighbours with blank lines. Extra blank lines are collapsed when the
+    /// document is finished.
+    pub fn separate_text_block(&self, output: String) -> String {
+        let wraps = self.is_block_level()
+                    && !matches!(self, ParsedElement::Children(_) | ParsedElement::MarkdownParagraph(_))
+                    && !output.trim().is_empty();
+        if wraps { crate::output::text::markdown_format::block(&output) } else { output }
+    }
+
     pub fn get_string(&self) -> ConundrumModalResult<ConundrumString> {
         match self {
             ParsedElement::Logic(l) => match l {
@@ -327,6 +346,7 @@ impl ParsedElement {
             ParsedElement::Children(c) => c.0.iter().any(|child| child.is_block_level()),
             ParsedElement::Javascript(_s) => false,
             ParsedElement::Logic(_) => false,
+            ParsedElement::Computed(c) => c.is_block_level(),
             ParsedElement::UnorderedList(_) => true,
             ParsedElement::TaskList(_) => true,
             ParsedElement::OrderedList(_) => true,

@@ -97,3 +97,16 @@ impl ConundrumParser<FootnoteAnchor> for FootnoteAnchor {
         char == '['
     }
 }
+
+impl crate::lang::runtime::traits::markdown_component_result::MarkdownComponentResult for FootnoteAnchor {
+    fn to_markdown(&self, _: ArcState) -> ConundrumModalResult<String> {
+        Ok(format!("[^{}]", self.idx))
+    }
+}
+
+impl crate::lang::runtime::traits::plain_text_component_result::PlainTextComponentResult for FootnoteAnchor {
+    fn to_plain_text(&self, _: ArcState) -> ConundrumModalResult<String> {
+        Ok(format!("[{}]", self.idx))
+    }
+}
+

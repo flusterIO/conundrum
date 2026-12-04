@@ -88,12 +88,15 @@ impl InlineMarkdownComponentResult for MarkdownHeadingResult {
 
 impl MarkdownComponentResult for MarkdownHeadingResult {
     fn to_markdown(&self, res: ArcState) -> ConundrumModalResult<String> {
-        let mut s = String::from("");
-        for _ in 1..self.depth {
-            s += "#"
-        }
         let children = compile_elements(&self.children.0, &res)?;
-        Ok(format!("{} {}", s, children))
+        let mut s = format!("{} {}", "#".repeat(self.depth as usize), children.trim());
+        if let Some(subtitle) = &self.subtitle {
+            let subtitle = compile_elements(&subtitle.0, &res)?;
+            if !subtitle.trim().is_empty() {
+                s += &format!("\n\n_{}_", subtitle.trim());
+            }
+        }
+        Ok(s)
     }
 }
 

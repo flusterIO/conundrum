@@ -36,6 +36,10 @@ impl ConundrumParser<(MarkdownTableHeadingRow, usize)> for MarkdownTableHeadingR
 }
 
 impl MarkdownTableHeadingRow {
+    pub fn cells(&self) -> &[MarkdownTableHeadingCell] {
+        &self.0
+    }
+
     pub fn to_heading_cell_templates(&self,
                                      state: ArcState,
                                      alignment_map: &TableCellAlignmentMap)

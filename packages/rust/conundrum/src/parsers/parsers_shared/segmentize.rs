@@ -1,3 +1,4 @@
+use crate::parsers::conundrum::rhai::computed_element::ComputedElement;
 use std::{cell::RefCell, rc::Rc};
 
 use crate::{
@@ -102,6 +103,7 @@ pub fn until_paragraph_breaking_element<'a>(input: &mut ConundrumInput<'a>)
                                                                            },
                                                                            "<" => |x: &mut ConundrumInput<'a>| {
                                                                                alt((
+                                                                                       ComputedElement::parse_input_string.verify(|c| !c.is_block_level()).map(ParsedElement::Computed),
                                                                                        ReactComponentWithChildrenResult::parse_input_string.verify(|comp| {
                                                                                            !comp.component.component_is_block_level()
                                                                                        }).map(ParsedElement::ReactComponentWithChildren),
@@ -219,6 +221,7 @@ pub fn until_paragraph_breaking_element<'a>(input: &mut ConundrumInput<'a>)
                                                                                },
                                                                                "<" => |x: &mut ConundrumInput<'a>| {
                                                                                    alt((
+                                                                                           ComputedElement::parse_input_string.verify(|c| c.is_block_level()).map(ParsedElement::Computed),
                                                                                            ReactComponentWithChildrenResult::parse_input_string.verify(|comp| {
                                                                                                comp.component.component_is_block_level()
                                                                                            }).map(ParsedElement::ReactComponentWithChildren),

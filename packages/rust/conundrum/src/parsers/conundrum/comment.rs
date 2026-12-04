@@ -62,3 +62,10 @@ impl ConundrumParser<ConundrumCommentResult> for ConundrumCommentResult {
         char == '/'
     }
 }
+
+impl crate::lang::runtime::traits::markdown_component_result::MarkdownComponentResult for ConundrumCommentResult {
+    fn to_markdown(&self, _: ArcState) -> ConundrumModalResult<String> {
+        Ok(String::from(""))
+    }
+}
+

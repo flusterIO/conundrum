@@ -1,0 +1,79 @@
+# Rhai logic blocks and plots (design, 2026-12-03)
+
+Goal: Jupyter-like computation inside notes, with no server: `<Logic>` cells run Rhai, and plot
+components take arrow functions that run on the same Rhai runtime. First pass; written without a
+compiler, so expect fixes on the first `cargo test`.
+
+## Syntax
+
+```conundrum
+<Logic>
+fn damped(x, k) { exp(-k * x) * cos(x) }
+damped(1.0, 0.3)
+</Logic>
+
+<Logic render="all">
+print("first");
+print(damped(2.0, 0.3));
+42
+</Logic>
+
+The answer is <Logic inline>6 * 7</Logic>.
+
+<Plot fn={(x) => damped(x, 0.3)} fn2={(x) => exp(-0.3 * x)} label="damped" label2="envelope"
+      xMin={0} xMax={20} title="Damped oscillation" xLabel="t" yLabel="amplitude" />
+
+<Plot xt={(t) => cos(3 * t)} yt={(t) => sin(2 * t)} tMin={0} tMax={6.2832} title="Lissajous" />
+```
+
+## `<Logic>`
+
+- Children are raw Rhai source (not parsed as Markdown), common indentation removed.
+- `render`: `"last"` (default, the block's final value), `"all"` (every `print`/`debug` line, then
+  the final value), `"code"` (the source as a code block, not run for output), `"both"` (code, then
+  the last value).
+- `inline`: renders inline. Only `"last"` and `"code"` are allowed; anything else shows an inline
+  error.
+- **Functions are shared across the whole note** (hoisted): every `fn` defined in any `<Logic>`
+  block is available in every other block and in plot arrow functions, above or below it. This
+  satisfies "available to blocks below" and keeps evaluation independent of render order (the HTML
+  renderer is parallel, `compile_multithreaded`).
+- Variables (`let`) are local to their block. (Shared variables would need ordered execution; a
+  later pass could add `const` exports.)
+- Errors render in place (parse or runtime, with line/position) and don't break the note.
+
+## Plots: `<Plot />`
+
+- Function plots: `fn`, `fn2` … `fn9` (one-parameter arrow functions), labels `label`, `label2` …
+- Parametric: `xt` + `yt` (arrow functions of t), `tMin`/`tMax` (default 0..2π).
+- Range: `xMin`/`xMax` (default -10..10), optional `yMin`/`yMax` (auto otherwise), `samples`
+  (default 400, max 5000), `title`, `xLabel`, `yLabel`, `height` (px, default 320), `grid`.
+- Rendered as an inline SVG on the Rust side (no JS), colored with `var(--chart-N)`.
+  Non-finite values and jumps across asymptotes break the line.
+- Markdown / plain text / AI input: a text description plus a few sample points.
+
+## Arrow functions
+
+`(a, b) => expr` or `(a, b) => { statements }` inside a `{…}` prop. Parsed into
+`ConundrumLogicToken::Lambda(LogicLambda)` and compiled to a Rhai function at render time, merged
+with the note's function library. Rhai syntax inside: `x ** 2` for powers (`^` is XOR), `PI()`,
+`sin`, `cos`, `exp`, `ln`, `sqrt`, ….
+
+## Runtime
+
+- `ParseState.logic: LogicRuntime` (Arc, shared by nested states). Parsing registers each block's
+  source (deduplicated); rendering compiles the function library once per document version and
+  caches each block's outcome.
+- Limits: 2M operations, call depth 64, expression depth 64/32, strings 1 MB, arrays 100k,
+  maps 10k, `eval` disabled. Rhai has no file or network access.
+- Helpers registered now: `linspace(a, b, n)`, `sum(array)`, `mean(array)`.
+
+## Later
+
+- numpy-like array API (element-wise ops, `zeros`, `arange`, `map`, stats), probably as a Rhai
+  package in its own crate so the CLI/server can reuse it.
+- Shared variables / ordered execution, interactive re-run in the editor.
+- Tree-sitter grammar + Helix highlighting for `<Logic>` bodies (inject Rust highlighting).
+- Register `Logic`/`Plot` in the component registry (docs, autocomplete) and the in-app docs.
+- Run the `.plainText`/`.markdown` compile targets properly (see Fluster buglog: `run_conundrum`
+  always compiles to HTML).

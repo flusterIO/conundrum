@@ -36,13 +36,31 @@ pub struct OrderedListModel {
 
 impl PlainTextComponentResult for OrderedListModel {
     fn to_plain_text(&self, res: ArcState) -> ConundrumModalResult<String> {
-        todo!()
+        use crate::lang::runtime::traits::markdown_component_result::MarkdownComponentResult;
+        self.to_markdown(res)
+    }
+}
+
+impl crate::lang::runtime::traits::markdown_component_result::MarkdownComponentResult for OrderedListModel {
+    fn to_markdown(&self, res: ArcState) -> ConundrumModalResult<String> {
+        use crate::output::text::markdown_format as md;
+        let mut items = Vec::new();
+        for (idx, item) in self.items.iter().enumerate() {
+            let heading = item.heading.render(Arc::clone(&res))?;
+            let body = match &item.body {
+                Some(b) => Some(b.render(Arc::clone(&res))?),
+                None => None,
+            };
+            let marker = format!("{}.", item.n.unwrap_or(idx as i32 + 1));
+            items.push(md::list_item(&marker, &heading, body.as_deref()));
+        }
+        Ok(md::block(&items.join("\n")))
     }
 }
 
 impl ConundrumComponentResult for OrderedListModel {
     fn to_conundrum_component(&self, res: ArcState) -> ConundrumModalResult<String> {
-        todo!()
+        self.to_html_js_component(res)
     }
 }
 

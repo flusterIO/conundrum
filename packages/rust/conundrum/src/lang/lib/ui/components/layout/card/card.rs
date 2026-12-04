@@ -143,21 +143,14 @@ impl PlainTextComponentResult for Card {
 impl MarkdownComponentResult for Card {
     fn to_markdown(&self, res: ArcState) -> ConundrumModalResult<String> {
         let title_string = self.title.render(Arc::clone(&res))?;
-        let subtitle_string = self.subtitle_string(Arc::clone(&res)).unwrap_or_default();
-        let mut s = String::from("");
         let depth = self.markdown_title_depth.unwrap_or_default();
-
-        for _ in 1..depth.0.0 {
-            s += "#"
+        let mut s = format!("{} {}", depth, title_string.trim());
+        if let Some(subtitle) = self.subtitle_string(Arc::clone(&res)).filter(|s| !s.trim().is_empty()) {
+            s += &format!("\n\n_{}_", subtitle.trim());
         }
-        let children_string = self.children.render(Arc::clone(&res))?;
-
-        Ok(format!(
-                   r#"{} {}{}
-
-{}"#,
-                   s, title_string, subtitle_string, children_string
-        ))
+        s += "\n\n";
+        s += self.children.render(Arc::clone(&res))?.trim_matches('\n');
+        Ok(s)
     }
 }
 

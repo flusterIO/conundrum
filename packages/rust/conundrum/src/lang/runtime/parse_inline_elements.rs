@@ -1,3 +1,4 @@
+use crate::parsers::conundrum::rhai::computed_element::ComputedElement;
 use crate::lang::runtime::state::conundrum_error_variant::ConundrumModalResult;
 use crate::lang::runtime::traits::conundrum_input::ConundrumInput;
 use crate::parsers::conundrum::note_link::note_link_model::ParsedOutgoingNoteLink;
@@ -68,6 +69,7 @@ pub fn parse_inline_element<'a>(input: &mut ConundrumInput<'a>) -> ConundrumModa
                 },
                 "<" => |x: &mut ConundrumInput<'a>| {
                     alt((
+                       ComputedElement::parse_input_string.verify(|c| !c.is_block_level()).map(ParsedElement::Computed),
                        ReactComponentWithChildrenResult::parse_input_string.verify(|c| !c.component.component_is_block_level()).map(ParsedElement::ReactComponentWithChildren),
                        ReactComponentSelfClosingResult::parse_input_string.verify(|c| !c.component.component_is_block_level()).map(ParsedElement::ReactComponentSelfClosing),
                         any.map(|c: char| ParsedElement::Text(c.to_string()))

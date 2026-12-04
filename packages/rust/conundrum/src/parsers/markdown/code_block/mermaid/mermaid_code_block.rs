@@ -33,11 +33,8 @@ pub struct MermaidCodeBlock {
 }
 
 impl ConundrumComponentResult for MermaidCodeBlock {
-    fn to_conundrum_component(&self,
-                              res: crate::lang::runtime::traits::conundrum_input::ArcState)
-                              -> crate::lang::runtime::state::conundrum_error_variant::ConundrumModalResult<String>
-    {
-        todo!()
+    fn to_conundrum_component(&self, res: crate::lang::runtime::traits::conundrum_input::ArcState) -> crate::lang::runtime::state::conundrum_error_variant::ConundrumModalResult<String> {
+        self.to_html_js_component(res)
     }
 }
 
@@ -52,12 +49,8 @@ impl PlainTextComponentResult for MermaidCodeBlock {
 }
 
 impl MarkdownComponentResult for MermaidCodeBlock {
-    fn to_markdown(&self,
-                   res: crate::lang::runtime::traits::conundrum_input::ArcState)
-                   -> crate::lang::runtime::state::conundrum_error_variant::ConundrumModalResult<String> {
-        render_diagram(self.content.as_str(), OutputFormat::Text, &self.get_mmd_render_config()).map_err(|e| {
-    ErrMode::Backtrack(ConundrumErrorVariant::MermaidError(e.message))
-})
+    fn to_markdown(&self, _: crate::lang::runtime::traits::conundrum_input::ArcState) -> crate::lang::runtime::state::conundrum_error_variant::ConundrumModalResult<String> {
+        Ok(format!("```mermaid\n{}\n```", self.content.trim_matches('\n')))
     }
 }
 

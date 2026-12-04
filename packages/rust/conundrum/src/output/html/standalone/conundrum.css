@@ -1768,6 +1768,9 @@
     border-left-style: var(--tw-border-style);
     border-left-width: 4px;
   }
+  .border-destructive {
+    border-color: hsl(var(--destructive));
+  }
   .border-emphasis-error {
     border-color: hsl(var(--emphasis-error));
   }
@@ -2086,6 +2089,9 @@
   .font-math {
     font-family: "KaTeX_AMS";
   }
+  .font-mono {
+    font-family: var(--font-mono);
+  }
   .font-nerd {
     font-family: "FontNerd";
   }
@@ -2165,6 +2171,12 @@
   }
   .text-nowrap {
     text-wrap: nowrap;
+  }
+  .whitespace-pre-wrap {
+    white-space: pre-wrap;
+  }
+  .text-destructive {
+    color: hsl(var(--destructive));
   }
   .text-emphasis-error\! {
     color: hsl(var(--emphasis-error)) !important;

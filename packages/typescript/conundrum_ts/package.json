@@ -1,132 +1,142 @@
 {
-    "name": "@conundrum/ts",
-    "version": "0.0.1",
-    "description": "Conundrum for the web: rendering, React components and the generated types.",
-    "license": "MIT",
-    "homepage": "https://github.com/flusterIO/conundrum",
-    "repository": {
-        "type": "git",
-        "url": "git+https://github.com/flusterIO/conundrum.git",
-        "directory": "packages/typescript/conundrum_ts"
+  "name": "@conundrum/ts",
+  "version": "0.0.7",
+  "description": "Conundrum for the web: rendering, React components and the generated types.",
+  "license": "MIT",
+  "homepage": "https://github.com/flusterIO/conundrum",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/flusterIO/conundrum.git",
+    "directory": "packages/typescript/conundrum_ts"
+  },
+  "files": [
+    "dist",
+    "!dist/vite.config.d.ts*",
+    "src/architecture/katex_css_without_fonts.css",
+    "src/prebuilt_ui/blog/blog.css"
+  ],
+  "main": "./dist/main.cjs",
+  "module": "./dist/main.mjs",
+  "types": "./dist/main.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/main.d.ts",
+      "import": "./dist/main.mjs",
+      "require": "./dist/main.cjs"
     },
-    "files": [
-        "dist",
-        "!dist/vite.config.d.ts*",
-        "src/architecture/katex_css_without_fonts.css"
-    ],
-    "main": "./dist/main.cjs",
-    "module": "./dist/main.mjs",
-    "types": "./dist/main.d.ts",
-    "exports": {
-        ".": {
-            "types": "./dist/main.d.ts",
-            "import": "./dist/main.mjs",
-            "require": "./dist/main.cjs"
-        },
-        "./schemas": {
-            "types": "./dist/schemas.d.ts",
-            "import": "./dist/schemas.mjs",
-            "require": "./dist/schemas.cjs"
-        },
-        "./architecture": {
-            "types": "./dist/architecture.d.ts",
-            "import": "./dist/architecture.mjs",
-            "require": "./dist/architecture.cjs"
-        },
-        "./methods": {
-            "types": "./dist/methods.d.ts",
-            "import": "./dist/methods.mjs",
-            "require": "./dist/methods.cjs"
-        },
-        "./framework": {
-            "types": "./dist/framework.d.ts",
-            "import": "./dist/framework.mjs",
-            "require": "./dist/framework.cjs"
-        },
-        "./providers/next": {
-            "types": "./dist/providersNext.d.ts",
-            "import": "./dist/providersNext.mjs",
-            "require": "./dist/providersNext.cjs"
-        },
-        "./ui/blog": {
-            "types": "./dist/uiBlog.d.ts",
-            "import": "./dist/uiBlog.mjs",
-            "require": "./dist/uiBlog.cjs"
-        },
-        "./ui/blog-ssr": {
-            "types": "./dist/uiBlogSSR.d.ts",
-            "import": "./dist/uiBlogSSR.mjs",
-            "require": "./dist/uiBlogSSR.cjs"
-        },
-        "./pathUtils": {
-            "types": "./dist/pathUtils.d.ts",
-            "import": "./dist/pathUtils.mjs",
-            "require": "./dist/pathUtils.cjs"
-        },
-        "./codegen-typeshare": {
-            "types": "./dist/codegenTypeshare.d.ts",
-            "import": "./dist/codegenTypeshare.mjs",
-            "require": "./dist/codegenTypeshare.cjs"
-        },
-        "./codegen-typeshare-server": {
-            "types": "./dist/codegenTypeshareServer.d.ts",
-            "import": "./dist/codegenTypeshareServer.mjs",
-            "require": "./dist/codegenTypeshareServer.cjs"
-        },
-        "./codegen-typeshare-db": {
-            "types": "./dist/codegenTypeshareDb.d.ts",
-            "import": "./dist/codegenTypeshareDb.mjs",
-            "require": "./dist/codegenTypeshareDb.cjs"
-        },
-        "./codegen-docgen": {
-            "types": "./dist/codegenDocgen.d.ts",
-            "import": "./dist/codegenDocgen.mjs",
-            "require": "./dist/codegenDocgen.cjs"
-        },
-        "./styles.css": "./dist/styles.css",
-        "./katex-css-without-fonts.css": "./src/architecture/katex_css_without_fonts.css",
-        "./package.json": "./package.json"
+    "./schemas": {
+      "types": "./dist/schemas.d.ts",
+      "import": "./dist/schemas.mjs",
+      "require": "./dist/schemas.cjs"
     },
-    "scripts": {
-        "build": "vite build && pnpm copy:globalCSS && pnpm postcodegen",
-        "build:ipad": "vite build && pnpm copy:globalCSS && pnpm postcodegen",
-        "build:ipadProd": "CDRM_PROD_BUILD=true vite build && pnpm copy:globalCSS && pnpm postcodegen",
-        "build:mac": "vite build && pnpm copy:globalCSS && pnpm postcodegen",
-        "build:macProd": "CDRM_PROD_BUILD=true vite build && pnpm copy:globalCSS && pnpm postcodegen",
-        "build:vite": "vite build && pnpm copy:globalCSS && pnpm postcodegen",
-        "copy:globalCSS": "mkdir -p ./dist && cp ../../rust/conundrum/src/output/html/standalone/conundrum.css ./dist/styles.css",
-        "typecheck": "tsc --noEmit",
-        "postcodegen": "tsx ../../../scripts/post_codegen_cleanup/post_codegen_cleanup.ts"
+    "./architecture": {
+      "types": "./dist/architecture.d.ts",
+      "import": "./dist/architecture.mjs",
+      "require": "./dist/architecture.cjs"
     },
-    "dependencies": {
-        "@conundrum/wasm": "workspace:*",
-        "@reduxjs/toolkit": "2.8.2",
-        "@tanstack/react-table": "8.21.3",
-        "consola": "3.4.2",
-        "framer-motion": "12.43.0",
-        "lucide-react": "0.554.0",
-        "motion": "12.39.0",
-        "react-device-detect": "2.2.3",
-        "react-redux": "9.2.0",
-        "remend": "1.3.0",
-        "reveal.js": "6.0.1",
-        "wasm-feature-detect": "1.8.0",
-        "zod": "3.24.4"
+    "./methods": {
+      "types": "./dist/methods.d.ts",
+      "import": "./dist/methods.mjs",
+      "require": "./dist/methods.cjs"
     },
-    "devDependencies": {
-        "@conundrum/main": "workspace:*",
-        "@tailwindcss/vite": "4.2.1",
-        "@typescript/native": "npm:typescript@^7.0.2",
-        "react": "19.2.0",
-        "react-dom": "19.2.0",
-        "typescript": "npm:@typescript/typescript6@^6.0.2",
-        "vite-plugin-dts": "4.5.4",
-        "vite-tsconfig-paths": "5.1.4",
-        "vitest": "4.0.18"
+    "./framework": {
+      "types": "./dist/framework.d.ts",
+      "import": "./dist/framework.mjs",
+      "require": "./dist/framework.cjs"
     },
-    "peerDependencies": {
-        "react": "19.2.0",
-        "react-dom": "19.2.0"
+    "./providers/next": {
+      "types": "./dist/providersNext.d.ts",
+      "import": "./dist/providersNext.mjs",
+      "require": "./dist/providersNext.cjs"
     },
-    "packageManager": "pnpm@10.30.3"
+    "./ui/blog": {
+      "types": "./dist/uiBlog.d.ts",
+      "import": "./dist/uiBlog.mjs",
+      "require": "./dist/uiBlog.cjs"
+    },
+    "./ui/blog-ssr": {
+      "types": "./dist/uiBlogSSR.d.ts",
+      "import": "./dist/uiBlogSSR.mjs",
+      "require": "./dist/uiBlogSSR.cjs"
+    },
+    "./server": {
+      "types": "./dist/server.d.ts",
+      "import": "./dist/server.mjs",
+      "require": "./dist/server.cjs"
+    },
+    "./pathUtils": {
+      "types": "./dist/pathUtils.d.ts",
+      "import": "./dist/pathUtils.mjs",
+      "require": "./dist/pathUtils.cjs"
+    },
+    "./codegen-typeshare": {
+      "types": "./dist/codegenTypeshare.d.ts",
+      "import": "./dist/codegenTypeshare.mjs",
+      "require": "./dist/codegenTypeshare.cjs"
+    },
+    "./codegen-typeshare-server": {
+      "types": "./dist/codegenTypeshareServer.d.ts",
+      "import": "./dist/codegenTypeshareServer.mjs",
+      "require": "./dist/codegenTypeshareServer.cjs"
+    },
+    "./codegen-typeshare-db": {
+      "types": "./dist/codegenTypeshareDb.d.ts",
+      "import": "./dist/codegenTypeshareDb.mjs",
+      "require": "./dist/codegenTypeshareDb.cjs"
+    },
+    "./codegen-docgen": {
+      "types": "./dist/codegenDocgen.d.ts",
+      "import": "./dist/codegenDocgen.mjs",
+      "require": "./dist/codegenDocgen.cjs"
+    },
+    "./styles.css": "./dist/styles.css",
+    "./katex-css-without-fonts.css": "./src/architecture/katex_css_without_fonts.css",
+    "./ui/blog.css": "./src/prebuilt_ui/blog/blog.css",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build": "vite build && pnpm copy:globalCSS && pnpm postcodegen",
+    "build:ipad": "vite build && pnpm copy:globalCSS && pnpm postcodegen",
+    "build:ipadProd": "CDRM_PROD_BUILD=true vite build && pnpm copy:globalCSS && pnpm postcodegen",
+    "build:mac": "vite build && pnpm copy:globalCSS && pnpm postcodegen",
+    "build:macProd": "CDRM_PROD_BUILD=true vite build && pnpm copy:globalCSS && pnpm postcodegen",
+    "build:vite": "vite build && pnpm copy:globalCSS && pnpm postcodegen",
+    "copy:globalCSS": "mkdir -p ./dist && cp ../../rust/conundrum/src/output/html/standalone/conundrum.css ./dist/styles.css",
+    "typecheck": "tsc --noEmit",
+    "postcodegen": "tsx ../../../scripts/post_codegen_cleanup/post_codegen_cleanup.ts"
+  },
+  "dependencies": {
+    "@conundrum/wasm": "workspace:^",
+    "@reduxjs/toolkit": "2.8.2",
+    "@tanstack/react-table": "8.21.3",
+    "consola": "3.4.2",
+    "framer-motion": "12.43.0",
+    "lucide-react": "0.554.0",
+    "motion": "12.39.0",
+    "react-device-detect": "2.2.3",
+    "react-redux": "9.2.0",
+    "remend": "1.3.0",
+    "reveal.js": "6.0.1",
+    "wasm-feature-detect": "1.8.0",
+    "zod": "3.24.4"
+  },
+  "devDependencies": {
+    "@conundrum/main": "workspace:*",
+    "@tailwindcss/vite": "4.2.1",
+    "@typescript/native": "npm:typescript@^7.0.2",
+    "react": "19.2.0",
+    "react-dom": "19.2.0",
+    "typescript": "npm:@typescript/typescript6@^6.0.2",
+    "vite-plugin-dts": "4.5.4",
+    "vite-tsconfig-paths": "5.1.4",
+    "vitest": "4.0.18"
+  },
+  "peerDependencies": {
+    "react": "19.2.0",
+    "react-dom": "19.2.0"
+  },
+  "packageManager": "pnpm@10.30.3",
+  "engines": {
+    "node": ">=22.13"
+  }
 }

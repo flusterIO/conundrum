@@ -566,7 +566,29 @@ function createConsola(options = {}) {
   return consola2;
 }
 createConsola();
-function handleTabGroupRowAndHeight(container) {
+const observedElements = /* @__PURE__ */ new WeakSet();
+const observeContentHeight = (target, onChange) => {
+  if (typeof ResizeObserver === "undefined" || observedElements.has(target)) {
+    return;
+  }
+  observedElements.add(target);
+  let frame;
+  const observer = new ResizeObserver(() => {
+    if (typeof frame !== "undefined") {
+      return;
+    }
+    frame = requestAnimationFrame(() => {
+      frame = void 0;
+      if (!target.isConnected) {
+        observer.disconnect();
+        return;
+      }
+      onChange();
+    });
+  });
+  observer.observe(target);
+};
+function handleTabGroupRowAndHeight(container, animate = true) {
   const focusedIndexString = container.getAttribute("data-cdrm-focused-idx");
   if (typeof focusedIndexString === "undefined" || focusedIndexString === null) {
     console.error("No focused index found for the specified tab group.");
@@ -595,7 +617,7 @@ function handleTabGroupRowAndHeight(container) {
     return;
   }
   const targetHeight = Math.min(focusedTab.getBoundingClientRect().height, 450);
-  bodyContainer.style.transition = "height 0.3s ease-in-out";
+  bodyContainer.style.transition = animate ? "height 0.3s ease-in-out" : "none";
   bodyContainer.style.overflowY = targetHeight === 450 ? "auto" : "hidden";
   bodyContainer.style.height = `${targetHeight}px`;
 }
@@ -611,6 +633,13 @@ const onTabLoad = () => {
       attributes: true,
       attributeFilter: ["data-cdrm-focused-idx"]
     });
+    const tabs = tabGroup.getElementsByClassName("cdrm-tab-group-item");
+    for (let j = 0; j < tabs.length; j++) {
+      const tab = tabs.item(j);
+      if (tab) {
+        observeContentHeight(tab, () => handleTabGroupRowAndHeight(tabGroup, false));
+      }
+    }
   }
 };
 (() => {

@@ -61,7 +61,13 @@ impl HtmlJsComponentResult for MarkdownParagraphResult {
 
 impl PlainTextComponentResult for MarkdownParagraphResult {
     fn to_plain_text(&self, res: ArcState) -> ConundrumModalResult<String> {
-        self.children.render(res)
+        let children = self.children.render(Arc::clone(&res))?;
+        let terminator = self.terminator.to_plain_text(Arc::clone(&res))?;
+        if children.trim().is_empty() {
+            Ok(terminator)
+        } else {
+            Ok(format!("{}{}", crate::output::text::markdown_format::block(&children), terminator))
+        }
     }
 }
 
@@ -109,3 +115,17 @@ impl ConundrumParser<MarkdownParagraphResult> for MarkdownParagraphResult {
         char != ' '
     }
 }
+
+impl crate::lang::runtime::traits::markdown_component_result::MarkdownComponentResult for MarkdownParagraphResult {
+    fn to_markdown(&self, res: ArcState) -> ConundrumModalResult<String> {
+        use crate::lang::runtime::traits::markdown_component_result::MarkdownComponentResult;
+        let children = self.children.render(Arc::clone(&res))?;
+        let terminator = self.terminator.to_markdown(Arc::clone(&res))?;
+        if children.trim().is_empty() {
+            Ok(terminator)
+        } else {
+            Ok(format!("{}{}", crate::output::text::markdown_format::block(&children), terminator))
+        }
+    }
+}
+
