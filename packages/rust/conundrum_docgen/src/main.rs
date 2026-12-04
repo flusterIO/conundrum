@@ -17,7 +17,7 @@ use crate::{
         },
     },
     documentation::{
-        components::write_component_docs, emphasis::EmphasisDocs, highlight::HighlightDocs,
+        components::write_component_docs, documentation_docs::DocumentationDocs, emphasis::EmphasisDocs, highlight::HighlightDocs,
         in_content::write_in_content_docs, underline::UnderlineDocs,
     },
     errors::DocGenError,
@@ -65,6 +65,9 @@ async fn main() {
     // Conundrum crate by docgen:copyDocumentationToRust.
     EmphasisDocs::gather_data().generate_in_fluster("docs/in_content_docs/emphasis-docs.mdx".to_string())
                                .expect("Writes emphasis docs without throwing an error.");
+    // `Docs??`, listing every documentation command in `InContentDocumentationId`.
+    DocumentationDocs::gather_data().generate_in_fluster("docs/in_content_docs/documentation-docs.mdx".to_string())
+                                    .expect("Writes documentation docs without throwing an error.");
     UnderlineDocs::gather_data().generate_in_fluster("docs/in_content_docs/components/underline.mdx".to_string())
                                 .expect("Writes underline docs without throwing an error.");
     HighlightDocs::gather_data().generate_in_fluster("docs/in_content_docs/components/highlight.mdx".to_string())

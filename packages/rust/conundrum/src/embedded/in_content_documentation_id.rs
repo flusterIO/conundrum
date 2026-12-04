@@ -77,9 +77,60 @@ pub enum InContentDocumentationId {
     #[serde(rename = "Math")]
     #[strum(to_string = "Math")]
     Math,
+    /// Recording audio into a note in the Fluster apps: marked moments, playback and transcripts.
+    /// Written in `conundrum_docgen/templates/docs/embedded/in_content/audio.cdrm`.
+    #[serde(rename = "AudioIntegration")]
+    #[strum(to_string = "AudioIntegration")]
+    AudioIntegration,
 }
 
 impl InContentDocumentationId {
+    /// One line on what this documentation covers. It's the description in the `Docs??` list,
+    /// which `conundrum_docgen` generates from this enum, so new documentation is listed there
+    /// automatically.
+    pub fn description(self) -> &'static str {
+        match self {
+            InContentDocumentationId::Markdown => "A quick markdown reference for those just getting started.",
+            InContentDocumentationId::Docs => {
+                "The one you probably want to remember. This will take you back here."
+            }
+            InContentDocumentationId::Syntax => "A reference to Conundrum specific syntax.",
+            InContentDocumentationId::Jsx => {
+                "A quick jsx reference for those that are ready to take advantage of the 'x' in mdx."
+            }
+            InContentDocumentationId::Code => "Writing code that runs in your notes, in Rhai, and showing code in code blocks.",
+            InContentDocumentationId::SizableObject => {
+                "The core styling model, especially for container components."
+            }
+            InContentDocumentationId::Emphasis => {
+                "A list of boolean properties that can apply unique styles like `info` or `important`."
+            }
+            InContentDocumentationId::Emoji => "A sample table of many of the emojis available in Conundrum.",
+            InContentDocumentationId::Components => "A list of all available components.",
+            InContentDocumentationId::AI => "Fluster's on-device AI components, like note summaries.",
+            InContentDocumentationId::Conundrum => {
+                "A few details about the Conundrum transpiler that drives Fluster. If you ever want to take your notes elsewhere, this free & open-source tool can convert everything back to regular markdown, plain text, and more!"
+            }
+            InContentDocumentationId::Mermaid => "Diagrams and flowcharts written as text with Mermaid.",
+            InContentDocumentationId::Math => {
+                "Inline and display math, equation numbering, and symbolic math from `Logic` blocks."
+            }
+            InContentDocumentationId::AudioIntegration => {
+                "Recording audio into your notes: marking moments, playback and transcripts."
+            }
+        }
+    }
+
+    /// For a property model shared by many components, a few of the components that use it.
+    /// `Docs??` lists property models in their own table, and everything else in the main one.
+    pub fn property_model_used_in(self) -> Option<&'static [&'static str]> {
+        match self {
+            InContentDocumentationId::SizableObject => Some(&["Card", "Container", "Admonition"]),
+            InContentDocumentationId::Emphasis => Some(&["Highlight", "Underline", "Admonition"]),
+            _ => None,
+        }
+    }
+
     pub fn to_embedded_file_name(self, format: &InContentDocumentationFormat) -> String {
         let base_file_name = match self {
             InContentDocumentationId::Markdown => "markdown-docs",
@@ -95,6 +146,7 @@ impl InContentDocumentationId {
             InContentDocumentationId::Code => "code-docs",
             InContentDocumentationId::Mermaid => "mermaid",
             InContentDocumentationId::Math => "math",
+            InContentDocumentationId::AudioIntegration => "audio",
         };
         format!("{}-{}.mdx", base_file_name, format)
     }

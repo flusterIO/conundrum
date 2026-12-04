@@ -1,4 +1,26 @@
-# Conundrum Supported Code Blocks
+# Code
 
+Notes can hold two kinds of code: code that **runs**, in `Logic` blocks and plots, and code you **show**, in code blocks.
 
-This documentation was left behind and is coming shortly.
+Code that runs is written in [Rhai](https://rhai.rs/book/ref), a small scripting language that reads like a mix of Rust and JavaScript. Everything a block computes stays in your note and updates as you edit.
+
+<Hint label="Coming soon">
+An LSP built into the editor is on the way, with completions, documentation on hover, and errors marked as you type. Until then, the [Rhai Language Reference](https://rhai.rs/book/ref) is the place to look up the language, and this page covers what Conundrum adds to it.
+</Hint>
+
+````md
+<Logic>
+let masses = [1.0, 2.5, 4.0];
+let speed = 3.0;
+sum(masses) * speed * speed / 2.0
+</Logic>
+````
+
+A `Logic` block shows its last value: the final line, written without a semicolon. Code you only want to show goes in a code block, with its language after the backticks:
+
+````md
+```python -- title="fit.py"
+import numpy as np
+slope, intercept = np.polyfit(x, y, 1)
+```
+````

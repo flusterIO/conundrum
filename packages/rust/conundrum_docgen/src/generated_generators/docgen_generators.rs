@@ -92,6 +92,36 @@ crate::generated_generators::legal::soul::DocumentationGenerator::default().rend
                                     crate::errors::DocGenError::GeneralError
                                 })?;
 
+crate::generated_generators::embedded::in_content::conundrum::DocumentationGenerator::default().render()
+        .inspect(|x| {
+            let _ = std::fs::create_dir_all("/Users/bigsexy/Desktop/rust/projects/conundrum/docs/generated/vector/embedded/in_content")
+                .inspect_err(|e| {
+                    log::error!("Create Directory Error: {:#?}", e);
+                });
+            if let Err(err) = std::fs::write("/Users/bigsexy/Desktop/rust/projects/conundrum/docs/generated/vector/embedded/in_content/conundrum.cdrm", x.as_bytes()) {
+                log::error!("Docgen Error: {:#?}", err);
+            }
+        })
+        .map_err(|e| {
+                                    log::error!("Error: {:#?}", e);
+                                    crate::errors::DocGenError::GeneralError
+                                })?;
+
+crate::generated_generators::embedded::in_content::math::DocumentationGenerator::default().render()
+        .inspect(|x| {
+            let _ = std::fs::create_dir_all("/Users/bigsexy/Desktop/rust/projects/conundrum/docs/generated/vector/embedded/in_content")
+                .inspect_err(|e| {
+                    log::error!("Create Directory Error: {:#?}", e);
+                });
+            if let Err(err) = std::fs::write("/Users/bigsexy/Desktop/rust/projects/conundrum/docs/generated/vector/embedded/in_content/math.cdrm", x.as_bytes()) {
+                log::error!("Docgen Error: {:#?}", err);
+            }
+        })
+        .map_err(|e| {
+                                    log::error!("Error: {:#?}", e);
+                                    crate::errors::DocGenError::GeneralError
+                                })?;
+
 crate::generated_generators::api::developer::warnings::DocumentationGenerator::default().render()
         .inspect(|x| {
             let _ = std::fs::create_dir_all("/Users/bigsexy/Desktop/rust/projects/conundrum/docs/generated/vector/api/developer")

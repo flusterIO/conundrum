@@ -6,6 +6,9 @@ description.workspace = true
 documentation.workspace = true
 edition.workspace = true
 license-file.workspace = true
+# Only the Rust source goes to crates.io. `pkg/` holds the built WebAssembly for the npm package
+# (@conundrum/wasm), about 35 MB, over crates.io's 10 MB limit, and isn't needed to build the crate.
+include = ["/src/**/*", "/Cargo.toml"]
 
 
 [lib]

@@ -1,4 +1,383 @@
-# Conundrum Supported Code Blocks
+# Code
 
+Notes can hold two kinds of code: code that **runs**, in `Logic` blocks and plots, and code you **show**, in code blocks.
 
-This documentation was left behind and is coming shortly.
+Code that runs is written in [Rhai](https://rhai.rs/book/ref), a small scripting language that reads like a mix of Rust and JavaScript. Everything a block computes stays in your note and updates as you edit.
+
+<Hint label="Coming soon">
+An LSP built into the editor is on the way, with completions, documentation on hover, and errors marked as you type. Until then, the [Rhai Language Reference](https://rhai.rs/book/ref) is the place to look up the language, and this page covers what Conundrum adds to it.
+</Hint>
+
+````md
+<Logic>
+let masses = [1.0, 2.5, 4.0];
+let speed = 3.0;
+sum(masses) * speed * speed / 2.0
+</Logic>
+````
+
+A `Logic` block shows its last value: the final line, written without a semicolon. Code you only want to show goes in a code block, with its language after the backticks:
+
+````md
+```python -- title="fit.py"
+import numpy as np
+slope, intercept = np.polyfit(x, y, 1)
+```
+````
+
+## Where code runs
+
+| Where | What it shows |
+| --- | --- |
+| `<Logic>` | The block's last value. |
+| `<Logic render="all">` | Everything it printed with `print`, then the last value. |
+| `<Logic render="both">` | The code, then the last value. |
+| `<Logic render="code">` | Just the code, without running it. Good for defining functions. |
+| `<Logic inline>` | The last value, inside a sentence. |
+| Plot properties | A function like `y={(x) => sin(x) / x}` runs for every point of a plot. |
+
+Every `fn` in any `Logic` block can be used by every other block in the note, and by every plot, wherever it's written. Variables (`let`) stay inside their block.
+
+````md
+<Logic render="code">
+fn height(t) { 20.0 * t - 4.905 * t * t }
+</Logic>
+
+A ball thrown up at 20 m/s peaks at <Logic inline>height(20.0 / 9.81)</Logic> m.
+
+<LinePlot y={(t) => height(t)} xMin={0} xMax={4.08} xLabel="Time (s)" yLabel="Height (m)" />
+````
+
+## The language
+
+The [Rhai Language Reference](https://rhai.rs/book/ref) covers everything in detail. Here's what you'll use most.
+
+### Values and variables
+
+````md
+<Logic render="both">
+// Comments start with two slashes. /* Or wrap them like this. */
+let count = 3;               // an integer
+let mass = 2.5;              // a float
+let name = "Ada";            // a string
+let ready = true;            // a boolean
+const G = 6.674e-11;         // a constant can't be changed
+
+count = count + 1;           // variables can change
+type_of(mass)                // "f64"
+</Logic>
+````
+
+### Numbers
+
+Rhai keeps [integers and floats](https://rhai.rs/book/language/numbers.html) apart. Integer division drops the remainder, so write measurements as floats:
+
+````md
+<Logic render="all">
+print(7 / 2);                // 3
+print(7.0 / 2.0);            // 3.5
+print(7 / 2.0);              // 3.5: a float on either side makes a float
+print(2.0 ** 10.0);          // 1024.0
+print(sqrt(2.0));            // 1.4142135623730951
+print(PI() * 2.0);           // 6.283185307179586
+let n = 10;
+print(n.to_float() / 4.0);   // 2.5
+let x = 9.99;
+print(x.floor());            // 9.0
+</Logic>
+````
+
+`sin`, `cos`, `tan`, `exp`, `ln`, `log` (base 10), `sqrt`, `abs`, `floor`, `round` and the rest are built in, along with `PI()` and `E()`. Most functions can be called either way: `sqrt(x)` or `x.sqrt()`.
+
+### Strings
+
+Backticks make a [string](https://rhai.rs/book/language/strings-chars.html) that fills in values with `${…}`:
+
+````md
+<Logic>
+let element = "Iron";
+let density = 7.874;
+`${element} has a density of ${density} g/cm³.`
+</Logic>
+````
+
+Join strings with `+`, and look inside them with `len()`, `contains("…")`, `index_of("…")`, `split(",")`, `to_upper()` and `to_lower()`.
+
+### Arrays
+
+[Arrays](https://rhai.rs/book/language/arrays.html) hold a list of values, indexed from 0:
+
+````md
+<Logic render="all">
+let temps = [68.0, 75.2, 82.4, 91.4];
+print(temps[0]);             // 68.0
+print(temps.len());          // 4
+temps.push(99.5);            // add to the end
+
+// Transform, filter and combine with closures (see below).
+let celsius = temps.map(|f| (f - 32.0) * 5.0 / 9.0);
+let hot = celsius.filter(|c| c > 30.0);
+let total = temps.reduce(|subtotal, t| subtotal + t, 0.0);
+print(`Total: ${total}`);
+
+for (t, i) in temps {
+    print(`Reading ${i + 1}: ${t} °F`);
+}
+hot
+</Logic>
+````
+
+In Conundrum, math on arrays works item by item, like numpy, so the conversion above can also be written `(temps - 32.0) * 5.0 / 9.0`. Because `+` adds arrays item by item, join two arrays with `append`. `sum`, `mean`, `std`, `min`, `max`, `linspace` and the other array helpers are listed in `Conundrum??`.
+
+### Maps
+
+A map holds named values:
+
+````md
+<Logic>
+let water = #{ name: "Water", formula: "H₂O", boils_at: 100.0 };
+water.boils_at = 99.97;      // change a value
+water["melts_at"] = 0.0;     // add one
+`${water.name} has ${water.keys().len()} properties.`
+</Logic>
+````
+
+Loop over a map with `for key in water.keys()`.
+
+### Decisions and loops
+
+`if` is an expression, so it can give a value:
+
+````md
+<Logic render="all">
+let ph = 8.3;
+let kind = if ph < 7.0 { "acidic" } else if ph > 7.0 { "basic" } else { "neutral" };
+print(kind);
+
+// `switch` matches values and ranges.
+fn grade(score) {
+    switch score {
+        90..=100 => "A",
+        80..90 => "B",
+        70..80 => "C",
+        _ => "Below C"
+    }
+}
+print([95, 83, 71, 50].map(|s| grade(s)));
+
+// Loops: `for` over ranges and arrays, `while`, and `loop` with `break`.
+for i in 0..3 { print(i); }                   // 0, 1, 2
+for i in range(0, 10, 5) { print(i); }        // 0, 5
+let n = 1;
+while n < 100 { n *= 2; }
+n                                              // 128
+</Logic>
+````
+
+### Functions
+
+Define functions with `fn`. A function gives back its last expression, or what you `return` early:
+
+````md
+<Logic render="both">
+fn kinetic_energy(mass, speed) { 0.5 * mass * speed * speed }
+
+fn describe(speed) {
+    if speed > 343.0 { return "supersonic"; }
+    "subsonic"
+}
+
+// Functions can call themselves.
+fn factorial(n) { if n <= 1 { 1 } else { n * factorial(n - 1) } }
+
+// Functions with the same name can take different numbers of arguments.
+fn area(r) { PI() * r * r }
+fn area(w, h) { w * h }
+
+// Called on a value, a function sees it as `this`.
+fn squared() { this * this }
+
+let side = 4.0;
+[kinetic_energy(2.0, 3.0), describe(400.0), factorial(10), area(1.0), area(2.0, 3.0), side.squared()]
+</Logic>
+````
+
+**A function can't see the variables around it.** Pass values in, or put a shared value in a function of its own, which every block and plot can use:
+
+````md
+<Logic>
+let g = 9.81;
+fn fall_time(h) { sqrt(2.0 * h / g) }        // Error: `g` isn't defined in here.
+</Logic>
+
+<Logic>
+fn g() { 9.81 }
+fn fall_time(h) { sqrt(2.0 * h / g()) }      // Works, in this note's other blocks too.
+fall_time(20.0)
+</Logic>
+````
+
+### Closures
+
+A closure is a small function without a name, written `|x| …`. Unlike a `fn`, it can use the variables around it. Pass closures to `map`, `filter`, `reduce` and `sort`, or to your own functions, and run one with `call`:
+
+````md
+<Logic>
+let rate = 0.05;
+let grow = |amount| amount * (1.0 + rate);
+grow.call(1000.0)                              // 1050.0
+</Logic>
+````
+
+### Errors
+
+`throw` stops with your own error, and `try … catch` handles one:
+
+````md
+<Logic>
+fn safe_sqrt(x) {
+    if x < 0.0 { throw `Can't take the square root of ${x}.`; }
+    sqrt(x)
+}
+
+let message = "";
+try {
+    message = `√ is ${safe_sqrt(-4.0)}`;
+} catch (err) {
+    message = `Error: ${err}`;
+}
+message
+</Logic>
+````
+
+## Examples
+
+### Statistics from measurements
+
+````md
+<Logic render="all">
+// Five measurements of g, in m/s².
+let readings = [9.79, 9.83, 9.81, 9.78, 9.85];
+
+fn round_to(x, places) {
+    let scale = 10.0 ** places.to_float();
+    (x * scale).round() / scale
+}
+
+let average = mean(readings);
+let spread = std(readings);
+let error = spread / sqrt(readings.len().to_float());
+
+print(`Mean: ${round_to(average, 3)} m/s²`);
+print(`Standard deviation: ${round_to(spread, 3)}`);
+`g = ${round_to(average, 3)} ± ${round_to(error, 3)} m/s²`
+</Logic>
+````
+
+### Finding a root with Newton's method
+
+````md
+<Logic>
+fn newton(f, slope, guess) {
+    let x = guess;
+    for i in 0..50 {
+        let step = f.call(x) / slope.call(x);
+        x -= step;
+        if abs(step) < 1.0e-12 { break; }
+    }
+    x
+}
+
+// √2 is where x² - 2 crosses zero.
+newton(|x| x * x - 2.0, |x| 2.0 * x, 1.0)
+</Logic>
+````
+
+### Integrating numerically
+
+````md
+<Logic>
+fn trapezoid(f, a, b, steps) {
+    let width = (b - a) / steps.to_float();
+    let total = (f.call(a) + f.call(b)) / 2.0;
+    for i in 1..steps {
+        total += f.call(a + i.to_float() * width);
+    }
+    total * width
+}
+
+// The exact answer is 2.
+trapezoid(|x| sin(x), 0.0, PI(), 1000)
+</Logic>
+````
+
+For exact derivatives, integrals and series, use symbolic math instead: see `Math??`.
+
+### Molar mass from a formula
+
+````md
+<Logic>
+fn atomic_masses() { #{ H: 1.008, C: 12.011, N: 14.007, O: 15.999 } }
+
+fn molar_mass(formula) {
+    let masses = atomic_masses();
+    let total = 0.0;
+    for element in formula.keys() {
+        total += masses[element] * formula[element];
+    }
+    total
+}
+
+`Glucose: ${molar_mass(#{ C: 6, H: 12, O: 6 })} g/mol`
+</Logic>
+````
+
+### A function, its value and its plot
+
+````md
+<Logic render="code">
+// Defined once, used everywhere below.
+fn damped(t) { exp(-0.3 * t) * cos(4.0 * t) }
+</Logic>
+
+After 2 seconds the spring is at <Logic inline>damped(2.0)</Logic>.
+
+<LinePlot y={(t) => damped(t)} xMin={0} xMax={10} xLabel="Time (s)" />
+````
+
+Plots call a function once with the whole array of points, so math in it works item by item. A function that only works on single numbers, such as one with an `if`, is called once per point instead.
+
+## Limits
+
+So a runaway loop can't freeze the editor, a block stops after two million operations and 64 nested calls. Arrays hold up to 100,000 items and are shown with their first 50, maps hold up to 10,000 entries, and strings up to a million characters. `eval` isn't available.
+
+## When code fails
+
+A block that fails shows its error in place of its result, with the line and column, and the error is listed with the note's rendering errors. Common causes:
+
+- **Variable not found** inside a `fn`: functions can't see the variables around them. Pass the value in.
+- **Function not found**: a misspelled name, the wrong number of arguments, or a value of the wrong type, such as a string where a number goes.
+- **Too many operations**: a loop that doesn't end, or one that's simply too long for a note.
+- **A missing semicolon** between two statements. Only the last line of a block goes without one.
+
+## Showing code
+
+A code block shows code with syntax highlighting and a copy button. Put the language after the opening backticks, and a title after `--` to show it above the code, with an icon for its file type:
+
+````md
+```rust -- title="src/main.rs"
+fn main() {
+    println!("Hello from Fluster");
+}
+```
+````
+
+About 200 languages are highlighted, named the way you'd expect: `rust` or `rs`, `python` or `py`, `swift`, `js`, `ts`, `tsx`, `json`, `toml`, `yaml`, `sh`, `sql`, `c`, `cpp`, `go`, `julia`, `r`, `matlab`, `latex`, `html`, `css`, `md` and many more. Use `txt` for plain text. To show Rhai code without running it, use `<Logic render="code">`.
+
+To show a code block inside a code block, use more backticks for the outer one, as this page does. Wrap code in the middle of a sentence in single backticks: `let x = 1;`.
+
+A few languages do something special:
+
+- `mermaid` draws a diagram. See `Mermaid??`.
+- `dictionary` adds a term to your dictionary, named after the `--`. See `Syntax??`.
+- `conundrum-ai` is used by Fluster's AI features. See `AI??`.
