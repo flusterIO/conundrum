@@ -3250,8 +3250,10 @@ dependencies = [
  "rayon",
  "reedline 0.46.0",
  "reedline-repl-rs",
+ "regex",
  "relative-path",
  "resolve-path",
+ "rusqlite",
  "schemars 1.2.3",
  "serde",
  "serde_json",
@@ -17891,9 +17893,16 @@ checksum = "81c91c7c9f70754d505f1073e79531ebc3cdc7d9b77e2e8709b59cd7ba9b8995"
 dependencies = [
  "ab_glyph",
  "ratex-font",
+ "ratex-katex-fonts",
  "ratex-types",
  "ratex-unicode-font",
 ]
+
+[[package]]
+name = "ratex-katex-fonts"
+version = "0.1.16"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "575eb89e2ab455fe9618b5f06d1838dff40064642d8ec454fedf14852d2ed0a3"
 
 [[package]]
 name = "ratex-layout"
@@ -17946,6 +17955,7 @@ dependencies = [
  "png 0.17.16",
  "ratex-font",
  "ratex-font-loader",
+ "ratex-katex-fonts",
  "ratex-layout",
  "ratex-parser",
  "ratex-types",

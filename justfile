@@ -93,6 +93,11 @@ publish_npm_dry_run: build_npm_packages
 docs:
     cargo run -p conundrum_docgen
 
+# Bump the Rust crates' shared version (patch, minor, major or X.Y.Z), write CHANGELOG.md, and
+# commit and tag the release. Push with `git push --follow-tags` to publish.
+version_rust level="patch" *flags="":
+    {{workspace}}/scripts/release/version_rust.py {{level}} {{flags}}
+
 # Publish a Rust crate after checking its package metadata and dependencies.
 publish crate:
     cargo publish --locked -p {{crate}}
