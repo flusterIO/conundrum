@@ -17,7 +17,8 @@ use crate::{
         },
     },
     documentation::{
-        components::write_component_docs, emphasis::EmphasisDocs, highlight::HighlightDocs, underline::UnderlineDocs,
+        components::write_component_docs, emphasis::EmphasisDocs, highlight::HighlightDocs,
+        in_content::write_in_content_docs, underline::UnderlineDocs,
     },
     errors::DocGenError,
     generated_generators::docgen_generators::run_generated_generators,
@@ -38,6 +39,12 @@ async fn main() {
     let filters = format!("warn,conundrum_server_rs={},conundrum_lang={},conundrum_db={},conundrum_fs={}",
                           &env_level, &env_level, &env_level, &env_level);
     pretty_env_logger::formatted_builder().parse_filters(filters.as_str()).init();
+    // `conundrum_docgen in-content` writes only the in-content documentation (`Math??`, …). It
+    // runs after Fluster's `docgen:copyDocumentationToRust`, so these files win over Fluster's.
+    if std::env::args().nth(1).as_deref() == Some("in-content") {
+        write_in_content_docs().expect("Writes in-content documentation without throwing an error.");
+        return;
+    }
     write_component_docs().expect("Writes component documentation without throwing an error.");
     // `conundrum_docgen components` writes only the component documentation.
     if std::env::args().nth(1).as_deref() == Some("components") {
@@ -62,6 +69,7 @@ async fn main() {
                                 .expect("Writes underline docs without throwing an error.");
     HighlightDocs::gather_data().generate_in_fluster("docs/in_content_docs/components/highlight.mdx".to_string())
                                 .expect("Writes highlight docs without throwing an error.");
+    write_in_content_docs().expect("Writes in-content documentation without throwing an error.");
     MCPToolNameList::gather_data().generate("packages/rust/conundrum_ts/src/code_gen/docgen/mcp_tool_names.ts".to_string())
         .expect("Failed to generated the MCPToolNameList typescript output.");
     InitialNotePathsSwift::gather_data().generate_in_fluster("packages/swift/FlusterData/Sources/FlusterData/constants/initial_note_paths.swift".to_string())

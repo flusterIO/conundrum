@@ -72,6 +72,11 @@ pub enum InContentDocumentationId {
     #[serde(rename = "Mermaid")]
     #[strum(to_string = "Mermaid")]
     Mermaid,
+    /// Inline and display math, numbering, and symbolic math from `Logic` blocks. Written in
+    /// `conundrum_docgen/templates/docs/embedded/in_content/math.cdrm`.
+    #[serde(rename = "Math")]
+    #[strum(to_string = "Math")]
+    Math,
 }
 
 impl InContentDocumentationId {
@@ -89,6 +94,7 @@ impl InContentDocumentationId {
             InContentDocumentationId::Conundrum => "conundrum",
             InContentDocumentationId::Code => "code-docs",
             InContentDocumentationId::Mermaid => "mermaid",
+            InContentDocumentationId::Math => "math",
         };
         format!("{}-{}.mdx", base_file_name, format)
     }

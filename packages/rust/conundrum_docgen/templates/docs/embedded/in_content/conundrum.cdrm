@@ -1,0 +1,104 @@
+# Conundrum Logic
+
+`Logic` blocks run code inside your note, like cells in a notebook, and show what it produced. The code is [Rhai](https://rhai.rs), a small scripting language that reads like a mix of Rust and JavaScript.
+
+````md
+<Logic>
+let radius = 2.0;
+PI() * radius * radius
+</Logic>
+````
+
+A block shows its last value: the final line, written without a semicolon. Use `<Logic inline>` for a result inside a sentence, and `render="both"` to show the code too.
+
+```long-docs
+### The language in a minute
+
+````md
+<Logic render="both">
+// Variables, with `let`.
+let masses = [1.0, 2.5, 4.0];
+
+// Functions, with `fn`. The last expression is the result.
+fn kinetic_energy(m, v) { 0.5 * m * v * v }
+
+// Loops, conditions and string interpolation.
+for m in masses {
+    if m > 2.0 {
+        print(`${m} kg at 3 m/s: ${kinetic_energy(m, 3.0)} J`);
+    }
+}
+
+kinetic_energy(2.0, 3.0)
+</Logic>
+````
+
+- Numbers are integers (`2`) or floats (`2.0`). Integer division drops the remainder (`7 / 2` is `3`), so write measurements as floats.
+- `print(…)` lines are shown with `render="all"`.
+- Arrays (`[1, 2, 3]`), maps (`#{ name: "Ada", year: 1843 }`) and strings work as you'd expect. Index from 0.
+
+### Sharing between blocks
+
+Every `fn` in any `Logic` block can be used by every other block in the note, and by the plotting components (`LinePlot`, `SurfacePlot` and the rest), wherever it's written. Variables stay inside their block.
+
+````md
+<Logic>
+fn celsius(f) { (f - 32.0) * 5.0 / 9.0 }
+</Logic>
+
+Water boils at <Logic inline>celsius(212.0)</Logic> °C.
+
+<LinePlot fn={(f) => celsius(f)} xMin={-40} xMax={212} />
+````
+
+### Numbers and arrays
+
+Math works on arrays element by element, like numpy: `linspace(0.0, 1.0, 5) * 2.0` is `[0.0, 0.5, 1.0, 1.5, 2.0]`, and `sin`, `exp`, `sqrt` and the rest apply to every item.
+
+| Helper | Returns |
+| --- | --- |
+| `linspace(start, end, count)` | `count` evenly spaced floats from `start` to `end`. |
+| `arange(start, end, step)` | Floats from `start` up to, but not including, `end`. |
+| `zeros(n)`, `ones(n)` | `n` zeros or ones. |
+| `sum(a)`, `mean(a)`, `std(a)` | The total, average and standard deviation. |
+| `min(a)`, `max(a)`, `cumsum(a)` | The smallest, largest and running total. |
+
+Because `+` adds arrays item by item, join two arrays with `append`.
+
+### Symbolic math
+
+Expressions can be kept exact and worked on symbolically. A block whose result is an expression shows it as typeset math.
+
+````md
+<Logic>
+let f = expr("x^2 * sin(x)");
+f.diff("x")
+</Logic>
+````
+
+| Method | Returns |
+| --- | --- |
+| `expr("x^2 + 1")`, `sym("x")` | An expression from text, or a symbol. Build them with `+ - * / **` too. |
+| `e.diff("x")`, `e.diff("x", n)` | The derivative, or the `n`th. |
+| `e.integrate("x")`, `e.integrate("x", a, b)` | The indefinite or definite integral. |
+| `e.limit("x", point)` | The limit. |
+| `e.taylor("x", point, order)` | The Taylor series, keeping terms below `order`. |
+| `e.solve("x")` | The values of `x` that make `e` zero. |
+| `e.simplify()`, `e.expand()`, `e.factor()` | The expression rewritten. |
+| `e.subs("x", 2)`, `e.value(#{ x: 2.0 })` | A substitution, or the value as a number. |
+| `e.latex()` | The LaTeX, as text. |
+| `e.lambdify()` | A fast numeric function: `f.at(1.5)`, or `f.at(linspace(0.0, 1.0, 50))` for many points. |
+
+This symbolic math comes from `cdrm_math`, an open-source crate that works in any Rhai program.
+
+### Limits
+
+So a runaway loop can't freeze the editor, a block stops after two million operations. Arrays hold up to 100,000 items and are shown with their first 50. `eval` isn't available.
+
+### When something goes wrong
+
+A block that fails shows its error in place of its result, with the line and column, and the error is listed with the note's rendering errors. Symbolic math errors say what was being done and, for common mistakes like unbalanced parentheses or `=` in an expression, how to fix it.
+
+
+See `Logic??` for the component's properties and `Math??` for writing equations by hand.
+```

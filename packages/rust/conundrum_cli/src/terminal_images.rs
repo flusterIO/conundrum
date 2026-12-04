@@ -7,7 +7,7 @@ use conundrum_lang::output::text::terminal_graphics::TerminalGraphics;
 /// Image protocols `cdrm print` can write.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ImageProtocol {
-    /// The kitty graphics protocol: Ghostty, kitty, Konsole.
+    /// The kitty graphics protocol: Ghostty, Rex, kitty, Konsole.
     Kitty,
     /// iTerm2's inline images: iTerm2, WezTerm.
     Iterm2,
@@ -29,8 +29,12 @@ pub fn detect_protocol() -> Option<ImageProtocol> {
     }
     let var = |name: &str| std::env::var(name).unwrap_or_default();
     let (term, program) = (var("TERM"), var("TERM_PROGRAM"));
+    // Rex is built on libghostty, so it speaks the same protocol. Its terminfo (`rex terminfo
+    // setup`) sets TERM=xterm-rex.
     if program == "ghostty"
        || term == "xterm-ghostty"
+       || term == "xterm-rex"
+       || program.eq_ignore_ascii_case("rex")
        || term.contains("kitty")
        || std::env::var_os("KITTY_WINDOW_ID").is_some()
        || std::env::var_os("KONSOLE_VERSION").is_some()
@@ -54,8 +58,8 @@ pub fn no_images_reason() -> String {
     if std::env::var_os("TMUX").is_some() {
         return String::from("running inside tmux, which doesn't pass images through");
     }
-    format!("this terminal isn't one that shows images (TERM={}, TERM_PROGRAM={}). Ghostty, kitty, Konsole, \
-             iTerm2 and WezTerm are supported; set CDRM_IMAGES=kitty or CDRM_IMAGES=iterm2 if yours is one of them",
+    format!("this terminal isn't one that shows images (TERM={}, TERM_PROGRAM={}). Ghostty, Rex, kitty, \
+             Konsole, iTerm2 and WezTerm are supported; set CDRM_IMAGES=kitty or CDRM_IMAGES=iterm2 if yours is one of them",
             std::env::var("TERM").unwrap_or_default(),
             std::env::var("TERM_PROGRAM").unwrap_or_default())
 }

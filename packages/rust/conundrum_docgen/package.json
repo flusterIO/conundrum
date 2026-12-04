@@ -8,6 +8,7 @@
     "docgen:cleanupGeneratedTypes": "tsx ../../../scripts/post_codegen_cleanup/post_codegen_cleanup.ts --ts-only && bash ./scripts/run_fluster_script.sh scripts/post_cross_language_modifications.ts",
     "docgen:copyDocumentationToRust": "bash ./scripts/run_fluster_script.sh scripts/documentation/write_content_by_in_content_doc_id.ts",
     "docgen:gatherComponentDocs": "bash ./scripts/run_fluster_script.sh scripts/gather_component_docs.ts",
+    "docgen:inContent": "RUSTC_BOOTSTRAP=conundrum_docgen cargo run --bin conundrum_docgen -- in-content",
     "docgen:internalDiagrams": "bash ./scripts/generate_internal_diagrams.sh",
     "docgen:main": "RUSTC_BOOTSTRAP=conundrum_docgen cargo run --bin conundrum_docgen",
     "docgen:writeComponentList": "bash ./scripts/run_fluster_script.sh scripts/documentation/write_embeddable_component_list_note.ts",

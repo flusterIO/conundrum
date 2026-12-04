@@ -53,7 +53,17 @@
             "dependsOn": [
                 "docgen:main",
                 "docgen:copyDocumentationToRust",
-                "docgen:cleanupGeneratedTypes"
+                "docgen:cleanupGeneratedTypes",
+                "docgen:inContent"
+            ]
+        },
+        "docgen:inContent": {
+            "inputs": [
+                "./src/documentation/in_content.rs",
+                "./templates/docs/embedded/in_content/**"
+            ],
+            "dependsOn": [
+                "docgen:copyDocumentationToRust"
             ]
         }
     }

@@ -1,0 +1,61 @@
+# Math
+
+Write math with LaTeX between dollar signs. Conundrum typesets it with KaTeX in Fluster and on the web, and draws it as images in terminals that support them.
+
+````md
+Inline math sits in a sentence: the energy is $E = mc^2$.
+
+$$
+\int_0^\infty e^{-x^2} \, dx = \frac{\sqrt{\pi}}{2}
+$$
+````
+
+- **Inline math** goes between single dollar signs, on one line.
+- **Display math** goes between double dollar signs, on its own lines, and is numbered.
+
+### Numbering and references
+
+Every display equation is numbered in order. Give one an id with `{#id}` right after the opening `$$`, then refer to it by number with `EqRef`. The number stays right as you add or move equations.
+
+````md
+$$ {#mass-energy}
+E = mc^2
+$$
+
+Equation <EqRef id="mass-energy" /> relates mass and energy.
+````
+
+Ids are letters, digits, `-` and `_`. See `EqRef??` for styling the reference.
+
+### Longer equations
+
+Display math can span as many lines as you like, so environments like `aligned` and `cases` work:
+
+````md
+$$
+\begin{aligned}
+\nabla \cdot \mathbf{E} &= \frac{\rho}{\varepsilon_0} \\
+\nabla \cdot \mathbf{B} &= 0
+\end{aligned}
+$$
+````
+
+Anything KaTeX supports works here: Greek letters, `\frac`, `\sqrt`, `\sum` and `\int` with limits, matrices (`pmatrix`, `bmatrix`), `\mathbf`, `\mathcal`, `\text{…}` and more. If KaTeX can't read a formula, the note's rendering errors show which one.
+
+### Math from code
+
+A `Logic` block can do symbolic math and show the result as an equation: derivatives, integrals, limits, Taylor series and solving.
+
+````md
+<Logic>
+expr("x^2 * sin(x)").diff("x")
+</Logic>
+
+The series for $\cos(x)$ starts <Logic inline>expr("cos(x)").taylor("x", 0, 6)</Logic>.
+````
+
+When a block's result is an expression, it's typeset like any other equation: display math for a block, inline math for `<Logic inline>`. See `Conundrum??` for everything blocks can do, including turning results into functions for plots.
+
+### In the terminal
+
+`cdrm print` and the `cdrm` TUI draw math as images in Ghostty, Rex, kitty, iTerm2, WezTerm and other terminals that show images, sized to match the text. Elsewhere math is printed as its LaTeX source. Set `CDRM_IMAGES=kitty` or `CDRM_IMAGES=iterm2` to force images on in a terminal `cdrm print` doesn't recognize, or `CDRM_IMAGES=off` to always print the source.
