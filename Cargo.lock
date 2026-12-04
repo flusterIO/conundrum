@@ -3255,7 +3255,7 @@ dependencies = [
 
 [[package]]
 name = "conundrum_cli"
-version = "0.1.8"
+version = "0.1.9"
 dependencies = [
  "anyhow",
  "assert_cmd",
@@ -3318,7 +3318,7 @@ dependencies = [
 
 [[package]]
 name = "conundrum_config"
-version = "0.1.8"
+version = "0.1.9"
 dependencies = [
  "anyhow",
  "clap-verbosity",
@@ -3362,7 +3362,7 @@ dependencies = [
 
 [[package]]
 name = "conundrum_db"
-version = "0.1.8"
+version = "0.1.9"
 dependencies = [
  "apalis-cron",
  "arrow-array",
@@ -3434,7 +3434,7 @@ dependencies = [
 
 [[package]]
 name = "conundrum_docgen"
-version = "0.1.8"
+version = "0.1.9"
 dependencies = [
  "askama 0.15.6",
  "clap",
@@ -3467,7 +3467,7 @@ dependencies = [
 
 [[package]]
 name = "conundrum_fs"
-version = "0.1.8"
+version = "0.1.9"
 dependencies = [
  "anyhow",
  "arrow-schema",
@@ -3497,7 +3497,7 @@ dependencies = [
 
 [[package]]
 name = "conundrum_lang"
-version = "0.1.8"
+version = "0.1.9"
 dependencies = [
  "anyhow",
  "arbitrary",
@@ -3649,7 +3649,7 @@ dependencies = [
 
 [[package]]
 name = "conundrum_lsp"
-version = "0.1.8"
+version = "0.1.9"
 dependencies = [
  "ariadne",
  "conundrum_lang",
@@ -3663,11 +3663,11 @@ dependencies = [
 
 [[package]]
 name = "conundrum_macro_traits"
-version = "0.1.8"
+version = "0.1.9"
 
 [[package]]
 name = "conundrum_macros"
-version = "0.1.8"
+version = "0.1.9"
 dependencies = [
  "conundrum_macro_traits",
  "convert_case 0.11.0",
@@ -3694,7 +3694,7 @@ dependencies = [
 
 [[package]]
 name = "conundrum_server_rs"
-version = "0.1.8"
+version = "0.1.9"
 dependencies = [
  "anyhow",
  "arrow-array",
@@ -3768,7 +3768,7 @@ dependencies = [
 
 [[package]]
 name = "conundrum_swift"
-version = "0.1.8"
+version = "0.1.9"
 dependencies = [
  "conundrum_lang",
  "tokio",
@@ -3777,7 +3777,7 @@ dependencies = [
 
 [[package]]
 name = "conundrum_tools"
-version = "0.1.8"
+version = "0.1.9"
 dependencies = [
  "lancedb",
  "pretty_env_logger",
@@ -3790,7 +3790,7 @@ dependencies = [
 
 [[package]]
 name = "conundrum_wasm"
-version = "0.1.8"
+version = "0.1.9"
 dependencies = [
  "conundrum_lang",
  "getrandom 0.3.4",

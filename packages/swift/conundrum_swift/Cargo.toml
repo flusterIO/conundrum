@@ -15,7 +15,7 @@ name = "conundrum_swift"
 
 [dependencies]
 uniffi = { workspace = true, features = ["tokio", "cli"] }
-conundrum_lang = { path = "../../rust/conundrum/", version = "0.1.8", features = ["db"] }
+conundrum_lang = { path = "../../rust/conundrum/", version = "0.1.9", features = ["db"] }
 
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]

@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.1.9 (2026-12-04)
+
+### Other changes
+
+- All symbolic math tests passing (27a90ce)
+- Generated plot components with claud (8c9fba5)
+- Commit before asking claude to create plots (9f5d7db)
+
 ## 0.1.8 (2026-12-03)
 
 ### Other changes
