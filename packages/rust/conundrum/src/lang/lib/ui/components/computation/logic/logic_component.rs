@@ -8,7 +8,11 @@ use crate::{
         elements::parsed_elements::ParsedElement,
         lib::ui::components::component_trait::ConundrumComponent,
         runtime::{
-            state::{conundrum_error_variant::ConundrumModalResult, parse_state::ConundrumModifier},
+            state::{
+                conundrum_error::{ConundrumError, ConundrumErrorPurpose},
+                conundrum_error_variant::ConundrumModalResult,
+                parse_state::ConundrumModifier,
+            },
             traits::{
                 conundrum_input::ArcState, fluster_component_result::ConundrumComponentResult,
                 html_js_component_result::HtmlJsComponentResult, markdown_component_result::MarkdownComponentResult,
@@ -112,8 +116,32 @@ impl LogicComponent {
     fn outcome(&self, res: &ArcState) -> Option<LogicOutcome> {
         match self.render {
             LogicRenderMode::Code => None,
-            _ => Some(Self::runtime(res).evaluate(&self.code)),
+            _ => Some(self.evaluate(res)),
         }
+    }
+
+    /// Runs the block, reporting an error to the note's warnings so the app can list it.
+    fn evaluate(&self, res: &ArcState) -> LogicOutcome {
+        let outcome = Self::runtime(res).evaluate(&self.code);
+        if let Some(error) = &outcome.error {
+            self.report(res, error);
+        }
+        outcome
+    }
+
+    /// Adds a problem with this block to the note's warnings. The message names the block by its
+    /// first line of code, since a note can have many.
+    fn report(&self, res: &ArcState, problem: &str) {
+        let first_line = self.code.lines().map(str::trim).find(|l| !l.is_empty()).unwrap_or("");
+        let excerpt: String = if first_line.chars().count() > 48 {
+            format!("{}…", first_line.chars().take(47).collect::<String>())
+        } else {
+            first_line.to_string()
+        };
+        let msg = if excerpt.is_empty() { String::from("Logic block") } else { format!("Logic block `{}`", excerpt) };
+        let mut warning = ConundrumError::from_msg_and_details(&msg, problem);
+        warning.purpose = Some(ConundrumErrorPurpose::SyntaxError);
+        res.write_arc().push_warning(warning);
     }
 
     fn code_block(&self) -> GeneralCodeBlock {
@@ -129,7 +157,7 @@ impl LogicComponent {
         if self.render == LogicRenderMode::Code {
             return format!(r#"<code class="cdrm-logic-inline-code">{}</code>"#, escape_html(&self.code));
         }
-        let outcome = Self::runtime(res).evaluate(&self.code);
+        let outcome = self.evaluate(res);
         match (&outcome.error, &outcome.value) {
             (Some(e), _) => self.html_error(e),
             (None, Some(v)) => match outcome.value_latex.as_deref().and_then(|l| math_html(l, false, res)) {
@@ -199,6 +227,7 @@ impl LogicComponent {
 impl HtmlJsComponentResult for LogicComponent {
     fn to_html_js_component(&self, res: ArcState) -> ConundrumModalResult<String> {
         if let Some(problem) = &self.prop_error {
+            self.report(&res, problem);
             return Ok(self.html_error(problem));
         }
         if self.inline {
@@ -229,7 +258,7 @@ impl MarkdownComponentResult for LogicComponent {
             if self.render == LogicRenderMode::Code {
                 return Ok(format!("`{}`", self.code));
             }
-            let outcome = Self::runtime(&res).evaluate(&self.code);
+            let outcome = self.evaluate(&res);
             if let (Some(latex), false, None) = (&outcome.value_latex, for_ai, &outcome.error) {
                 return Ok(format!("${}$", latex));
             }
@@ -241,7 +270,7 @@ impl MarkdownComponentResult for LogicComponent {
         }
         let mode = if for_ai && self.render == LogicRenderMode::Code { LogicRenderMode::Last } else { self.render };
         if mode != LogicRenderMode::Code {
-            let mut outcome = Self::runtime(&res).evaluate(&self.code);
+            let mut outcome = self.evaluate(&res);
             // Outside AI input, a symbolic result is written as display math after the text.
             let math = match (&outcome.value_latex, for_ai) {
                 (Some(latex), false) => outcome.value.take().map(|_| format!("$$\n{}\n$$", latex)),
@@ -265,7 +294,7 @@ impl PlainTextComponentResult for LogicComponent {
         if self.render == LogicRenderMode::Code {
             return Ok(self.code.clone());
         }
-        let output = Self::text_output(&Self::runtime(&res).evaluate(&self.code), self.render);
+        let output = Self::text_output(&self.evaluate(&res), self.render);
         Ok(if self.inline { output } else { format!("\n{}\n", output) })
     }
 }
@@ -414,6 +443,20 @@ mod tests {
     fn symbolic_errors_are_descriptive() {
         let html = render("<Logic>\nexpr(\"(x + 1\")\n</Logic>\n");
         assert!(html.contains("cdrm-logic-error") && html.contains("parentheses don&#39;t match"), "{}", html);
+    }
+
+    #[test]
+    fn errors_are_reported_as_warnings() {
+        let mut input = wrap_test_conundrum_content("<Logic>\nlet a = 1;\nundefined_fn(a)\n</Logic>\n");
+        let elements = parse_elements(&mut input).expect("Parses");
+        for e in &elements {
+            e.to_html_js_component(Arc::clone(&input.state)).expect("Renders");
+            e.to_html_js_component(Arc::clone(&input.state)).expect("Renders twice");
+        }
+        let warnings = input.state.read_arc().data.warnings.clone();
+        assert_eq!(warnings.len(), 1, "Reported once: {:?}", warnings);
+        assert_eq!(warnings[0].msg, "Logic block `let a = 1;`");
+        assert!(warnings[0].details.as_deref().unwrap_or("").contains("undefined_fn"), "{:?}", warnings);
     }
 
     #[test]

@@ -186,6 +186,16 @@ impl Default for ParseState {
 }
 
 impl ParseState {
+    /// Records a problem that didn't stop the note from rendering, for the app's error list
+    /// (`MdxParsingResult::warnings`). A problem reported again (a block rendered for more than
+    /// one output) is kept once.
+    pub fn push_warning(&mut self, warning: crate::lang::runtime::state::conundrum_error::ConundrumError) {
+        let seen = self.data.warnings.iter().any(|w| w.msg == warning.msg && w.details == warning.details);
+        if !seen {
+            self.data.warnings.push(warning);
+        }
+    }
+
     /// Applies the nested state found within a child element to the parent
     /// state.
     pub fn apply_nested_state(&mut self, s: Self) {
