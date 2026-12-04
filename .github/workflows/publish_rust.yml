@@ -110,6 +110,8 @@ jobs:
 
           publish_crate conundrum_macro_traits
           publish_crate conundrum_macros
+          # Before conundrum_lang, which depends on it.
+          publish_crate cdrm_math
           publish_crate conundrum_lang
           publish_crate conundrum_config
           publish_crate conundrum_fs

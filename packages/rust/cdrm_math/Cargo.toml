@@ -1,8 +1,9 @@
 [package]
 name = "cdrm_math"
-version = "0.1.0"
+# Released with the other workspace crates (scripts/release/version_rust.py bumps it).
+version.workspace = true
 edition = "2024"
-rust-version = "1.94"
+rust-version.workspace = true
 description = "Symbolic math for Rhai: calculus, algebra, Taylor series, LaTeX output and fast numeric functions, built on symplex."
 license = "MIT OR Apache-2.0"
 authors = ["Andrew Iglinski"]
