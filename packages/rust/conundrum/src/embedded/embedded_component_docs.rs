@@ -9,10 +9,11 @@ use crate::{
 };
 
 /// A simple lookup table for the embedded component-specific documentation, written by
-/// `conundrum_docgen` to `docs/index/components/` at the repository root as
-/// `<id>-<format>.mdx` (see [`EmbeddableComponentId::to_embedded_file_name`]).
+/// `conundrum_docgen` to `src/embedded/component_pages/` as `<id>-<format>.mdx` (see
+/// [`EmbeddableComponentId::to_embedded_file_name`]). They live inside the crate so they're
+/// part of the published package.
 #[derive(RustEmbed)]
-#[folder = "../../../docs/index/components/"]
+#[folder = "src/embedded/component_pages/"]
 pub struct EmbeddedComponentDocs;
 
 impl EmbeddedComponentDocs {

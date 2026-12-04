@@ -1,6 +1,7 @@
 //! # Component documentation
 //!
-//! Writes every embeddable component's documentation to `docs/index/components/`,
+//! Writes every embeddable component's documentation to
+//! `packages/rust/conundrum/src/embedded/component_pages/` (embedded by conundrum_lang),
 //! from the Rust component configs
 //! (`conundrum_lang::ecosystem::docgen::component_configs`): one file per
 //! `InContentDocumentationFormat`, named by
@@ -35,7 +36,7 @@ use crate::{
 };
 
 /// Where the pages are written, relative to the Conundrum repository root.
-pub const COMPONENT_DOCS_DIR: &str = "docs/index/components";
+pub const COMPONENT_DOCS_DIR: &str = "packages/rust/conundrum/src/embedded/component_pages";
 /// The in-content component docs (`<id>-full.mdx`), relative to the repository root.
 const EMBEDDED_COMPONENT_DOCS_DIR: &str = "packages/rust/conundrum/src/embedded/component_docs";
 

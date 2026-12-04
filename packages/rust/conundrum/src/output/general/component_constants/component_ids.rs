@@ -112,20 +112,16 @@ impl EmbeddableComponentId {
 mod tests {
     use strum::IntoEnumIterator;
 
-    use crate::{
-        embedded::in_content_documentation_id::get_file_names_in_dir,
-        testing::get_workspace_root::{self, get_workspace_root},
-    };
+    use crate::embedded::in_content_documentation_id::get_file_names_in_dir;
 
     use super::*;
 
     #[test]
     fn all_in_content_documentation_exists() {
-        let root = get_workspace_root();
         // Where `EmbeddedComponentDocs` embeds them from, written by conundrum_docgen.
-        let p = std::path::Path::new(&root).join("docs").join("index").join("components");
+        let p = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/embedded/component_pages");
         let file_names =
-            get_file_names_in_dir(&p).expect("Reads the docs/index/components directory without throwing an error.");
+            get_file_names_in_dir(&p).expect("Reads the component_pages directory without throwing an error.");
         for doc_format in InContentDocumentationFormat::iter() {
             for id in EmbeddableComponentId::iter() {
                 let file_name_should_exist = id.to_embedded_file_name(&doc_format.clone());

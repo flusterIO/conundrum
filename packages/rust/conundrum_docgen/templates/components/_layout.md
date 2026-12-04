@@ -1,5 +1,5 @@
 {#-
-  The layout every component's docs in docs/index/components render, once per format:
+  The layout every component's docs in packages/rust/conundrum/src/embedded/component_pages render, once per format:
   <id>-short.mdx (`Component?`) and <id>-full.mdx (`Component??`).
 
   Each component's own template (components/<slug>.md) extends this one and can
