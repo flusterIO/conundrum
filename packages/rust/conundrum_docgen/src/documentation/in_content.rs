@@ -17,6 +17,9 @@
 //! `<<DOCUMENTATION_CONSTANT:path>>` is replaced with the content of `path`, relative to the
 //! Conundrum repository root, for generated content like the component list.
 //!
+//! These sources aren't askama templates: `scripts/gather_generators.ts` skips this directory, so
+//! examples can use `{#id}`, `{{ }}` and the like freely.
+//!
 //! A new topic also needs an `InContentDocumentationId` variant mapped to its file name. These
 //! files take priority over Fluster's `docs/in_content_docs`: the `docgen:inContent` task runs
 //! after `docgen:copyDocumentationToRust`, so a file here overwrites the one Fluster wrote.

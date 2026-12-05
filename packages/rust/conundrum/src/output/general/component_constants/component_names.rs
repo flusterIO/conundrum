@@ -90,6 +90,9 @@ pub enum EmbeddableComponentName {
     #[serde(rename = "Video")]
     #[strum(to_string = "Video")]
     LocalVideo,
+    #[serde(rename = "Audio")]
+    #[strum(to_string = "Audio")]
+    Audio,
     #[serde(rename = "Logic")]
     #[strum(to_string = "Logic")]
     Logic,
@@ -157,6 +160,7 @@ impl EmbeddableComponentName {
             EmbeddableComponentName::Color => EmbeddableComponentId::Color,
             EmbeddableComponentName::Youtube => EmbeddableComponentId::Youtube,
             EmbeddableComponentName::LocalVideo => EmbeddableComponentId::LocalVideo,
+            EmbeddableComponentName::Audio => EmbeddableComponentId::Audio,
             EmbeddableComponentName::Logic => EmbeddableComponentId::Logic,
             EmbeddableComponentName::Plot => EmbeddableComponentId::LinePlot,
             EmbeddableComponentName::FigRef => EmbeddableComponentId::FigRef,

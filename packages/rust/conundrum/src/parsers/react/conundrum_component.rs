@@ -31,6 +31,7 @@ use crate::{
             media::{
                 color::color_component_model::ColorComponent,
                 image::image::Image,
+                audio::audio_component::AudioComponent,
                 video::{
                     local_video::local_video_component::LocalVideoComponent,
                     youtube::youtube_component::YoutubeComponent,
@@ -83,6 +84,7 @@ pub enum ConundrumComponentType {
     Color(ColorComponent),
     Youtube(YoutubeComponent),
     LocalVideo(LocalVideoComponent),
+    Audio(AudioComponent),
     // Computation
     Logic(LogicComponent),
     // Plotting
@@ -116,6 +118,7 @@ impl ConundrumComponentType {
             ConundrumComponentType::Toc(_) => true,
             ConundrumComponentType::Youtube(_) => true,
             ConundrumComponentType::LocalVideo(_) => true,
+            ConundrumComponentType::Audio(_) => true,
             ConundrumComponentType::Logic(l) => l.is_block_level(),
             ConundrumComponentType::FigRef(_) => false,
             ConundrumComponentType::LinePlot(p) => p.is_block_level(),
@@ -156,6 +159,7 @@ impl HtmlJsComponentResult for ConundrumComponentType {
             ConundrumComponentType::Color(s) => s.to_html_js_component(res),
             ConundrumComponentType::Youtube(s) => s.to_html_js_component(res),
             ConundrumComponentType::LocalVideo(s) => s.to_html_js_component(res),
+            ConundrumComponentType::Audio(s) => s.to_html_js_component(res),
             ConundrumComponentType::Logic(s) => s.to_html_js_component(res),
             ConundrumComponentType::FigRef(s) => s.to_html_js_component(res),
             ConundrumComponentType::LinePlot(s) => s.to_html_js_component(res),
@@ -191,6 +195,7 @@ impl PlainTextComponentResult for ConundrumComponentType {
             ConundrumComponentType::Color(s) => s.to_plain_text(res),
             ConundrumComponentType::Youtube(s) => s.to_plain_text(res),
             ConundrumComponentType::LocalVideo(s) => s.to_plain_text(res),
+            ConundrumComponentType::Audio(s) => s.to_plain_text(res),
             ConundrumComponentType::Logic(s) => s.to_plain_text(res),
             ConundrumComponentType::FigRef(s) => s.to_plain_text(res),
             ConundrumComponentType::LinePlot(s) => s.to_plain_text(res),
@@ -226,6 +231,7 @@ impl MarkdownComponentResult for ConundrumComponentType {
             ConundrumComponentType::Color(s) => s.to_markdown(res),
             ConundrumComponentType::Youtube(s) => s.to_markdown(res),
             ConundrumComponentType::LocalVideo(s) => s.to_markdown(res),
+            ConundrumComponentType::Audio(s) => s.to_markdown(res),
             ConundrumComponentType::Logic(s) => s.to_markdown(res),
             ConundrumComponentType::FigRef(s) => s.to_markdown(res),
             ConundrumComponentType::LinePlot(s) => s.to_markdown(res),
@@ -261,6 +267,7 @@ impl ConundrumComponentResult for ConundrumComponentType {
             ConundrumComponentType::Color(s) => s.to_conundrum_component(res),
             ConundrumComponentType::Youtube(s) => s.to_conundrum_component(res),
             ConundrumComponentType::LocalVideo(s) => s.to_conundrum_component(res),
+            ConundrumComponentType::Audio(s) => s.to_conundrum_component(res),
             ConundrumComponentType::Logic(s) => s.to_conundrum_component(res),
             ConundrumComponentType::FigRef(s) => s.to_conundrum_component(res),
             ConundrumComponentType::LinePlot(s) => s.to_conundrum_component(res),

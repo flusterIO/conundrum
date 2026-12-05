@@ -6,6 +6,7 @@ use askama::FastWritable;
 pub enum EmbeddedIcon {
     Copy,
     ChevronUp,
+    Play,
 }
 
 impl EmbeddedIcon {
@@ -17,6 +18,10 @@ impl EmbeddedIcon {
             }
             EmbeddedIcon::ChevronUp => {
                 let r = lucide_icons::Icon::ChevronUp;
+                String::from(r.unicode())
+            }
+            EmbeddedIcon::Play => {
+                let r = lucide_icons::Icon::Play;
                 String::from(r.unicode())
             }
         }

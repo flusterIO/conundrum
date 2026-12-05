@@ -35,6 +35,7 @@ use crate::{
             media::{
                 color::color_component_model::ColorComponent,
                 image::image::Image,
+                audio::audio_component::AudioComponent,
                 video::{
                     local_video::local_video_component::LocalVideoComponent,
                     youtube::youtube_component::YoutubeComponent,
@@ -151,6 +152,10 @@ lazy_static! {
         m.insert(EmbeddableComponentId::LocalVideo.to_string(),
                  Box::new(|props, children, state| {
                      LocalVideoComponent::from_props(props, children, state).map(ConundrumComponentType::LocalVideo)
+                 }));
+        m.insert(EmbeddableComponentId::Audio.to_string(),
+                 Box::new(|props, children, state| {
+                     AudioComponent::from_props(props, children, state).map(ConundrumComponentType::Audio)
                  }));
         m.insert(EmbeddableComponentId::Logic.to_string(),
                  Box::new(|props, children, state| {

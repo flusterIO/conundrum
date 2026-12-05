@@ -45,17 +45,19 @@ Anything KaTeX supports works here: Greek letters, `\frac`, `\sqrt`, `\sum` and 
 
 ### Math from code
 
-A `Logic` block can do symbolic math and show the result as an equation: derivatives, integrals, limits, Taylor series and solving.
+A `Logic` block can do symbolic math, like SymPy, and show the result as an equation. Make symbols with `sym`, then write expressions with ordinary operators and functions:
 
 ````md
 <Logic>
-expr("x^2 * sin(x)").diff("x")
+let x = sym("x");
+let f = x ** 2 * sin(x);
+f.diff(x)
 </Logic>
 
-The series for $\cos(x)$ starts <Logic inline>expr("cos(x)").taylor("x", 0, 6)</Logic>.
+The series for $\cos(x)$ starts <Logic inline>let x = sym("x"); cos(x).taylor(x, 0, 6)</Logic>.
 ````
 
-When a block's result is an expression, it's typeset like any other equation: display math for a block, inline math for `<Logic inline>`. See `Conundrum??` for everything blocks can do, including turning results into functions for plots.
+When a block's result is an expression, it's typeset like any other equation: display math for a block, inline math for `<Logic inline>`. See `Conundrum??` for derivatives, integrals, limits, solving, and turning results into functions for plots.
 
 ### In the terminal
 

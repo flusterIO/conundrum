@@ -5,11 +5,12 @@
 //! simplify and factor, print LaTeX, and turn results into fast numeric functions.
 //!
 //! ```rhai
-//! let f = expr("x^2 * sin(x)");
-//! let df = f.diff("x");             // 2 x sin(x) + x^2 cos(x)
+//! let x = sym("x");
+//! let f = x ** 2 * sin(x);
+//! let df = f.diff(x);               // 2 x sin(x) + x^2 cos(x)
 //! df.latex()                        // "x^{2} \cos\left(x\right) + 2 x \sin\left(x\right)"
-//! f.taylor("x", 0, 6)               // x^3 - x^5/6 + O(x^6)
-//! expr("x^2 - 4").solve("x")        // [-2, 2]
+//! f.taylor(x, 0, 6)                 // x^3 - x^5/6 + O(x^6)
+//! (x ** 2 - 4).solve(x)             // [-2, 2]
 //! let g = df.lambdify();            // a numeric function of x
 //! g.at([0.0, 0.5, 1.0])             // evaluated at each point
 //! ```

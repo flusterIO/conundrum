@@ -66,27 +66,48 @@ Because `+` adds arrays item by item, join two arrays with `append`.
 
 ### Symbolic math
 
-Expressions can be kept exact and worked on symbolically. A block whose result is an expression shows it as typeset math.
+Blocks work with exact, symbolic math, much like SymPy. Make symbols with `sym`, then build expressions from them with `+ - * / **` and functions like `sin`, `exp` and `sqrt`. A block whose result is an expression shows it as typeset math.
 
 ````md
 <Logic>
-let f = expr("x^2 * sin(x)");
-f.diff("x")
+let x = sym("x");
+let f = x ** 2 * sin(x);
+f.diff(x)
 </Logic>
+````
+
+`syms("x y z")` makes several symbols at once, as an array. Numbers stay exact in expressions, so `x / 3` keeps its ⅓.
+
+A `fn` doesn't care what it's given, so the same function works on symbols and on numbers:
+
+````md
+<Logic>
+fn kinetic_energy(m, v) { m * v ** 2 / 2 }
+
+let m = sym("m");
+let v = sym("v");
+kinetic_energy(m, v).diff(v)      // m v: momentum
+</Logic>
+
+With numbers it's a number: <Logic inline>kinetic_energy(2.0, 3.0)</Logic> J.
 ````
 
 | Method | Returns |
 | --- | --- |
-| `expr("x^2 + 1")`, `sym("x")` | An expression from text, or a symbol. Build them with `+ - * / **` too. |
-| `e.diff("x")`, `e.diff("x", n)` | The derivative, or the `n`th. |
-| `e.integrate("x")`, `e.integrate("x", a, b)` | The indefinite or definite integral. |
-| `e.limit("x", point)` | The limit. |
-| `e.taylor("x", point, order)` | The Taylor series, keeping terms below `order`. |
-| `e.solve("x")` | The values of `x` that make `e` zero. |
-| `e.simplify()`, `e.expand()`, `e.factor()` | The expression rewritten. |
-| `e.subs("x", 2)`, `e.value(#{ x: 2.0 })` | A substitution, or the value as a number. |
+| `sym("x")`, `syms("x y")` | A symbol, or an array of them. |
+| `e.diff(x)`, `e.diff(x, n)` | The derivative, or the `n`th. |
+| `e.integrate(x)`, `e.integrate(x, a, b)` | The indefinite or definite integral. |
+| `e.limit(x, point)` | The limit as `x` approaches `point`. |
+| `e.taylor(x, point, order)` | The Taylor series, keeping terms below `order`. |
+| `e.solve(x)` | The values of `x` that make `e` zero. To solve `a = b`, solve `a - b`. |
+| `e.simplify()`, `e.expand()`, `e.factor()`, `e.collect(x)` | The expression rewritten. |
+| `e.subs(x, y + 1)` | The expression with `x` replaced by a number or another expression. |
+| `e.value()`, `e.value(#{ x: 2.0 })` | The value as a number. |
+| `e.free_symbols()` | The symbols in the expression. |
 | `e.latex()` | The LaTeX, as text. |
-| `e.lambdify()` | A fast numeric function: `f.at(1.5)`, or `f.at(linspace(0.0, 1.0, 50))` for many points. |
+| `e.lambdify()`, `e.lambdify([x, y])` | A fast numeric function: `f.at(1.5)`, or `f.at(linspace(0.0, 1.0, 50))` for many points. |
+
+To write an expression as text instead, use `expr("x^2 + 2x")`. It accepts implicit multiplication (`2x`), `pi` and `e`.
 
 This symbolic math comes from `cdrm_math`, an open-source crate that works in any Rhai program.
 

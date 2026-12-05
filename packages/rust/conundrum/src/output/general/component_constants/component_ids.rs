@@ -80,6 +80,9 @@ pub enum EmbeddableComponentId {
     #[serde(rename = "video")]
     #[strum(to_string = "video")]
     LocalVideo,
+    #[serde(rename = "audio")]
+    #[strum(to_string = "audio")]
+    Audio,
     #[serde(rename = "logic")]
     #[strum(to_string = "logic")]
     Logic,

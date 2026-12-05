@@ -1,13 +1,19 @@
 # Conundrum to-do list (AI notes)
 
-
 Kept by Claude. Checked at the start of work and whenever a new goal might be in reach.
 Mark items `[x]` when done, with the date. (The repo's own `todo.md` at the root is Andrew's
 monorepo list; this one is separate.)
 
 ## Context
+
 - Fluster version 2 integrates the full Conundrum server, with all the database models
   implemented, as a robust memory layer. The items below feed into that.
+
+## Typst Integration
+
+- Typst editor, with at least syntax highlighting support (at least in the ghostty editor).
+- The ability to save their note as a pdf, directly in their assets which can be marked up, cited viewed like the other pdfs.
+- All rust typst integrations must go behind a `typst` feature.
 
 ## Blog UI (2026-12-03, not yet built in the website)
 
@@ -16,6 +22,7 @@ monorepo list; this one is separate.)
 `./ui/blog.css`). Settings: `BlogConfig` (conundrum_lang `ecosystem/glue/conundrum_web_types/
 blog_config.rs`), the `blog` key of `ProjectConfig`, copied into `NextJsConundrumOutput.blog`.
 Docs: Fluster repo `apps/website/cdrm/docs/blog/`. Keep them updated with API changes.
+
 - [ ] Regenerate typeshare + `cli_config.json` schema (BlogConfig was hand-added to conundrum.ts).
 - [ ] Post dates: needs a `date` front-matter field (FrontMatterResult is a DB/uniffi type).
 - [ ] The old `prebuilt_ui/blog/sidebar/*` client components are unused by the new UI.
@@ -27,6 +34,7 @@ Docs: Fluster repo `apps/website/cdrm/docs/blog/`. Keep them updated with API ch
 `@conundrum/ts/server` (`src/server/`, node:sqlite, Node >= 22.13): `loadConundrumOutput`,
 `openConundrumDatabase`, `searchConundrum`, `createSearchRoute`. Bump the schema version on both
 sides together. Search is prefix-per-word, no stemming.
+
 - [ ] Typeshare/schema for `BlogStorage` were hand-added; regenerate.
 - [ ] The blog UI's `?q=` search still filters in memory; could call `searchConundrum` instead.
 
@@ -35,6 +43,7 @@ sides together. Search is prefix-per-word, no stemming.
 `run_conundrum` honors `opts.target`. `ConundrumDocument::render_text` handles Markdown, plain text,
 `Terminal` (new) and MDX/JSX: compiled elements, blank lines tidied by `tidy_document`, no HTML
 template, footnotes left where they're written.
+
 - [x] Markdown for every element and component; plain text fixed (no more `todo!()`s in lists,
       tables, quotes, colors, mermaid). Block-level elements are separated with blank lines in one
       place: `ParsedElement::separate_text_block`.
@@ -88,6 +97,7 @@ Design: `docs/ai_notes/plotting.md`.
 ## Priority
 
 ### 1. Generic data table for any database model
+
 A TypeScript table component that can display **any** of our database models, with each cell
 rendered according to the kind of data in it: long-form content trimmed (with a way to expand),
 numeric cells with menus for numeric properties (sort, filter by range, formatting), and so on.
@@ -98,6 +108,7 @@ Andrew started this by hand once (`table_output/`, below): build on that code or
 when implementing, rather than adding a parallel version.
 
 **Rust (`packages/rust/conundrum`)**
+
 - [ ] Create `DataTableFieldType`: an enum listing every kind of cell the front end can render.
       Share it with TypeScript via `#[typeshare::typeshare]` (already used across the crate).
       Starting point for the variants (adjust as the cells get built):
@@ -105,20 +116,11 @@ when implementing, rather than adding a parallel version.
       (fixed set of values, e.g. from `renamed_enum!`), `List`, `Json`, `Binary`, `Vector`
       (embeddings; hidden by default), `Color`.
 - [ ] Add a method returning it to both field traits in
-      `src/ecosystem/db/db_traits/db_field.rs`:
-      - `DatabaseField::data_table_field_type() -> DataTableFieldType`
-      - `DatabaseFieldLarge::data_table_field_type_large() -> DataTableFieldType` (large types
-        usually map to `LongText` / `Binary`)
-- [ ] Implement it for every current implementor:
-      - `src/ecosystem/db/db_traits/impls/`: bool, f32, f64, int, u32, string, list, wrapped
-      - `src/lifted_models/primitives/`: bytes, case_insensitive_string, date_time, db_id,
-        db_id_single_instance
-      - `src/lifted_models/text/json_content.rs`
-      - `src/ecosystem/db/parameters/general/sort_order.rs`
-      - `src/output/parsing_result/front_matter.rs`
-      - `src/parsers/conundrum/color/`: color_pair, color_scheme_group, conundrum_color
-      - `src/ai/models/`: agent_primary_task, vector_mode, chat_message_sender,
-        user_message_input, chat_sender, vector_model, mcp_tool_name, mcp_tool_name_list
+      `src/ecosystem/db/db_traits/db_field.rs`: - `DatabaseField::data_table_field_type() -> DataTableFieldType` - `DatabaseFieldLarge::data_table_field_type_large() -> DataTableFieldType` (large types
+      usually map to `LongText` / `Binary`)
+- [ ] Implement it for every current implementor: - `src/ecosystem/db/db_traits/impls/`: bool, f32, f64, int, u32, string, list, wrapped - `src/lifted_models/primitives/`: bytes, case_insensitive_string, date_time, db_id,
+      db_id_single_instance - `src/lifted_models/text/json_content.rs` - `src/ecosystem/db/parameters/general/sort_order.rs` - `src/output/parsing_result/front_matter.rs` - `src/parsers/conundrum/color/`: color_pair, color_scheme_group, conundrum_color - `src/ai/models/`: agent_primary_task, vector_mode, chat_message_sender,
+      user_message_input, chat_sender, vector_model, mcp_tool_name, mcp_tool_name_list
 - [ ] Replace the existing, unused `src/ecosystem/db/table_output/` module: its `FieldTableType`
       (Number/Integer/Float/String/Date/Boolean) is an earlier version of this idea and its
       `TableFieldMap` (column key -> type, "to be used by the generateTableColumns function on the
@@ -130,6 +132,7 @@ when implementing, rather than adding a parallel version.
       `src/ecosystem/db/macros/`.
 
 **TypeScript**
+
 - [ ] Generic `DataTable<T>` that takes rows of any model plus that model's column map, and a
       `generateTableColumns(fieldMap)` that picks a cell renderer per `DataTableFieldType`.
       Likely home: `packages/typescript/conundrum_web_components`.
@@ -138,7 +141,8 @@ when implementing, rather than adding a parallel version.
       enum badges; list chips; collapsible JSON; ids (monospace + copy); binary (size only).
 
 **Open questions**
-- The trait method is per *type*, not per *field*: a `String` title and a `String` note body get
+
+- The trait method is per _type_, not per _field_: a `String` title and a `String` note body get
   the same `DataTableFieldType`. Long-form fields will need a field-level override (e.g. an
   attribute on the model field, or the `Large` trait choosing `LongText`). Decide before
   implementing.

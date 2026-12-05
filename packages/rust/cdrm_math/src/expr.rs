@@ -355,7 +355,7 @@ fn parse_error(source: &str, error: symplex::prelude::SymplexError) -> MathError
     } else if source.contains("**") {
         Some(String::from("write powers with `^`, e.g. `x^2`"))
     } else if source.contains('=') {
-        Some(String::from("an expression can't contain `=`; to solve `a = b`, use `expr(\"a - b\").solve(\"x\")`"))
+        Some(String::from("an expression can't contain `=`; to solve `a = b`, solve `a - b`, as in `(a - b).solve(x)`"))
     } else if source.chars().any(|c| matches!(c, '\\' | '{' | '}')) {
         Some(String::from("write the expression in plain math syntax (`sqrt(x)/2`), not LaTeX"))
     } else {

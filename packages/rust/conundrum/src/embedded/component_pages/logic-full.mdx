@@ -73,37 +73,43 @@ Math works on arrays element by element, like numpy: `+`, `-`, `*`, `/`, `%` and
 
 ### Symbolic math
 
-Blocks can also work with exact, symbolic expressions: derivatives, integrals, limits, Taylor series, solving and simplifying. When a block's result is an expression, it's shown as typeset math.
+Blocks can also work with exact, symbolic expressions, much like SymPy: derivatives, integrals, limits, Taylor series, solving and simplifying. Make symbols with `sym`, then build expressions with ordinary operators and functions. When a block's result is an expression, it's shown as typeset math.
 
 ````tsx -- title="logic-symbolic.cdrm"
 <Logic>
-expr("x^2 * sin(x)").diff("x")
+let x = sym("x");
+let f = x ** 2 * sin(x);
+f.diff(x)
 </Logic>
 
-The Taylor series of $\cos(x)$ is <Logic inline>expr("cos(x)").taylor("x", 0, 6)</Logic>.
+The Taylor series of $\cos(x)$ is <Logic inline>let x = sym("x"); cos(x).taylor(x, 0, 6)</Logic>.
 ````
 
-Make an expression from text with `expr("…")`, or build one from symbols: `let x = sym("x"); x ** 2 + 1`. Text accepts implicit multiplication (`2x`), `pi` and `e`. Functions like `sin`, `exp` and `sqrt` work on expressions as well as numbers.
+`sym("x")` makes a symbol and `syms("x y z")` an array of them. `+`, `-`, `*`, `/` and `**` combine symbols, expressions and numbers, and `sin`, `exp`, `sqrt` and the other math functions work on expressions as well as numbers. Numbers stay exact, so `x / 3` keeps its ⅓. A `fn` works on symbols and numbers alike: `fn f(t) { t ** 2 + 1 }` gives an expression for `f(sym("t"))` and a number for `f(2.0)`.
 
 | Method | Returns |
 | --- | --- |
-| `e.diff("x")`, `e.diff("x", n)` | The first or `n`th derivative. |
-| `e.integrate("x")`, `e.integrate("x", a, b)` | The indefinite or definite integral. |
-| `e.limit("x", point)` | The limit as `x` approaches `point`. |
-| `e.taylor("x", point, order)` | The Taylor (series) expansion about `point`, keeping terms below `order`. |
-| `e.solve("x")` | An array of the values of `x` that make `e` zero. To solve `a = b`, solve `a - b`. |
-| `e.simplify()`, `e.expand()`, `e.factor()`, `e.collect("x")`, `e.together()` | The expression rewritten. |
-| `e.subs("x", value)`, `e.subs(#{ x: 2, y: "t^2" })` | The expression with values or other expressions substituted. |
+| `e.diff(x)`, `e.diff(x, n)` | The first or `n`th derivative. |
+| `e.integrate(x)`, `e.integrate(x, a, b)` | The indefinite or definite integral. |
+| `e.limit(x, point)` | The limit as `x` approaches `point`. |
+| `e.taylor(x, point, order)` | The Taylor (series) expansion about `point`, keeping terms below `order`. |
+| `e.solve(x)` | An array of the values of `x` that make `e` zero. To solve `a = b`, solve `a - b`. |
+| `e.simplify()`, `e.expand()`, `e.factor()`, `e.collect(x)`, `e.together()` | The expression rewritten. |
+| `e.subs(x, value)`, `e.subs(#{ x: 2, y: t ** 2 })` | The expression with numbers or other expressions substituted. |
 | `e.value()`, `e.value(#{ x: 2.0 })` | The value as a number. |
+| `e.free_symbols()` | The symbols in the expression. |
 | `e.latex()` | The LaTeX for the expression, as text. |
-| `e.lambdify()`, `e.lambdify(["x", "y"])` | A fast numeric function of the expression's symbols. |
+| `e.lambdify()`, `e.lambdify([x, y])` | A fast numeric function of the expression's symbols. |
+
+To write an expression as text instead, use `expr("x^2 + 2x")`. It accepts implicit multiplication (`2x`), `pi` and `e`.
 
 A numeric function runs with `f.at(…)`: one value per variable, or arrays to evaluate many points at once, which is handy for plotting a derivative:
 
 ````tsx -- title="logic-lambdify.cdrm"
 <Logic>
-let dv = expr("x^3 - 2x").diff("x").lambdify();
-dv.at(linspace(-2.0, 2.0, 5))
+let x = sym("x");
+let slope = (x ** 3 - 2 * x).diff(x).lambdify();
+slope.at(linspace(-2.0, 2.0, 5))
 </Logic>
 ````
 

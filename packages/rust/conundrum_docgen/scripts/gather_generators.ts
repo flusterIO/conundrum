@@ -6,6 +6,11 @@ const root = path.resolve(__dirname, "../templates/docs/");
 
 const outputDir = path.resolve(__dirname, "../src/generated_generators/");
 
+// Everything in outputDir is generated here, so start clean: a template that was removed or renamed
+// would otherwise leave its module behind.
+fs.rmSync(outputDir, { recursive: true, force: true });
+fs.mkdirSync(outputDir, { recursive: true });
+
 const generateIndexFileRecursively = (dirPath: string): void => {
     const filePaths = fs.readdirSync(dirPath);
     const isDir = (p: string) => {
@@ -35,6 +40,10 @@ const generateIndexFileRecursively = (dirPath: string): void => {
 const files = globSync("**/*.{md,mdx,cdrm}", {
     absolute: false,
     cwd: root,
+    // In-content docs (`Math??`, `Code??`, …) aren't askama templates: `conundrum_docgen
+    // in-content` copies them into Conundrum's embedded docs as they are. As templates, their
+    // examples (`{#id}`, Rhai's `#{ … }` maps) would be read as askama syntax.
+    ignore: ["embedded/in_content/**"],
 });
 
 const outputPaths: Record<string, string> = {};
@@ -124,9 +133,11 @@ const pulloutPath = (s: string): string => {
     return s.replaceAll("::", "/").replaceAll("crate/generated_generators/", "");
 };
 
+/** A file name as a Rust enum variant: `conundrum_protocol` and `code-docs` become `ConundrumProtocol` and `CodeDocs`. */
 const formatName = (n: string): string => {
     return n
-        .split("_")
+        .split(/[^A-Za-z0-9]+/)
+        .filter((x) => x.length > 0)
         .map((x) => `${x[0].toUpperCase()}${x.slice(1)}`)
         .join("");
 };

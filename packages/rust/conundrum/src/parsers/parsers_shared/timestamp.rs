@@ -16,7 +16,7 @@ use crate::lang::runtime::{
 /// assumed to be minutes and seconds. If three components are passed, it will
 /// be applied as `minutes:seconds:hours`
 #[typeshare]
-#[derive(Debug, Serialize, Deserialize, Clone)]
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq)]
 pub struct Timestamp {
     pub min: i32,
     pub hours: Option<i32>,
@@ -66,6 +66,21 @@ pub fn timestamp<'a>(input: &mut ConundrumInput<'a>) -> ConundrumModalResult<Tim
         Ok(Timestamp { min: hours,
                        sec: min,
                        hours: None })
+    }
+}
+
+impl Timestamp {
+    /// The time in seconds.
+    pub fn total_seconds(&self) -> i64 {
+        self.hours.unwrap_or(0) as i64 * 3600 + self.min as i64 * 60 + self.sec as i64
+    }
+
+    /// The time as it's written in a link: `m:ss`, or `h:mm:ss` with hours.
+    pub fn clock(&self) -> String {
+        match self.hours {
+            Some(hours) => format!("{}:{:02}:{:02}", hours, self.min, self.sec),
+            None => format!("{}:{:02}", self.min, self.sec),
+        }
     }
 }
 

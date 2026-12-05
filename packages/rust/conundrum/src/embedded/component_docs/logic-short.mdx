@@ -25,6 +25,7 @@ The area is <Logic inline>PI() * 2.0 * 2.0</Logic> square meters.
 
 ````tsx -- title="logic-symbolic.cdrm"
 <Logic>
-expr("x^2 * sin(x)").diff("x")
+let x = sym("x");
+(x ** 2 * sin(x)).diff(x)
 </Logic>
 ````

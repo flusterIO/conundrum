@@ -1,6 +1,7 @@
 //! One config per component, mirroring the `*_component_config.ts` files.
 
 pub mod admonition;
+pub mod audio;
 pub mod bar_chart;
 pub mod card;
 pub mod color;

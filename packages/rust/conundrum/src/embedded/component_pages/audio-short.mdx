@@ -1,0 +1,15 @@
+## Audio
+
+Embed an audio recording from your library, like a lecture you recorded in Fluster, with the `<Audio />{:tsx}` component. Every recording has an `id`, shown and editable on the Assets page.
+
+````tsx
+<Audio id="lecture-4" title="Lecture 4: Entropy" />
+````
+
+Link to a moment in it, and the link plays it from there:
+
+````md
+[The proof of the second law](audio:lecture-4@12:30)
+````
+
+

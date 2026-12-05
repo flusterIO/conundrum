@@ -27,6 +27,7 @@ use crate::{
             state::{
                 conundrum_error::ConundrumError,
                 conundrum_error_variant::{ConundrumErrorVariant, ConundrumModalResult},
+                ui_params::is_library_asset_reference,
             },
             traits::{
                 conundrum_input::ArcState, conundrum_template::HTMLTemplatePossiblyRepresentable,
@@ -92,7 +93,7 @@ impl HTMLTemplatePossiblyRepresentable<AnyImageHtmlTemplate> for Image {
                                                                                                                              .as_ref()
                                                                                                                              .cloned()
                                                                                                                              .unwrap_or_default(),
-                                                                                                                src: self.src.clone(),
+                                                                                                                src: self.html_src(&state),
                                                                                                                 cover: self.cover
                                                                                                                            .map(|x| x.0)
                                                                                                                            .unwrap_or_default(),
@@ -106,7 +107,7 @@ impl HTMLTemplatePossiblyRepresentable<AnyImageHtmlTemplate> for Image {
                                                                                 .as_ref()
                                                                                 .cloned()
                                                                                 .unwrap_or_default(),
-                                                                   src: self.src.clone(),
+                                                                   src: self.html_src(&state),
                                                                    cover: self.cover
                                                                               .map(|x| x.0)
                                                                               .unwrap_or_default(),
@@ -115,6 +116,19 @@ impl HTMLTemplatePossiblyRepresentable<AnyImageHtmlTemplate> for Image {
                                                                                 .unwrap_or_default(),
                                                                    alt: self.alt.clone() }))
         }
+    }
+}
+
+impl Image {
+    /// The `src` for the page: a library name or path (`src="diagram"`) becomes the host's asset
+    /// URL when it has an asset library (Fluster's images), and anything else is used as written.
+    pub fn html_src(&self, state: &ArcState) -> ConundrumString {
+        if is_library_asset_reference(&self.src.0) {
+            if let Some(url) = state.read_arc().ui_params.asset_url("image", &self.src.0) {
+                return ConundrumString(url);
+            }
+        }
+        self.src.clone()
     }
 }
 

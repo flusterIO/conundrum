@@ -100,7 +100,8 @@ For starts, what happens if
                                                                    font_scalar: 1.0,
                                                                    math_font_scalar: 1.2,
                                                                    syntax_theme:
-                                                                       Some(SupportedCodeBlockTheme::Darkneon) } };
+                                                                       Some(SupportedCodeBlockTheme::Darkneon),
+                                                                   asset_base_url: None } };
     let r = run_conundrum(test_input).inspect_err(|e| {
                                          println!("Error: {:#?}", e);
                                      })

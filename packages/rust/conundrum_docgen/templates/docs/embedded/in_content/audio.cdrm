@@ -3,11 +3,33 @@
 Record a lecture, meeting or thought straight into the note you're writing. Fluster keeps recording while you type, links each moment you mark, and transcribes the recording on your device when you stop.
 
 - **Record:** click the microphone in the editor's toolbar on the Mac (or press ⌥⌘R), or tap the microphone button on iPad.
-- **Mark a moment:** press ⌥⌘K or click the flag while recording. A link to that moment goes into your note, like `⏱ 12:34`.
-- **Stop and save:** click the stop button. A link to the whole recording goes into your note, and transcription starts.
-- **Play:** click any recording or moment link. Playback starts at that moment, and the transcript follows along.
+- **Mark a moment:** press ⌥⌘K or click the flag while recording. A link to that moment goes into your note.
+- **Stop and save:** click the stop button. An `Audio` component for the recording goes into your note, and transcription starts.
+- **Play:** click the recording's card or any link to it. Playback starts at that moment, and the transcript follows along.
 
-```long-docs
+````md
+<Audio id="lecture-4" title="Lecture 4: Entropy" />
+
+The proof of the second law starts at [12:30](audio:lecture-4@12:30).
+````
+
+````long-docs
+### Ids
+
+Every recording has an id, like `lecture-4`: notes use it to embed the recording and link to it. A new recording gets one like `recording-2026-12-04-1530`. Change it on the **Assets** page, where all your recordings, images and (soon) 3D models live; ids use letters, digits, `-` and `_`. Notes that use the old id need the new one.
+
+### Embedding
+
+`<Audio id="lecture-4" />` shows the recording as a card with a play button. Give it a label with `title="Lecture 4: Entropy"`. See `Audio??` for its properties.
+
+### Links to moments
+
+```md
+[<Displayed text>](audio:<recording id>@<time>)
+```
+
+The time is `m:ss` or `h:mm:ss`. Leave it out, as in `[the lecture](audio:lecture-4)`, to play from the start. Links work anywhere in your notes, and in other notes too.
+
 ### While recording
 
 A bar floats at the bottom of the window, so the editor stays free for notes.
@@ -16,30 +38,22 @@ A bar floats at the bottom of the window, so the editor stays free for notes.
 | --- | --- |
 | Mark Moment | Puts a link to the current time in your note |
 | Pause and Resume | Pauses without ending the recording |
-| Stop and Save | Saves the recording and links it in your note |
+| Stop and Save | Saves the recording and puts it in your note |
 | Discard | Ends the recording and deletes it |
 
 Marked moments and the finished recording go wherever your cursor is. In the Ghostty editor they go at the end of the note.
 
 ### Playing back
 
-Clicking a link opens the player at the bottom of the window. Skip 15 seconds back or forward, drag the scrubber, or change the speed from 0.75× to 2×. The line being spoken shows next to the title.
+The player at the bottom of the window skips 15 seconds back or forward, scrubs, and plays from 0.75× to 2×. The line being spoken shows next to the title.
 
 Open the transcript to read the whole recording. The current line is highlighted, and clicking a line plays from there. Right-click a line to put a link to that moment in your note, or to quote the line with its link.
 
 On the Mac, the Audio menu has every control, and ⌥⌘P plays and pauses.
 
-### Links in your notes
+### The Assets page
 
-Recording links are ordinary Markdown links, so you can move, copy or rename them like any other link:
-
-````md
-🎙 [Lecture 4: Entropy](fluster-audio://play?id=<recording id>) (52:10)
-
-⏱ [18:42](fluster-audio://play?id=<recording id>&t=1122)
-````
-
-`t` is the time in seconds. Leave it out to play from the start. A link to a recording that hasn't synced to this device yet does nothing until it arrives.
+The Assets page lists your recordings with their ids, lengths and transcripts. Change a recording's title or id, play it, copy its `Audio` component or a link to it, or import audio files you recorded elsewhere. Imported files are transcribed too.
 
 ### Transcripts
 
@@ -47,7 +61,7 @@ Transcripts are made on your device with Apple's speech recognition, in your dev
 
 ### Storage and sync
 
-Recordings are saved in your Fluster library, not as files, at about 30 MB an hour. They sync to your other devices with the rest of your notes, transcripts included.
+Recordings are saved in your Fluster library, not as files, at about 30 MB an hour. They sync to your other devices with the rest of your notes, transcripts and ids included.
 
 ### Permissions
 
@@ -55,5 +69,5 @@ The first recording asks for access to the microphone. If you said no, allow Flu
 
 ### Elsewhere
 
-Recording and playback are part of the Fluster apps. Outside Fluster, in `cdrm print` or on the web, recording links show as plain links.
-```
+Recording and playback are part of the Fluster apps. Exported to Markdown, an `Audio` component becomes an `audio:` link; outside Fluster, the card and links are shown but don't play.
+````

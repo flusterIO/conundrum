@@ -1,0 +1,69 @@
+## Audio
+
+Embed an audio recording from your library, like a lecture you recorded in Fluster, with the `<Audio />{:tsx}` component. Every recording has an `id`, shown and editable on the Assets page.
+
+````tsx
+<Audio id="lecture-4" title="Lecture 4: Entropy" />
+````
+
+Link to a moment in it, and the link plays it from there:
+
+````md
+[The proof of the second law](audio:lecture-4@12:30)
+````
+
+
+### Properties
+
+| Property | Description |
+| --- | --- |
+| `id` | Required. The recording's id: letters, digits, `-` and `_`. |
+| `title` | The label on the card. Defaults to the id. |
+
+`Audio` also takes the sizable properties (`Sizable??`), so it can be floated, given a width, and so on.
+
+The card plays the recording in Fluster's player, at the bottom of the window. The player has speed controls and the recording's transcript, which follows along as it plays.
+
+### Recording
+
+Record straight into a note with the microphone button in the editor (⌥⌘R on the Mac). Fluster gives the recording an id like `recording-2026-12-04-1530` and puts an `Audio` component for it in your note. Rename it on the Assets page; the component and links in your notes need the new id too.
+
+While recording, Mark Moment (⌥⌘K) puts a link to the current moment in your note, like `[12:30](audio:recording-2026-12-04-1530@12:30)`.
+
+### Link syntax
+
+```md
+[<Displayed text>](audio:<recording id>@<time>)
+```
+
+The time is `m:ss` or `h:mm:ss`. Leave it out, as in `[the lecture](audio:lecture-4)`, to play from the start. Links work anywhere in your notes, not just next to the `Audio` component.
+
+### In other formats
+
+Exported to Markdown, the component becomes a link, `[🎙 Lecture 4: Entropy](audio:lecture-4)`; as plain text, its label. Only Fluster can play the recording: elsewhere, the card and links are shown but don't play.
+
+See `AudioIntegration??` for recording, transcripts and the player.
+
+
+### Reference
+
+| | |
+| --- | --- |
+| Names | `Audio` |
+| Categories | Media |
+| Placement | Block |
+
+### Snippets
+
+`audio`
+
+```md
+<Audio id="recordingId" />
+```
+
+`audio-titled`: With a label on the card
+
+```md
+<Audio id="recordingId" title="Lecture 1" />
+```
+

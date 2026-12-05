@@ -9,7 +9,7 @@ use crate::{
         traits::{conundrum_input::ArcState, html_js_component_result::HtmlJsComponentResult},
     },
     output::html::dom::dom_id::DOMId,
-    parsers::parsers_shared::timestamp::Timestamp,
+    parsers::{markdown::links::audio_timestamp::AudioTimestampLink, parsers_shared::timestamp::Timestamp},
 };
 
 #[typeshare]
@@ -22,7 +22,8 @@ pub enum MarkdownLinkTarget {
     /// This currently only supports linking to id's on the same page.
     DomId(DOMId),
     NoteId(String),
-    AudioTimestamp(Timestamp),
+    /// `audio:<id>@<time>`: a moment in an audio recording, played by the host app.
+    AudioTimestamp(AudioTimestampLink),
     VideoTimestamp(Timestamp),
 }
 
@@ -32,7 +33,7 @@ impl HtmlJsComponentResult for MarkdownLinkTarget {
             Self::Url(u) => Ok(u.clone()),
             Self::NoteId(n) => Ok(n.clone()),
             Self::VideoTimestamp(v) => v.to_html_js_component(Arc::clone(&res)),
-            Self::AudioTimestamp(a) => a.to_html_js_component(Arc::clone(&res)),
+            Self::AudioTimestamp(a) => Ok(a.to_string()),
             Self::DomId(d) => {
                 if d.0.starts_with("#") {
                     Ok(d.0.clone())

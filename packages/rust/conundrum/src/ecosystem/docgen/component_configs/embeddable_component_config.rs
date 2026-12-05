@@ -61,6 +61,7 @@ pub fn embeddable_component_configs() -> Vec<EmbeddableComponentConfig> {
         configs::image::config(),
         configs::color::config(),
         configs::youtube::config(),
+        configs::audio::config(),
         configs::logic::config(),
         configs::line_plot::config(),
         configs::scatter_plot::config(),
