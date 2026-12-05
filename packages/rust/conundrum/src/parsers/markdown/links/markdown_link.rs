@@ -31,6 +31,7 @@ use crate::{
         markdown::links::{
             audio_timestamp::audio_timestamp_link_target, general_link_target::general_link_target,
             link_by_dom_id::link_by_dom_id_target, markdown_link_target::MarkdownLinkTarget,
+            video_timestamp::video_timestamp_link_target,
         },
         parser_trait::ConundrumParser,
     },
@@ -66,8 +67,9 @@ impl PlainTextComponentResult for MarkdownLinkResult {
 
 impl HtmlJsComponentResult for MarkdownLinkResult {
     fn to_html_js_component(&self, res: ArcState) -> ConundrumModalResult<String> {
-        Ok(format!("<a href=\"{}\">{}</a>",
+        Ok(format!("<a href=\"{}\"{}>{}</a>",
                    self.url.to_html_js_component(Arc::clone(&res))?,
+                   self.url.html_link_attributes(),
                    self.text.render(Arc::clone(&res))?))
     }
 }
@@ -92,7 +94,8 @@ impl ConundrumParser<MarkdownLinkResult> for MarkdownLinkResult {
                                   input.input.reset(&start);
                               })?;
         let url: MarkdownLinkTarget =
-            alt((link_by_dom_id_target, audio_timestamp_link_target, general_link_target)).parse_next(input)?;
+            alt((link_by_dom_id_target, audio_timestamp_link_target, video_timestamp_link_target, general_link_target))
+                .parse_next(input)?;
 
         let state = Arc::clone(&input.state);
 

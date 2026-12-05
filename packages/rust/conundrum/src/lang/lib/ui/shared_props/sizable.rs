@@ -314,6 +314,15 @@ impl SizablePropsGroup {
                              SizableOption::Fit => "w-full text-center".to_string(),
                          });
         }
+        // Every size-type property (`width`, `height`, `maxWidth`, `maxHeight`) uses one scale, wide
+        // enough for an icon-sized image at one end and a full-width figure at the other:
+        //
+        // | none | small | smedium | medium | large | xl    | xxl   | full | fit     |
+        // | 32px | 128px | 192px   | 288px  | 432px | 640px | 896px | 100% | content |
+        //
+        // Fixed sizes never overflow: widths are capped at the container's width and heights at
+        // the window's. (`width="none"` keeps its old meaning: full width, hidden on wide screens.)
+        // The class names are written out in full so Tailwind finds them.
         if let Some(width) = &self.width {
             match output {
                 SizablePropsOutputTarget::Image => {
@@ -321,24 +330,12 @@ impl SizablePropsGroup {
                                      SizableOption::None => {
                                          "w-full @[768px]/mdx:hidden h-auto max-h-[min(768px,90vh)]".to_string()
                                      }
-                                     SizableOption::Small => {
-                                         "max-w-full @[450px]/mdx:w-[320px] h-auto max-h-[min(768px,90vh)]".to_string()
-                                     }
-                                     SizableOption::Smedium => {
-                                         "max-w-full @[550px]/mdx:w-[384px] h-auto max-h-[min(768px,90vh)]".to_string()
-                                     }
-                                     SizableOption::Medium => {
-                                         "max-w-full @[650px]/mdx:w-[448px] h-auto max-h-[min(768px,90vh)]".to_string()
-                                     }
-                                     SizableOption::Large => {
-                                         "max-w-full @[768px]/mdx:w-[576px] h-auto max-h-[min(768px,90vh)]".to_string()
-                                     }
-                                     SizableOption::Xl => {
-                                         "max-w-full @[1080px]/mdx:w-[672px] h-auto max-h-[min(768px,90vh)]".to_string()
-                                     }
-                                     SizableOption::Xxl => {
-                                         "max-w-full @[1080px]/mdx:w-[896px] h-auto max-h-[min(768px,90vh)]".to_string()
-                                     }
+                                     SizableOption::Small => "w-[128px] max-w-full h-auto".to_string(),
+                                     SizableOption::Smedium => "w-[192px] max-w-full h-auto".to_string(),
+                                     SizableOption::Medium => "w-[288px] max-w-full h-auto".to_string(),
+                                     SizableOption::Large => "w-[432px] max-w-full h-auto".to_string(),
+                                     SizableOption::Xl => "w-[640px] max-w-full h-auto".to_string(),
+                                     SizableOption::Xxl => "w-[896px] max-w-full h-auto".to_string(),
                                      SizableOption::Full => "w-full".to_string(),
                                      SizableOption::Fit => "w-auto".to_string(),
                                  });
@@ -349,12 +346,12 @@ impl SizablePropsGroup {
                 _ => {
                     classes.push(match width {
                                      SizableOption::None => "w-full @[768px]/mdx:hidden".to_string(),
-                                     SizableOption::Small => "w-full @[450px]/mdx:w-[320px]".to_string(),
-                                     SizableOption::Smedium => "w-full @[550px]/mdx:w-[384px]".to_string(),
-                                     SizableOption::Medium => "w-full @[650px]/mdx:w-[448px]".to_string(),
-                                     SizableOption::Large => "w-full @[768px]/mdx:w-[576px]".to_string(),
-                                     SizableOption::Xl => "w-full @[1080px]/mdx:w-[672px]".to_string(),
-                                     SizableOption::Xxl => "w-full @[1080px]/mdx:w-[896px]".to_string(),
+                                     SizableOption::Small => "w-[128px] max-w-full".to_string(),
+                                     SizableOption::Smedium => "w-[192px] max-w-full".to_string(),
+                                     SizableOption::Medium => "w-[288px] max-w-full".to_string(),
+                                     SizableOption::Large => "w-[432px] max-w-full".to_string(),
+                                     SizableOption::Xl => "w-[640px] max-w-full".to_string(),
+                                     SizableOption::Xxl => "w-[896px] max-w-full".to_string(),
                                      SizableOption::Full => "w-full".to_string(),
                                      SizableOption::Fit => "w-fit".to_string(),
                                  });
@@ -363,53 +360,30 @@ impl SizablePropsGroup {
         }
         if let Some(max_height) = &self.max_height {
             match output {
-                SizablePropsOutputTarget::Image => {
+                SizablePropsOutputTarget::Image | SizablePropsOutputTarget::ImageNested => {
                     classes.push(match max_height {
                                      SizableOption::None => "max-h-[min(32px,90vh)] w-auto".to_string(),
-                                     SizableOption::Small => "max-h-[min(320px,90vh)] w-auto".to_string(),
-                                     SizableOption::Smedium => "max-h-[min(384px,90vh)] w-auto".to_string(),
-                                     SizableOption::Medium => "max-h-[min(448px,90vh)] w-auto".to_string(),
-                                     SizableOption::Large => "max-h-[min(576px,90vh)] w-auto".to_string(),
-                                     SizableOption::Xl => "max-h-[min(672px,90vh)] w-auto".to_string(),
+                                     SizableOption::Small => "max-h-[min(128px,90vh)] w-auto".to_string(),
+                                     SizableOption::Smedium => "max-h-[min(192px,90vh)] w-auto".to_string(),
+                                     SizableOption::Medium => "max-h-[min(288px,90vh)] w-auto".to_string(),
+                                     SizableOption::Large => "max-h-[min(432px,90vh)] w-auto".to_string(),
+                                     SizableOption::Xl => "max-h-[min(640px,90vh)] w-auto".to_string(),
                                      SizableOption::Xxl => "max-h-[min(896px,90vh)] w-auto".to_string(),
                                      SizableOption::Full => "max-h-[min(100%,100vh)] w-auto".to_string(),
                                      SizableOption::Fit => "max-h-fit w-auto".to_string(),
                                  });
                 }
                 SizablePropsOutputTarget::ImageParent => {
-                    classes.push(match max_height {
-                                     SizableOption::None => "h-fit w-auto".to_string(),
-                                     SizableOption::Small => "h-fit w-auto".to_string(),
-                                     SizableOption::Smedium => "h-fit w-auto".to_string(),
-                                     SizableOption::Medium => "h-fit w-auto".to_string(),
-                                     SizableOption::Large => "h-fit w-auto".to_string(),
-                                     SizableOption::Xl => "h-fit w-auto".to_string(),
-                                     SizableOption::Xxl => "h-fit w-auto".to_string(),
-                                     SizableOption::Full => "h-fit w-auto".to_string(),
-                                     SizableOption::Fit => "h-fit w-auto".to_string(),
-                                 });
-                }
-                SizablePropsOutputTarget::ImageNested => {
-                    classes.push(match max_height {
-                                     SizableOption::None => "max-h-[min(32px,90vh)] w-auto".to_string(),
-                                     SizableOption::Small => "max-h-[min(320px,90vh)] w-auto".to_string(),
-                                     SizableOption::Smedium => "max-h-[min(384px,90vh)] w-auto".to_string(),
-                                     SizableOption::Medium => "max-h-[min(448px,90vh)] w-auto".to_string(),
-                                     SizableOption::Large => "max-h-[min(576px,90vh)] w-auto".to_string(),
-                                     SizableOption::Xl => "max-h-[min(672px,90vh)] w-auto".to_string(),
-                                     SizableOption::Xxl => "max-h-[min(896px,90vh)] w-auto".to_string(),
-                                     SizableOption::Full => "max-h-[min(100%,100vh)] w-auto".to_string(),
-                                     SizableOption::Fit => "max-h-fit w-auto".to_string(),
-                                 });
+                    classes.push("h-fit w-auto".to_string());
                 }
                 _ => {
                     classes.push(match max_height {
                                      SizableOption::None => "max-h-[min(32px,90vh)]".to_string(),
-                                     SizableOption::Small => "max-h-[min(320px,90vh)]".to_string(),
-                                     SizableOption::Smedium => "max-h-[min(384px,90vh)]".to_string(),
-                                     SizableOption::Medium => "max-h-[min(448px,90vh)]".to_string(),
-                                     SizableOption::Large => "max-h-[min(576px,90vh)]".to_string(),
-                                     SizableOption::Xl => "max-h-[min(672px,90vh)]".to_string(),
+                                     SizableOption::Small => "max-h-[min(128px,90vh)]".to_string(),
+                                     SizableOption::Smedium => "max-h-[min(192px,90vh)]".to_string(),
+                                     SizableOption::Medium => "max-h-[min(288px,90vh)]".to_string(),
+                                     SizableOption::Large => "max-h-[min(432px,90vh)]".to_string(),
+                                     SizableOption::Xl => "max-h-[min(640px,90vh)]".to_string(),
                                      SizableOption::Xxl => "max-h-[min(896px,90vh)]".to_string(),
                                      SizableOption::Full => "max-h-[min(100%,100vh)]".to_string(),
                                      SizableOption::Fit => "max-h-fit".to_string(),
@@ -418,29 +392,34 @@ impl SizablePropsGroup {
             }
         }
         if let Some(max_width) = &self.max_width {
-            classes.push(match max_width {
-                             SizableOption::None => "max-w-[32px]".to_string(),
-                             SizableOption::Small => "max-w-[320px]".to_string(),
-                             SizableOption::Smedium => "max-w-[384px]".to_string(),
-                             SizableOption::Medium => "max-w-[448px]".to_string(),
-                             SizableOption::Large => "max-w-[576px]".to_string(),
-                             SizableOption::Xl => "max-w-[672px]".to_string(),
-                             SizableOption::Xxl => "max-w-[896px]".to_string(),
-                             SizableOption::Full => "max-w-full".to_string(),
-                             SizableOption::Fit => "max-w-fit".to_string(),
-                         });
+            let max_width_class = match max_width {
+                SizableOption::None => "max-w-[32px]",
+                SizableOption::Small => "max-w-[128px]",
+                SizableOption::Smedium => "max-w-[192px]",
+                SizableOption::Medium => "max-w-[288px]",
+                SizableOption::Large => "max-w-[432px]",
+                SizableOption::Xl => "max-w-[640px]",
+                SizableOption::Xxl => "max-w-[896px]",
+                SizableOption::Full => "max-w-full",
+                SizableOption::Fit => "max-w-fit",
+            };
+            match output {
+                // An image keeps its proportions as its width is capped.
+                SizablePropsOutputTarget::Image => classes.push(format!("{} h-auto", max_width_class)),
+                _ => classes.push(max_width_class.to_string()),
+            }
         }
         if let Some(height) = &self.height {
             match output {
                 SizablePropsOutputTarget::Image => {
                     classes.push(match height {
                                      SizableOption::None => "h-fit w-auto".to_string(),
-                                     SizableOption::Small => "h-24 w-auto".to_string(),
-                                     SizableOption::Smedium => "h-32 w-auto".to_string(),
-                                     SizableOption::Medium => "h-48 w-auto".to_string(),
-                                     SizableOption::Large => "h-64 w-auto".to_string(),
-                                     SizableOption::Xl => "h-96 w-auto".to_string(),
-                                     SizableOption::Xxl => "h-screen w-auto".to_string(),
+                                     SizableOption::Small => "h-[min(128px,90vh)] w-auto".to_string(),
+                                     SizableOption::Smedium => "h-[min(192px,90vh)] w-auto".to_string(),
+                                     SizableOption::Medium => "h-[min(288px,90vh)] w-auto".to_string(),
+                                     SizableOption::Large => "h-[min(432px,90vh)] w-auto".to_string(),
+                                     SizableOption::Xl => "h-[min(640px,90vh)] w-auto".to_string(),
+                                     SizableOption::Xxl => "h-[min(896px,90vh)] w-auto".to_string(),
                                      SizableOption::Full => "h-full w-auto".to_string(),
                                      SizableOption::Fit => "h-fit w-auto".to_string(),
                                  });
@@ -451,12 +430,12 @@ impl SizablePropsGroup {
                 _ => {
                     classes.push(match height {
                                      SizableOption::None => "h-fit".to_string(),
-                                     SizableOption::Small => "h-24".to_string(),
-                                     SizableOption::Smedium => "h-32".to_string(),
-                                     SizableOption::Medium => "h-48".to_string(),
-                                     SizableOption::Large => "h-64".to_string(),
-                                     SizableOption::Xl => "h-96".to_string(),
-                                     SizableOption::Xxl => "h-screen".to_string(),
+                                     SizableOption::Small => "h-[min(128px,90vh)]".to_string(),
+                                     SizableOption::Smedium => "h-[min(192px,90vh)]".to_string(),
+                                     SizableOption::Medium => "h-[min(288px,90vh)]".to_string(),
+                                     SizableOption::Large => "h-[min(432px,90vh)]".to_string(),
+                                     SizableOption::Xl => "h-[min(640px,90vh)]".to_string(),
+                                     SizableOption::Xxl => "h-[min(896px,90vh)]".to_string(),
                                      SizableOption::Full => "h-full".to_string(),
                                      SizableOption::Fit => "h-fit".to_string(),
                                  });
@@ -516,16 +495,17 @@ impl SizablePropsGroup {
                          });
         }
         if let Some(margin_bottom) = &self.margin_bottom {
+            // Was a copy of `height`'s classes; now the same scale as `marginTop`.
             classes.push(match margin_bottom {
-                             SizableOption::None => "h-fit".to_string(),
-                             SizableOption::Small => "h-24".to_string(),
-                             SizableOption::Smedium => "h-32".to_string(),
-                             SizableOption::Medium => "h-48".to_string(),
-                             SizableOption::Large => "h-64".to_string(),
-                             SizableOption::Xl => "h-96".to_string(),
-                             SizableOption::Xxl => "h-screen".to_string(),
-                             SizableOption::Full => "h-full".to_string(),
-                             SizableOption::Fit => "h-fit".to_string(),
+                             SizableOption::None => "mb-0".to_string(),
+                             SizableOption::Small => "mb-2".to_string(),
+                             SizableOption::Smedium => "mb-3".to_string(),
+                             SizableOption::Medium => "mb-4".to_string(),
+                             SizableOption::Large => "mb-6".to_string(),
+                             SizableOption::Xl => "mb-8".to_string(),
+                             SizableOption::Xxl => "mb-12".to_string(),
+                             SizableOption::Full => "mb-16".to_string(),
+                             SizableOption::Fit => "mb-auto".to_string(),
                          });
         }
         if let Some(margin_y) = &self.margin_y {
@@ -748,5 +728,47 @@ impl FastWritable for SizablePropsGroup {
         self.as_class(crate::lang::lib::ui::shared_props::sizable::SizablePropsOutputTarget::General)
             .as_str()
             .write_into(dest, values)
+    }
+}
+
+#[cfg(test)]
+mod size_scale_tests {
+    use super::*;
+
+    fn classes(group: SizablePropsGroup, target: SizablePropsOutputTarget) -> String {
+        group.as_class(target)
+    }
+
+    #[test]
+    fn small_images_are_small() {
+        let group = SizablePropsGroup { max_width: Some(SizableOption::Small),
+                                        ..Default::default() };
+        assert!(classes(group, SizablePropsOutputTarget::Image).contains("max-w-[128px]"));
+        let group = SizablePropsGroup { max_height: Some(SizableOption::Small),
+                                        ..Default::default() };
+        assert!(classes(group, SizablePropsOutputTarget::Image).contains("max-h-[min(128px,90vh)]"));
+    }
+
+    #[test]
+    fn the_scale_grows() {
+        let sizes = [SizableOption::Small,
+                     SizableOption::Smedium,
+                     SizableOption::Medium,
+                     SizableOption::Large,
+                     SizableOption::Xl,
+                     SizableOption::Xxl];
+        let expected = ["128px", "192px", "288px", "432px", "640px", "896px"];
+        for (size, px) in sizes.into_iter().zip(expected) {
+            let group = SizablePropsGroup { width: Some(size),
+                                            ..Default::default() };
+            assert!(classes(group, SizablePropsOutputTarget::Image).contains(&format!("w-[{}]", px)));
+        }
+    }
+
+    #[test]
+    fn margin_bottom_is_a_margin() {
+        let group = SizablePropsGroup { margin_bottom: Some(SizableOption::Medium),
+                                        ..Default::default() };
+        assert_eq!(classes(group, SizablePropsOutputTarget::General), "mb-4");
     }
 }

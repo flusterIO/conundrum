@@ -32,7 +32,7 @@ impl Default for UIParams {
 
 impl UIParams {
     /// The URL of an asset in the host's library, when the host has one: `kind` is the library
-    /// (`image`, `audio`) and `name` the asset's name or path there.
+    /// (`image`, `audio`, `model`, `video`, …) and `name` the asset's name or path there.
     pub fn asset_url(&self, kind: &str, name: &str) -> Option<String> {
         let base = self.asset_base_url.as_ref().filter(|b| !b.is_empty())?;
         Some(format!("{}{}/{}", base, kind, encode_asset_path(name.trim())))

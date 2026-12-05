@@ -1,0 +1,68 @@
+## Video
+
+Play a video from your library right in a note with the `<Video />{:tsx}` component: a demonstration you filmed, a clip from your Photos library, or a video file you imported. Every video has an `id`, shown and editable on the Assets page.
+
+````tsx
+<Video id="titration-demo" title="Titration, slowed down" />
+````
+
+
+### Properties
+
+| Property | Description |
+| --- | --- |
+| `id` | The video's id: letters, digits, `-` and `_`. Required unless you give `src`. |
+| `src` | A video's URL, to play a video that isn't in your library: `src="https://example.com/demo.mp4"`. |
+| `title` | A caption under the video. |
+
+`Video` also takes the sizable properties (`Sizable??`); it's 720px wide at most unless you give it a `maxWidth` or `width`.
+
+### Linking to a moment
+
+Link to a moment in a video, the same way as in a recording: the link plays the video from there.
+
+````md
+[The color change](video:titration-demo@1:20)
+````
+
+Times are `m:ss` or `h:mm:ss`; without one (`video:titration-demo`) the video plays from the start. When the note embeds the video, the link scrolls to it and plays it right there; this works for a `<Youtube />{:tsx}` video with that `id` too. Otherwise Fluster opens the video in its player. On the Assets page, **Link to This Moment** puts a link to where the preview is into the note you're editing.
+
+### Adding videos
+
+On the Assets page, choose **Videos**, then **Add from Photos** or **Import**. MP4 and QuickTime (`.mov`) videos are kept as they are; other formats are converted to MP4, so every note can play them. Use **Replace File…** to swap a video's file while keeping its id, so notes that embed it show the new one.
+
+Videos up to the sync limit (100 MB unless you change it in Settings › Videos) sync to your other devices with their ids, and travel with notes you share. A larger video stays on the device you added it on; your other devices list it, and show it as on another device.
+
+### In other formats
+
+Exported to Markdown, the component becomes its label, `🎬 Titration, slowed down`, and links stay links; as plain text, `Video: Titration, slowed down`. Tools without a video library show a card with the label instead of the player, and links to videos that aren't in the note don't play.
+
+
+### Reference
+
+| | |
+| --- | --- |
+| Names | `Video` |
+| Categories | Media |
+| Placement | Block |
+
+### Snippets
+
+`video`
+
+```md
+<Video id="videoId" />
+```
+
+`video-titled`: With a caption
+
+```md
+<Video id="videoId" title="Caption" />
+```
+
+`video-url`: From a URL instead of your library
+
+```md
+<Video src="https://example.com/video.mp4" />
+```
+

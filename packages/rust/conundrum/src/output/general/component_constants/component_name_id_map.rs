@@ -29,6 +29,7 @@ lazy_static! {
         map.insert(EmbeddableComponentName::Youtube, EmbeddableComponentId::Youtube);
         map.insert(EmbeddableComponentName::LocalVideo, EmbeddableComponentId::LocalVideo);
         map.insert(EmbeddableComponentName::Audio, EmbeddableComponentId::Audio);
+        map.insert(EmbeddableComponentName::Model, EmbeddableComponentId::Model);
         map.insert(EmbeddableComponentName::Logic, EmbeddableComponentId::Logic);
         map.insert(EmbeddableComponentName::Plot, EmbeddableComponentId::LinePlot);
         map.insert(EmbeddableComponentName::FigRef, EmbeddableComponentId::FigRef);

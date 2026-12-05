@@ -191,7 +191,9 @@ component_pages! {
     Image => ImagePage, "components/image.md";
     Color => ColorPage, "components/color.md";
     Youtube => YoutubePage, "components/youtube.md";
+    LocalVideo => VideoPage, "components/video.md";
     Audio => AudioPage, "components/audio.md";
+    Model => ModelPage, "components/model.md";
     Logic => LogicPage, "components/logic.md";
     FigRef => FigRefPage, "components/fig-ref.md";
     LinePlot => LinePlotPage, "components/line-plot.md";

@@ -1,0 +1,28 @@
+<figure id="model-{{ id }}" data-cdrm-model="{{ id }}" class="{{ self.container_classes() }}">
+    {% if apple_model_element %}{% if let Some(src) = src %}
+    <model class="cdrm-model block w-full rounded-lg"{{ self.model_attributes()|safe }}>
+        <source src="{{ src|safe }}" type="{{ self.mime_type() }}">
+    </model>
+    {% endif %}{% else %}{% if let Some(poster) = poster %}{% if let Some(src) = src %}
+    <a href="{{ src|safe }}" rel="ar" class="cdrm-model-poster block w-full rounded-lg border bg-fd-card overflow-hidden" style="aspect-ratio: 4 / 3;" title="Open {{ self.label() }} in 3D">
+        <img src="{{ poster|safe }}" alt="{{ self.label() }}" class="w-full h-full object-contain" loading="lazy" onerror="this.parentElement.remove()">
+    </a>
+    {% endif %}{% endif %}{% endif %}
+    {% if let Some(src) = src %}
+    <a href="{{ src|safe }}" class="flex items-center gap-3 px-3 py-2 rounded-lg border bg-fd-card text-fd-card-foreground no-underline cursor-pointer" title="Open {{ self.label() }} in 3D">
+        <span class="font-lucide flex items-center justify-center shrink-0 w-9 h-9 rounded-full bg-fd-primary text-fd-primary-foreground" aria-hidden="true">{{ self.icon() }}</span>
+        <span class="flex flex-col min-w-0">
+            <span class="font-medium truncate">{{ self.label() }}</span>
+            <span class="text-xs text-fd-muted-foreground truncate">3D model · {{ id }}</span>
+        </span>
+    </a>
+    {% else %}
+    <div class="flex items-center gap-3 px-3 py-2 rounded-lg border bg-fd-card text-fd-card-foreground">
+        <span class="font-lucide flex items-center justify-center shrink-0 w-9 h-9 rounded-full bg-fd-primary text-fd-primary-foreground" aria-hidden="true">{{ self.icon() }}</span>
+        <span class="flex flex-col min-w-0">
+            <span class="font-medium truncate">{{ self.label() }}</span>
+            <span class="text-xs text-fd-muted-foreground truncate">3D model · {{ id }}</span>
+        </span>
+    </div>
+    {% endif %}
+</figure>

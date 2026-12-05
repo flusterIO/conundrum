@@ -1,0 +1,16 @@
+<figure {% if let Some(dom_id) = self.dom_id() %}id="{{ dom_id }}" {% endif %}{% if let Some(id) = id %}data-cdrm-video="{{ id }}" {% endif %}class="{{ self.container_classes() }}">
+    {% if let Some(src) = src %}
+    <video class="cdrm-video block w-full rounded-lg bg-black" controls playsinline preload="metadata" src="{{ src|safe }}"{% if let Some(poster) = poster %} poster="{{ poster|safe }}"{% endif %} title="{{ self.label() }}"></video>
+    {% if let Some(caption) = self.caption() %}
+    <figcaption class="text-sm text-fd-muted-foreground">{{ caption }}</figcaption>
+    {% endif %}
+    {% else %}
+    <div class="flex items-center gap-3 px-3 py-2 rounded-lg border bg-fd-card text-fd-card-foreground">
+        <span class="font-lucide flex items-center justify-center shrink-0 w-9 h-9 rounded-full bg-fd-primary text-fd-primary-foreground" aria-hidden="true">{{ self.icon() }}</span>
+        <span class="flex flex-col min-w-0">
+            <span class="font-medium truncate">{{ self.label() }}</span>
+            <span class="text-xs text-fd-muted-foreground truncate">Video{% if let Some(id) = id %} · {{ id }}{% endif %}</span>
+        </span>
+    </div>
+    {% endif %}
+</figure>

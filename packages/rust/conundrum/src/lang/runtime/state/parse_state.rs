@@ -67,6 +67,11 @@ pub enum ConundrumModifier {
     /// all have the proper listeners applied. So far it comes out to only about
     /// 200 lines of javascript.
     EmbedJavascript,
+    /// Render `Model` components with Apple's HTML `<model>` element, which shows the model in 3D
+    /// in the page. Set it only where the page will be shown by a browser that supports it:
+    /// Safari 27 (WebKit on iOS, iPadOS and macOS 27) and Safari on visionOS. Without it, a model
+    /// is shown as its picture (the host's thumbnail), which opens the host's 3D viewer.
+    UseAppleModelElement,
 }
 
 #[typeshare]

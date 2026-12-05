@@ -1,0 +1,49 @@
+## Model
+
+Embed a 3D model from your library with the `<Model />{:tsx}` component: an object you captured on the iPad, a model made from photos on the Mac, or a USDZ file you imported. Every model has an `id`, shown and editable on the Assets page.
+
+````tsx
+<Model id="lunar-lander" title="Apollo lunar module" />
+````
+
+
+### Properties
+
+| Property | Description |
+| --- | --- |
+| `id` | Required. The model's id: letters, digits, `-` and `_`. |
+| `title` | The label on the card. Defaults to the id. |
+
+`Model` also takes the sizable properties (`Sizable??`); it's 640px wide at most unless you give it a `maxWidth` or `width`.
+
+### Viewing
+
+On iPadOS and macOS 27, the model is shown in 3D right in the note, with Apple's HTML `<model>` element: drag to turn it. On earlier systems the note shows the model's picture instead. Either way, a card below it, or the picture, opens the model in Fluster's viewer, where you can turn it, zoom, and on iPad place it in your room.
+
+Tools that render Conundrum themselves turn on the 3D view with the `UseAppleModelElement` modifier, for browsers that support `<model>`.
+
+### Rotation
+
+In the 3D view, drag in any direction to turn the model all the way around, like in Fluster's viewer. On a touch screen, swipe sideways to turn it; swiping up and down scrolls the note. The `rotation` property changes that:
+
+| `rotation` | |
+| --- | --- |
+| `free` (default) | Turns any way, all the way around. |
+| `turntable` | Spins around like on a turntable; tilting it springs back level. This is Safari's own orbit mode. |
+| `none` | Stays still. |
+
+```md
+<Model id="lunar-lander" rotation="turntable" />
+```
+
+### Making models
+
+- **iPad:** on the Assets page, choose **Capture Object**. Walk around the object while Fluster takes photos, and it builds the model on the iPad. This needs an iPad with a LiDAR Scanner.
+- **Mac:** choose **Make from Photos…** and pick a folder of photos of an object, taken all the way around it. Use **Replace File…** to swap a model's file while keeping its id, so notes that embed it show the new one.
+- **Either:** import USDZ files. The Mac also imports glTF (`.glb`, `.gltf`) and converts it to USDZ.
+
+Models sync to your other devices with their ids.
+
+### In other formats
+
+Exported to Markdown, the component becomes its label, `🧊 Apollo lunar module`; as plain text, `3D model: Apollo lunar module`.

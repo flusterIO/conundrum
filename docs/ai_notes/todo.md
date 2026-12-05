@@ -4,6 +4,14 @@ Kept by Claude. Checked at the start of work and whenever a new goal might be in
 Mark items `[x]` when done, with the date. (The repo's own `todo.md` at the root is Andrew's
 monorepo list; this one is separate.)
 
+## TVOS
+
+- [ ] Template out complete TVOS application, important for classroom and other research support.
+
+## iPhone
+
+- [ ] Create iphone application for portability of notes, primarily as a notes viewer and input device for other types of content like audio, images, and even video.
+
 ## Context
 
 - Fluster version 2 integrates the full Conundrum server, with all the database models
@@ -11,9 +19,15 @@ monorepo list; this one is separate.)
 
 ## Typst Integration
 
-- Typst editor, with at least syntax highlighting support (at least in the ghostty editor).
+- Typst editor in Fluster, with at least syntax highlighting support (at least in the ghostty editor), if not a completely integrated lsp via tinymist or an existing opensource, rust powered Typst lsp.
 - The ability to save their note as a pdf, directly in their assets which can be marked up, cited viewed like the other pdfs.
 - All rust typst integrations must go behind a `typst` feature.
+
+## Conundrum LSP
+
+- Complete available property names from within a component, similar to react/tsx lsp.
+- Improve regular, component snippets. They currently don't expand at certain locations within the note.
+- Integrate the Rhaii lsp in the proper locations (Logic blocks)! This is critical for the usability of conundrum as a viable academic templating language.
 
 ## Blog UI (2026-12-03, not yet built in the website)
 

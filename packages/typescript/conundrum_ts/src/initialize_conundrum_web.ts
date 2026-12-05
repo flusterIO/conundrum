@@ -3,6 +3,7 @@ import { onCopyCodeBlockClick } from "./component_glue/code/on_copy_code";
 import { onCodeBlockContainerClick } from "./component_glue/code/on_codeblock_container_click";
 import { onAdmonitionHeadingClick } from "./component_glue/admonition/on_admonition_heading_click";
 import { onLoad } from "./event_handlers/on_load";
+import { observePlotTheme } from "./component_glue/plot/draw_plots";
 import { onResize } from "./event_handlers/on_resize";
 import { copyStringToClipboard } from "./utils/copy_string_to_clipboard";
 import { onEmojiDocsInputChange } from "./component_glue/emoji_docs/on_emoji_docs_input_change";
@@ -65,4 +66,5 @@ export const initializeConundrumWeb = () => {
     });
 
     window.addEventListener("cdrm-manual-resize", onResize);
+    observePlotTheme();
 };

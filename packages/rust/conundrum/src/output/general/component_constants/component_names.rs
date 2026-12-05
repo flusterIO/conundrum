@@ -93,6 +93,9 @@ pub enum EmbeddableComponentName {
     #[serde(rename = "Audio")]
     #[strum(to_string = "Audio")]
     Audio,
+    #[serde(rename = "Model")]
+    #[strum(to_string = "Model")]
+    Model,
     #[serde(rename = "Logic")]
     #[strum(to_string = "Logic")]
     Logic,
@@ -161,6 +164,7 @@ impl EmbeddableComponentName {
             EmbeddableComponentName::Youtube => EmbeddableComponentId::Youtube,
             EmbeddableComponentName::LocalVideo => EmbeddableComponentId::LocalVideo,
             EmbeddableComponentName::Audio => EmbeddableComponentId::Audio,
+            EmbeddableComponentName::Model => EmbeddableComponentId::Model,
             EmbeddableComponentName::Logic => EmbeddableComponentId::Logic,
             EmbeddableComponentName::Plot => EmbeddableComponentId::LinePlot,
             EmbeddableComponentName::FigRef => EmbeddableComponentId::FigRef,

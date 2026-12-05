@@ -7,6 +7,7 @@ pub enum EmbeddedIcon {
     Copy,
     ChevronUp,
     Play,
+    Box,
 }
 
 impl EmbeddedIcon {
@@ -22,6 +23,10 @@ impl EmbeddedIcon {
             }
             EmbeddedIcon::Play => {
                 let r = lucide_icons::Icon::Play;
+                String::from(r.unicode())
+            }
+            EmbeddedIcon::Box => {
+                let r = lucide_icons::Icon::Box;
                 String::from(r.unicode())
             }
         }

@@ -83,6 +83,9 @@ pub enum EmbeddableComponentId {
     #[serde(rename = "audio")]
     #[strum(to_string = "audio")]
     Audio,
+    #[serde(rename = "model")]
+    #[strum(to_string = "model")]
+    Model,
     #[serde(rename = "logic")]
     #[strum(to_string = "logic")]
     Logic,
