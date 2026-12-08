@@ -78,7 +78,12 @@
 
 ; Components -------------------------------------------------------------------
 
-(tag_name) @tag
+; Capture the name inside each ordinary component's opening tag, as in JSX.
+(start_tag (tag_name) @tag)
+(self_closing_tag (tag_name) @tag)
+(logic_tag_name) @tag
+(logic_start_tag ">" @tag)
+(logic_tag_close) @tag
 (end_tag) @tag
 (start_tag ">" @tag)
 (self_closing_tag "/>" @tag)
@@ -86,3 +91,5 @@
 (property "=" @operator)
 (string) @string
 (expression "{" @punctuation.bracket "}" @punctuation.bracket)
+; `(x, y) =>` of an arrow function; its body is injected as Rhai.
+(lambda_params) @variable.parameter

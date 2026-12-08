@@ -10,6 +10,9 @@
  *  - `code_span_content`: the text between a code span's backticks, minus a trailing `{:lang}`
  *    that sits directly before the closing backtick. Not produced when the span has no closing
  *    backtick on the line, so a stray backtick stays plain text.
+ *  - `logic_content`: everything in a `<Logic>` block up to its `</Logic>` (or the end of the
+ *    document), as one token, so the Rhai inside isn't parsed as Markdown. Not produced when the
+ *    block is empty.
  *
  * The scanner keeps no state.
  */
@@ -23,6 +26,7 @@ enum TokenType {
   FRONT_MATTER,
   ERROR_SENTINEL,
   CODE_SPAN_CONTENT,
+  LOGIC_CONTENT,
 };
 
 void *tree_sitter_conundrum_external_scanner_create(void) { return NULL; }
@@ -117,12 +121,59 @@ static bool scan_code_span_content(TSLexer *lexer) {
   }
 }
 
+static bool is_ascii_letter_or_digit(int32_t c) {
+  return (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9');
+}
+
+/// A `<Logic>` block's content: everything up to `</Logic>` (spaces allowed before the `>`) or
+/// the end of the document. The token ends before the closing tag, which the grammar matches.
+static bool scan_logic_content(TSLexer *lexer) {
+  static const char *closing = "/Logic";
+  bool has_content = false;
+  while (!lexer->eof(lexer)) {
+    if (lexer->lookahead != '<') {
+      lexer->advance(lexer, false);
+      lexer->mark_end(lexer);
+      has_content = true;
+      continue;
+    }
+    // Maybe the closing tag: end the token here unless it turns out not to be.
+    lexer->mark_end(lexer);
+    lexer->advance(lexer, false);
+    bool matched = true;
+    for (int i = 0; closing[i] != '\0'; i++) {
+      if (lexer->lookahead != closing[i]) {
+        matched = false;
+        break;
+      }
+      lexer->advance(lexer, false);
+    }
+    if (matched && !is_ascii_letter_or_digit(lexer->lookahead)) {
+      while (is_space(lexer->lookahead)) lexer->advance(lexer, false);
+      if (lexer->lookahead == '>') return has_content;
+    }
+    // Not the closing tag: what was read is content. Keep going from here.
+    lexer->mark_end(lexer);
+    has_content = true;
+  }
+  lexer->mark_end(lexer);
+  return has_content;
+}
+
 bool tree_sitter_conundrum_external_scanner_scan(void *payload, TSLexer *lexer,
                                                  const bool *valid_symbols) {
   (void)payload;
 
   // During error recovery every symbol is valid; don't produce anything then.
   if (valid_symbols[ERROR_SENTINEL]) return false;
+
+  if (valid_symbols[LOGIC_CONTENT]) {
+    if (scan_logic_content(lexer)) {
+      lexer->result_symbol = LOGIC_CONTENT;
+      return true;
+    }
+    return false;
+  }
 
   if (valid_symbols[CODE_SPAN_CONTENT]) {
     lexer->mark_end(lexer);

@@ -142,6 +142,24 @@ Use a logarithmic scale for the axis.
 
 **Boolean (optional)**
 
+#### equalAxes
+
+Draws one unit the same length on every axis, so the box takes the proportions of the data.
+
+**Boolean (optional)**
+
+#### yScale, zScale
+
+How many times as long one y or z unit is as one x unit: `zScale={0.5}` flattens the plot. Setting either fixes the ratios, so `equalAxes` isn't needed.
+
+**Number (optional)**
+
+#### cube
+
+Draws the box as a cube, whatever the ranges of the data.
+
+**Boolean (optional)**
+
 #### theme, lightTheme, darkTheme
 
 The colors: a theme name or a color. `lightTheme` and `darkTheme` override `theme` in their mode.

@@ -43,7 +43,8 @@ export default grammar({
 
   // `code_span_content` is external so a trailing `{:lang}` is split off only when it sits right
   // before the closing backtick (`{:a}{:b}` is content `{:a}` + language `{:b}`).
-  externals: ($) => [$._bol, $.front_matter, $._error_sentinel, $.code_span_content],
+  // `logic_content` is external so a `Logic` block's Rhai is one raw node, up to `</Logic>`.
+  externals: ($) => [$._bol, $.front_matter, $._error_sentinel, $.code_span_content, $.logic_content],
 
   // Whitespace is meaningful in Markdown, so nothing is skipped implicitly.
   extras: () => [],
@@ -190,6 +191,7 @@ export default grammar({
         $.tag,
         $.emoji,
         $.id_attribute,
+        $.logic_component,
         $.component,
         $._special,
       ),
@@ -246,6 +248,27 @@ export default grammar({
         $.self_closing_tag,
       ),
 
+    // `<Logic>` holds Rhai, not Conundrum: its content is one raw `logic_content` node (injected
+    // as `rhai`), so `a * b * c` isn't emphasis and `#{…}` isn't anything. Its tags look like any
+    // other component's, but their own node names: aliasing them to `tag_name`/`start_tag` gave
+    // those names a second symbol, and queries for `(tag_name)` stopped matching other components.
+    logic_component: ($) =>
+      choice(
+        seq(
+          alias($._logic_start_tag, $.logic_start_tag),
+          optional($.logic_content),
+          $.end_tag,
+        ),
+        alias(
+          seq($._logic_tag_body, alias("/>", $.logic_tag_close)),
+          $.logic_self_closing_tag,
+        ),
+      ),
+    _logic_start_tag: ($) => seq($._logic_tag_body, ">"),
+    _logic_tag_body: ($) => seq(alias($._logic_tag_name, $.logic_tag_name), repeat($._tag_item)),
+    // Beats `tag_name`, which matches `<Logic` too.
+    _logic_tag_name: () => token(prec(2, "<Logic")),
+
     _component_content: ($) => choice($._inline, $._newline, seq($._bol, $._block)),
 
     // Shared prefix, so the parser only has to choose between the two at `>` / `/>`.
@@ -264,7 +287,18 @@ export default grammar({
       seq($.property_name, optional(seq("=", choice($.string, $.expression)))),
     property_name: () => /[A-Za-z_][A-Za-z0-9_:.\-]*/,
     string: () => choice(/"[^"]*"/, /'[^']*'/),
-    // `{2}`, `{{ a: 1 }}`, `{() => x}`
-    expression: ($) => seq("{", repeat(choice(/[^{}]+/, $.expression)), "}"),
+    // `{2}`, `{{ a: 1 }}`, `{(x) => sin(x) / x}`
+    expression: ($) =>
+      seq("{", optional(choice($.lambda, repeat1(choice($._expression_text, $.expression)))), "}"),
+    _expression_text: () => /[^{}]+/,
+
+    // Arrow functions in properties: `{(x) => sin(x) / x}`, `{(x, y) => { let r = x * y; r }}`.
+    // The body is Rhai (injected), as in the Conundrum parser's `logic_lambda`.
+    lambda: ($) => seq($.lambda_params, optional($.lambda_body)),
+    // One token through the `=>`, so it beats `_expression_text` (which would match it too);
+    // `{(1 + 2) * 3}` has no `=>` after the `)` and stays plain expression text.
+    lambda_params: () =>
+      token(prec(STRONG, /[ \t\r\n]*\([ \t\r\n]*([A-Za-z_][A-Za-z0-9_]*[ \t\r\n]*(,[ \t\r\n]*[A-Za-z_][A-Za-z0-9_]*[ \t\r\n]*)*)?\)[ \t\r\n]*=>/)),
+    lambda_body: ($) => repeat1(choice($._expression_text, $.expression)),
   },
 });

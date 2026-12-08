@@ -4,6 +4,10 @@ Kept by Claude. Checked at the start of work and whenever a new goal might be in
 Mark items `[x]` when done, with the date. (The repo's own `todo.md` at the root is Andrew's
 monorepo list; this one is separate.)
 
+## Next Version Critical
+
+- [ ] A safari extension that exports websites as conundrum to the application. This should parse html to markdown, but maybe withsome additional component mappings for specific websites like wikipedia or medium, if that improves the results.
+
 ## TVOS
 
 - [ ] Template out complete TVOS application, important for classroom and other research support.

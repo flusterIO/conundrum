@@ -60,6 +60,10 @@
           "named": true
         },
         {
+          "type": "logic_component",
+          "named": true
+        },
+        {
           "type": "strikethrough",
           "named": true
         },
@@ -187,6 +191,10 @@
         },
         {
           "type": "list_item",
+          "named": true
+        },
+        {
+          "type": "logic_component",
           "named": true
         },
         {
@@ -319,6 +327,10 @@
         {
           "type": "expression",
           "named": true
+        },
+        {
+          "type": "lambda",
+          "named": true
         }
       ]
     }
@@ -408,6 +420,10 @@
         },
         {
           "type": "link_text",
+          "named": true
+        },
+        {
+          "type": "logic_component",
           "named": true
         },
         {
@@ -510,6 +526,10 @@
           "named": true
         },
         {
+          "type": "logic_component",
+          "named": true
+        },
+        {
           "type": "strikethrough",
           "named": true
         },
@@ -523,6 +543,40 @@
         },
         {
           "type": "tag",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "lambda",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": true,
+      "types": [
+        {
+          "type": "lambda_body",
+          "named": true
+        },
+        {
+          "type": "lambda_params",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "lambda_body",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": false,
+      "types": [
+        {
+          "type": "expression",
           "named": true
         }
       ]
@@ -616,6 +670,10 @@
           "named": true
         },
         {
+          "type": "logic_component",
+          "named": true
+        },
+        {
           "type": "ordered_list_marker",
           "named": true
         },
@@ -645,6 +703,80 @@
         }
       ]
     }
+  },
+  {
+    "type": "logic_component",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": true,
+      "types": [
+        {
+          "type": "end_tag",
+          "named": true
+        },
+        {
+          "type": "logic_content",
+          "named": true
+        },
+        {
+          "type": "logic_self_closing_tag",
+          "named": true
+        },
+        {
+          "type": "logic_start_tag",
+          "named": true
+        },
+        {
+          "type": "logic_tag_close",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "logic_self_closing_tag",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": true,
+      "types": [
+        {
+          "type": "logic_tag_name",
+          "named": true
+        },
+        {
+          "type": "property",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "logic_start_tag",
+    "named": true,
+    "fields": {},
+    "children": {
+      "multiple": true,
+      "required": true,
+      "types": [
+        {
+          "type": "logic_tag_name",
+          "named": true
+        },
+        {
+          "type": "property",
+          "named": true
+        }
+      ]
+    }
+  },
+  {
+    "type": "logic_tag_name",
+    "named": true,
+    "fields": {}
   },
   {
     "type": "math_block",
@@ -723,6 +855,10 @@
         },
         {
           "type": "link_text",
+          "named": true
+        },
+        {
+          "type": "logic_component",
           "named": true
         },
         {
@@ -867,6 +1003,10 @@
           "named": true
         },
         {
+          "type": "logic_component",
+          "named": true
+        },
+        {
           "type": "strikethrough",
           "named": true
         },
@@ -887,6 +1027,10 @@
   },
   {
     "type": "/>",
+    "named": false
+  },
+  {
+    "type": "<Logic",
     "named": false
   },
   {
@@ -1010,6 +1154,10 @@
     "named": true
   },
   {
+    "type": "lambda_params",
+    "named": true
+  },
+  {
     "type": "link_destination",
     "named": true
   },
@@ -1019,6 +1167,14 @@
   },
   {
     "type": "list_marker",
+    "named": true
+  },
+  {
+    "type": "logic_content",
+    "named": true
+  },
+  {
+    "type": "logic_tag_close",
     "named": true
   },
   {

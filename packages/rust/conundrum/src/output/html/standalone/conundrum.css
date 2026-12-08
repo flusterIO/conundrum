@@ -275,8 +275,8 @@
   .sticky {
     position: sticky;
   }
-  .top-2 {
-    top: calc(var(--spacing) * 2);
+  .top-1 {
+    top: calc(var(--spacing) * 1);
   }
   .top-\[50\%\] {
     top: 50%;

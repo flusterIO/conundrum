@@ -90,37 +90,37 @@ function f(s) {
   const t = Object.getPrototypeOf(s);
   return t !== null && t !== Object.prototype && Object.getPrototypeOf(t) !== null || Symbol.iterator in s ? false : Symbol.toStringTag in s ? Object.prototype.toString.call(s) === "[object Module]" : true;
 }
-function g(s, t, e = ".", r) {
+function g$1(s, t, e = ".", r) {
   if (!f(t))
-    return g(s, {}, e);
+    return g$1(s, {}, e);
   const o = Object.assign({}, t);
   for (const n in s) {
     if (n === "__proto__" || n === "constructor")
       continue;
-    const p = s[n];
-    p != null && (Array.isArray(p) && Array.isArray(o[n]) ? o[n] = [...p, ...o[n]] : f(p) && f(o[n]) ? o[n] = g(
-      p,
+    const p2 = s[n];
+    p2 != null && (Array.isArray(p2) && Array.isArray(o[n]) ? o[n] = [...p2, ...o[n]] : f(p2) && f(o[n]) ? o[n] = g$1(
+      p2,
       o[n],
       (e ? `${e}.` : "") + n.toString()
-    ) : o[n] = p);
+    ) : o[n] = p2);
   }
   return o;
 }
-function m$1(s) {
+function m(s) {
   return (...t) => (
     // eslint-disable-next-line unicorn/no-array-reduce
-    t.reduce((e, r) => g(e, r, ""), {})
+    t.reduce((e, r) => g$1(e, r, ""), {})
   );
 }
-const w$1 = m$1();
-function v$1(s) {
+const w$1 = m();
+function v(s) {
   return Object.prototype.toString.call(s) === "[object Object]";
 }
 function L$1(s) {
-  return !(!v$1(s) || !s.message && !s.args || s.stack);
+  return !(!v(s) || !s.message && !s.args || s.stack);
 }
 let h$1 = false;
-const y$1 = [];
+const y = [];
 class i {
   options;
   _lastLog;
@@ -322,7 +322,7 @@ class i {
    */
   resumeLogs() {
     h$1 = false;
-    const t = y$1.splice(0);
+    const t = y.splice(0);
     for (const e of t)
       e[0]._logFn(e[1], e[2]);
   }
@@ -340,7 +340,7 @@ class i {
   _wrapLogFn(t, e) {
     return (...r) => {
       if (h$1) {
-        y$1.push([this, t, r, e]);
+        y.push([this, t, r, e]);
         return;
       }
       return this._logFn(t, r, e);
@@ -362,14 +362,14 @@ class i {
     const n = (a = false) => {
       const c = (this._lastLog.count || 0) - this.options.throttleMin;
       if (this._lastLog.object && c > 0) {
-        const _ = [...this._lastLog.object.args];
-        c > 1 && _.push(`(repeated ${c} times)`), this._log({ ...this._lastLog.object, args: _ }), this._lastLog.count = 1;
+        const _2 = [...this._lastLog.object.args];
+        c > 1 && _2.push(`(repeated ${c} times)`), this._log({ ...this._lastLog.object, args: _2 }), this._lastLog.count = 1;
       }
       a && (this._lastLog.object = o, this._log(o));
     };
     clearTimeout(this._lastLog.timeout);
-    const p = this._lastLog.time && o.date ? o.date.getTime() - this._lastLog.time.getTime() : 0;
-    if (this._lastLog.time = o.date, p < this.options.throttle)
+    const p2 = this._lastLog.time && o.date ? o.date.getTime() - this._lastLog.time.getTime() : 0;
+    if (this._lastLog.time = o.date, p2 < this.options.throttle)
       try {
         const a = JSON.stringify([
           o.type,
@@ -404,7 +404,7 @@ i.prototype.withScope = i.prototype.withTag;
 i.prototype.mock = i.prototype.mockTypes;
 i.prototype.pause = i.prototype.pauseLogs;
 i.prototype.resume = i.prototype.resumeLogs;
-function b(s = {}) {
+function b$1(s = {}) {
   return new i(s);
 }
 let S$1 = class S {
@@ -429,7 +429,7 @@ let S$1 = class S {
     return t < 1 ? console.__error || console.error : t === 1 ? console.__warn || console.warn : console.__log || console.log;
   }
   log(t) {
-    const e = this._getLogFn(t.level), r = t.type === "log" ? "" : t.type, o = t.tag || "", p = `
+    const e = this._getLogFn(t.level), r = t.type === "log" ? "" : t.type, o = t.tag || "", p2 = `
       background: ${this.typeColorMap[t.type] || this.levelColorMap[t.level] || this.defaultColor};
       border-radius: 0.5em;
       color: white;
@@ -438,15 +438,15 @@ let S$1 = class S {
     `, a = `%c${[o, r].filter(Boolean).join(":")}`;
     typeof t.args[0] == "string" ? e(
       `${a}%c ${t.args[0]}`,
-      p,
+      p2,
       // Empty string as style resets to default console style
       "",
       ...t.args.slice(1)
-    ) : e(a, p, ...t.args);
+    ) : e(a, p2, ...t.args);
   }
 };
 function C$1(s = {}) {
-  return b({
+  return b$1({
     reporters: s.reporters || [new S$1({})],
     prompt(e, r = {}) {
       return r.type === "confirm" ? Promise.resolve(confirm(e)) : Promise.resolve(prompt(e));
@@ -454,203 +454,203 @@ function C$1(s = {}) {
     ...s
   });
 }
-const F = C$1();
-const h = (e) => {
-  const o = e.getAttribute("data-cdrm-group");
+const F$1 = C$1();
+const T = (t) => {
+  const o = t.getAttribute("data-cdrm-group");
   if (o)
-    return [o, e];
-  const t = e.parentElement;
-  if (t)
-    return h(t);
-}, C = (e) => {
-  const o = e.getAttribute("data-cdrm-idx");
+    return [o, t];
+  const e = t.parentElement;
+  if (e)
+    return T(e);
+}, I = (t) => {
+  const o = t.getAttribute("data-cdrm-idx");
   if (typeof o < "u" && o !== null)
     return parseInt(o);
-}, E = (e) => {
-  const o = e.currentTarget, t = C(o);
-  if (typeof t > "u") {
+}, W = (t) => {
+  const o = t.currentTarget, e = I(o);
+  if (typeof e > "u") {
     console.error("Could not find tab index.");
     return;
   }
-  const n = h(o);
+  const n = T(o);
   if (!n) {
     console.error("Could not find proper parent element.");
     return;
   }
-  const [s, r] = n, d2 = r.getAttribute("data-cdrm-focused-idx");
-  if (typeof d2 > "u") {
+  const [r, s] = n, l2 = s.getAttribute("data-cdrm-focused-idx");
+  if (typeof l2 > "u") {
     console.error("Could not found TabGroup focused index.");
     return;
   }
-  const a = parseInt(d2), u2 = r.querySelectorAll(".cdrm-tab-subtle-border");
-  for (let i2 = 0; i2 < u2.length; i2++) {
-    const c = u2.item(i2), p = c.classList.values().toArray().filter((l2) => l2.startsWith("bg-"));
-    for (const l2 of p)
-      c.classList.remove(l2);
-    if (i2 === t) {
-      const l2 = o.querySelector(
+  const i2 = parseInt(l2), u2 = s.querySelectorAll(".cdrm-tab-subtle-border");
+  for (let a = 0; a < u2.length; a++) {
+    const d2 = u2.item(a), f2 = d2.classList.values().toArray().filter((c) => c.startsWith("bg-"));
+    for (const c of f2)
+      d2.classList.remove(c);
+    if (a === e) {
+      const c = o.querySelector(
         ".cdrm-tab-subtle-border"
       );
-      if (l2) {
-        l2.style.transformOrigin = a < t ? "left" : "right", l2.classList.remove("bg-transparent"), l2.classList.remove("scale-x-0");
-        const b2 = r.getAttribute("data-cdrm-emphasis");
-        b2 && l2.classList.add(`bg-emphasis-${b2}`);
+      if (c) {
+        c.style.transformOrigin = i2 < e ? "left" : "right", c.classList.remove("bg-transparent"), c.classList.remove("scale-x-0");
+        const y2 = s.getAttribute("data-cdrm-emphasis");
+        y2 && c.classList.add(`bg-emphasis-${y2}`);
       }
     } else
-      c.style.transformOrigin = a > t ? "left" : "right", c.classList.add("bg-transparent"), c.classList.add("scale-x-0");
+      d2.style.transformOrigin = i2 > e ? "left" : "right", d2.classList.add("bg-transparent"), d2.classList.add("scale-x-0");
   }
-  r.setAttribute("data-cdrm-focused-idx", `${t}`);
-  const f2 = r.getElementsByClassName("cdrm-tab-group-item");
-  for (let i2 = 0; i2 < f2.length; i2++) {
-    const c = f2.item(i2);
-    c.getAttribute("data-cdrm-group") === s && (c.classList.remove("relative"), c.classList.add("absolute"), c.classList.remove("overflow-y-hidden"), i2 === t ? c.style.opacity = "1" : c.style.opacity = "0");
+  s.setAttribute("data-cdrm-focused-idx", `${e}`);
+  const m2 = s.getElementsByClassName("cdrm-tab-group-item");
+  for (let a = 0; a < m2.length; a++) {
+    const d2 = m2.item(a);
+    d2.getAttribute("data-cdrm-group") === r && (d2.classList.remove("relative"), d2.classList.add("absolute"), d2.classList.remove("overflow-y-hidden"), a === e ? d2.style.opacity = "1" : d2.style.opacity = "0");
   }
-}, k = (e) => {
-  const t = e.currentTarget.getAttribute("data-cdrm-copy-for");
-  if (!t) {
-    F.error(
+}, _ = (t) => {
+  const e = t.currentTarget.getAttribute("data-cdrm-copy-for");
+  if (!e) {
+    F$1.error(
       "Failed to find a valid targetID on the code block.",
-      e.currentTarget
+      t.currentTarget
     );
     return;
   }
-  const n = document.getElementById(t);
+  const n = document.getElementById(e);
   if (!n)
     return;
-  window.navigator.clipboard.writeText(n.querySelector("pre")?.innerText ?? "").catch((r) => {
-    F.error("Copy error: ", r);
+  window.navigator.clipboard.writeText(n.querySelector("pre")?.innerText ?? "").catch((s) => {
+    F$1.error("Copy error: ", s);
   });
-  const s = document.querySelector(
-    `div[data-cdrm-codeblock="${t}"]`
+  const r = document.querySelector(
+    `div[data-cdrm-codeblock="${e}"]`
   );
-  if (s) {
-    const r = s.getAttribute("data-cdrm-lang");
+  if (r) {
+    const s = r.getAttribute("data-cdrm-lang");
     window.dispatchEvent(
       new CustomEvent("cdrm-codeblock-copy", {
         detail: {
-          lang: r
+          lang: s
         }
       })
     );
   }
-}, w = () => {
-  F.info("Toggle copy icon here.");
+}, D = () => {
+  F$1.info("Toggle copy icon here.");
 };
-function v(e) {
-  const o = e.querySelector(
+function L(t) {
+  const o = t.querySelector(
     ".cdrm-admon-body-container"
   );
   if (!o)
     return;
-  const t = e.querySelector(".cdrm-admon-body");
-  if (!t)
+  const e = t.querySelector(".cdrm-admon-body");
+  if (!e)
     return;
-  t.style.transition = "max-height 500ms ease-in-out, height 500ms ease-in-out", t.style.height = "auto";
-  const n = t.getBoundingClientRect().height;
+  e.style.transition = "max-height 500ms ease-in-out, height 500ms ease-in-out", e.style.height = "auto";
+  const n = e.getBoundingClientRect().height;
   o.style.maxHeight = `${n}px`;
 }
-const B = (e) => {
-  function o(a) {
-    a.setAttribute("data-cdrm-folded", "false"), v(a);
+const V = (t) => {
+  function o(i2) {
+    i2.setAttribute("data-cdrm-folded", "false"), L(i2);
   }
-  function t(a) {
-    const u2 = a.querySelector(
+  function e(i2) {
+    const u2 = i2.querySelector(
       ".cdrm-admon-body-container"
     );
-    u2 && (u2.style.maxHeight = "0px", a.setAttribute("data-cdrm-folded", "true"));
+    u2 && (u2.style.maxHeight = "0px", i2.setAttribute("data-cdrm-folded", "true"));
   }
-  const n = e.currentTarget.parentElement, s = n.getAttribute("data-cdrm-folded") === "true", r = n.getAttribute("data-cdrm-foldable") === "true";
+  const n = t.currentTarget.parentElement, r = n.getAttribute("data-cdrm-folded") === "true", s = n.getAttribute("data-cdrm-foldable") === "true";
   if (!n.querySelector(".cdrm-admon-body-container")) {
     console.error("Could not find admonition body");
     return;
   }
-  r && (s ? o(n) : t(n));
-}, y = /* @__PURE__ */ new WeakSet(), x = (e, o) => {
-  if (typeof ResizeObserver > "u" || y.has(e))
+  s && (r ? o(n) : e(n));
+}, A = /* @__PURE__ */ new WeakSet(), P = (t, o) => {
+  if (typeof ResizeObserver > "u" || A.has(t))
     return;
-  y.add(e);
-  let t;
+  A.add(t);
+  let e;
   const n = new ResizeObserver(() => {
-    typeof t < "u" || (t = requestAnimationFrame(() => {
-      if (t = void 0, !e.isConnected) {
+    typeof e < "u" || (e = requestAnimationFrame(() => {
+      if (e = void 0, !t.isConnected) {
         n.disconnect();
         return;
       }
       o();
     }));
   });
-  n.observe(e);
-}, L = (e, o) => {
-  const t = e.style.transition;
-  e.style.transition = "none", o(), e.offsetHeight, e.style.transition = t;
+  n.observe(t);
+}, Y = (t, o) => {
+  const e = t.style.transition;
+  t.style.transition = "none", o(), t.offsetHeight, t.style.transition = e;
 };
-function m(e, o = true) {
-  const t = e.getAttribute("data-cdrm-focused-idx");
-  if (typeof t > "u" || t === null) {
+function p(t, o = true) {
+  const e = t.getAttribute("data-cdrm-focused-idx");
+  if (typeof e > "u" || e === null) {
     console.error("No focused index found for the specified tab group.");
     return;
   }
-  const n = parseInt(t), s = e.querySelector(".cdrm-tab-group-body-container");
-  if (!s) {
+  const n = parseInt(e), r = t.querySelector(".cdrm-tab-group-body-container");
+  if (!r) {
     console.error("Could not locate tab group body container.");
     return;
   }
-  const r = s.getElementsByClassName("cdrm-tab-group-item");
-  for (let f2 = 0; f2 < r.length; f2++) {
-    const i2 = r.item(f2);
-    i2.style.transition = "transform 0.3s ease-in-out", i2.style.transform = `translateX(-${n === 0 ? 0 : n / r.length}%)`;
+  const s = r.getElementsByClassName("cdrm-tab-group-item");
+  for (let m2 = 0; m2 < s.length; m2++) {
+    const a = s.item(m2);
+    a.style.transition = "transform 0.3s ease-in-out", a.style.transform = `translateX(-${n === 0 ? 0 : n / s.length}%)`;
   }
-  const d2 = e.getAttribute("data-cdrm-group");
-  if (!d2) {
+  const l2 = t.getAttribute("data-cdrm-group");
+  if (!l2) {
     console.error("Could not locate tab group id. Can't continue.");
     return;
   }
-  const a = s.querySelector(`#tab-${d2}-${t}`);
-  if (!a) {
+  const i2 = r.querySelector(`#tab-${l2}-${e}`);
+  if (!i2) {
     console.error("Cold not locate focused tab. Cannot continue with transition.");
     return;
   }
-  const u2 = Math.min(a.getBoundingClientRect().height, 450);
-  s.style.transition = o ? "height 0.3s ease-in-out" : "none", s.style.overflowY = u2 === 450 ? "auto" : "hidden", s.style.height = `${u2}px`;
+  const u2 = Math.min(i2.getBoundingClientRect().height, 450);
+  r.style.transition = o ? "height 0.3s ease-in-out" : "none", r.style.overflowY = u2 === 450 ? "auto" : "hidden", r.style.height = `${u2}px`;
 }
-const S2 = () => {
-  const e = document.getElementsByClassName("cdrm-tab-group");
-  for (let o = 0; o < e.length; o++) {
-    const t = e.item(o);
-    t && m(t);
+const J = () => {
+  const t = document.getElementsByClassName("cdrm-tab-group");
+  for (let o = 0; o < t.length; o++) {
+    const e = t.item(o);
+    e && p(e);
   }
-}, q = () => {
-  const e = document.getElementsByClassName("cdrm-tab-group");
-  for (let o = 0; o < e.length; o++) {
-    const t = e.item(o);
-    m(t), new MutationObserver(() => {
-      m(t);
-    }).observe(t, {
+}, X = () => {
+  const t = document.getElementsByClassName("cdrm-tab-group");
+  for (let o = 0; o < t.length; o++) {
+    const e = t.item(o);
+    p(e), new MutationObserver(() => {
+      p(e);
+    }).observe(e, {
       attributes: true,
       attributeFilter: ["data-cdrm-focused-idx"]
     });
-    const s = t.getElementsByClassName("cdrm-tab-group-item");
-    for (let r = 0; r < s.length; r++) {
-      const d2 = s.item(r);
-      d2 && x(d2, () => m(t, false));
+    const r = e.getElementsByClassName("cdrm-tab-group-item");
+    for (let s = 0; s < r.length; s++) {
+      const l2 = r.item(s);
+      l2 && P(l2, () => p(e, false));
     }
   }
-}, A = (e) => {
-  const o = e.currentTarget, t = document.querySelector(`a[data-cdrm-for="${o.id}"]`);
-  if (!t) {
+}, S2 = (t) => {
+  const o = t.currentTarget, e = document.querySelector(`a[data-cdrm-for="${o.id}"]`);
+  if (!e) {
     console.error("Could not find footer for footnote anchor");
     return;
   }
-  t.scrollIntoView({
+  e.scrollIntoView({
     behavior: "smooth"
   });
-}, T = (e) => {
-  const t = e.currentTarget.getAttribute("data-cdrm-for");
-  if (!t) {
+}, $ = (t) => {
+  const e = t.currentTarget.getAttribute("data-cdrm-for");
+  if (!e) {
     console.error("Could not find anchor id.");
     return;
   }
-  const n = document.getElementById(t);
+  const n = document.getElementById(e);
   if (!n) {
     console.error("Could not find an assocated anchor the footnote footer.");
     return;
@@ -658,30 +658,157 @@ const S2 = () => {
   n.scrollIntoView({
     behavior: "smooth"
   });
-}, H = () => {
-  const e = document.getElementsByClassName("cdrm-footnote");
-  for (let t = 0; t < e.length; t++) {
-    const n = e.item(t);
-    n && n.addEventListener("click", T);
+}, K = () => {
+  const t = document.getElementsByClassName("cdrm-footnote");
+  for (let e = 0; e < t.length; e++) {
+    const n = t.item(e);
+    n && n.addEventListener("click", $);
   }
   const o = document.getElementsByClassName("cdrm-footnote-anchor");
-  for (let t = 0; t < o.length; t++) {
-    const n = o.item(t);
-    n && n.addEventListener("click", A);
+  for (let e = 0; e < o.length; e++) {
+    const n = o.item(e);
+    n && n.addEventListener("click", S2);
+  }
+}, q = "https://cdn.plot.ly/plotly-3.4.0.min.js", B = () => window;
+let g = null;
+const x = /* @__PURE__ */ new WeakMap(), b = /* @__PURE__ */ new WeakMap();
+let C = null;
+function N() {
+  const t = B();
+  if (t.Plotly)
+    return Promise.resolve(t.Plotly);
+  if (g)
+    return g;
+  const o = t.cdrmLoadPlotly ? t.cdrmLoadPlotly().then(() => t.Plotly) : new Promise((e, n) => {
+    const r = document.createElement("script");
+    r.src = q, r.async = true, r.onload = () => e(t.Plotly), r.onerror = () => n(new Error("plotly.js couldn't be loaded.")), document.head.appendChild(r);
+  });
+  return g = o, o.catch(() => {
+    g === o && (g = null);
+  }), o;
+}
+function O() {
+  return document.body.classList.contains("dark") || document.documentElement.classList.contains("dark");
+}
+function h(t) {
+  return typeof t == "object" && t !== null && !Array.isArray(t);
+}
+function w(t, o) {
+  for (const [e, n] of Object.entries(o)) {
+    const r = t[e];
+    h(r) && h(n) ? w(r, n) : r === void 0 && (t[e] = n);
+  }
+  return t;
+}
+function k(t, o) {
+  return o.style.color = "", o.style.color = t, getComputedStyle(o).color || t;
+}
+function F(t, o) {
+  const e = t.match(/[\d.]+/g);
+  return !e || e.length < 3 ? t : `rgba(${e[0]}, ${e[1]}, ${e[2]}, ${o})`;
+}
+function H(t, o) {
+  const e = t.type;
+  (e === "surface" || e === "heatmap" || e === "contour") && !t.colorscale && (t.colorscale = o);
+  for (const n of ["marker", "line"]) {
+    const r = t[n];
+    h(r) && Array.isArray(r.color) && !r.colorscale && (r.colorscale = o);
+  }
+}
+function R(t, o) {
+  const e = O() ? t.themes.dark : t.themes.light, n = document.createElement("span");
+  n.style.display = "none", o.appendChild(n);
+  const r = e.colorway.map((c) => k(c, n)), s = e.colorscale.map((c) => [c.position, k(c.color, n)]);
+  n.remove();
+  const l2 = getComputedStyle(o), i2 = l2.color, u2 = F(i2, 0.15), m2 = "rgba(0, 0, 0, 0)", a = { gridcolor: u2, linecolor: u2, zerolinecolor: u2, color: i2 }, d2 = t.data.map((c) => {
+    const y2 = structuredClone(c);
+    return H(y2, s), y2;
+  }), f2 = w(structuredClone(t.layout), {
+    paper_bgcolor: m2,
+    plot_bgcolor: m2,
+    font: { color: i2, family: l2.fontFamily },
+    colorway: r,
+    xaxis: a,
+    yaxis: a
+  });
+  if (t.is3d) {
+    const c = { ...a, backgroundcolor: m2 };
+    f2.scene = w(h(f2.scene) ? f2.scene : {}, {
+      bgcolor: m2,
+      xaxis: c,
+      yaxis: c,
+      zaxis: c
+    });
+  }
+  return { data: d2, layout: f2 };
+}
+const j = {
+  responsive: true,
+  displaylogo: false,
+  modeBarButtonsToRemove: ["lasso2d", "select2d"],
+  toImageButtonOptions: { format: "png", scale: 2 }
+};
+function E(t, o) {
+  t.textContent = o, t.style.display = "flex", t.style.alignItems = "center", t.style.justifyContent = "center", t.style.opacity = "0.7";
+}
+async function z(t, o) {
+  const e = t.getAttribute("data-cdrm-plot");
+  if (!e || b.get(t) === e || !o && x.get(t) === e)
+    return;
+  let n;
+  try {
+    n = JSON.parse(e);
+  } catch {
+    return E(t, "This plot's data couldn't be read.");
+  }
+  b.set(t, e);
+  try {
+    const r = await N();
+    if (!t.isConnected)
+      return;
+    const { data: s, layout: l2 } = R(n, t);
+    await r.react(t, s, l2, j), x.set(t, e);
+  } catch (r) {
+    console.error("Conundrum couldn't draw a plot:", r), E(t, "Plots need plotly.js, which couldn't be loaded. Check your connection and reload.");
+  } finally {
+    b.get(t) === e && b.delete(t);
+  }
+}
+const G = (t = false) => {
+  const o = document.getElementsByClassName("cdrm-plot-canvas");
+  for (let e = 0; e < o.length; e++)
+    z(o.item(e), t);
+}, Q = () => {
+  const t = B().Plotly;
+  if (!t)
+    return;
+  const o = document.getElementsByClassName("cdrm-plot-canvas");
+  for (let e = 0; e < o.length; e++) {
+    const n = o.item(e);
+    x.has(n) && t.Plots.resize(n);
+  }
+}, U = () => {
+  if (!C) {
+    C = new MutationObserver(() => G(true));
+    for (const t of [document.documentElement, document.body])
+      C.observe(t, { attributes: true, attributeFilter: ["class", "data-cdrm-theme"] });
   }
 };
 const methods = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  handleConundrumAdmonitionHeight: v,
-  handleConundrumTabClick: E,
-  observeContentHeight: x,
-  onAdmonitionHeadingClick: B,
-  onCodeBlockContainerClick: w,
-  onCopyCodeBlockClick: k,
-  onFootnotesLoad: H,
-  onTabLoad: q,
-  onTabResize: S2,
-  withoutTransition: L
+  handleConundrumAdmonitionHeight: L,
+  handleConundrumTabClick: W,
+  observeContentHeight: P,
+  observePlotTheme: U,
+  onAdmonitionHeadingClick: V,
+  onCodeBlockContainerClick: D,
+  onCopyCodeBlockClick: _,
+  onFootnotesLoad: K,
+  onPlotLoad: G,
+  onPlotResize: Q,
+  onTabLoad: X,
+  onTabResize: J,
+  withoutTransition: Y
 }, Symbol.toStringTag, { value: "Module" }));
 export {
   applyCopyConundrumCodeBlockListeners

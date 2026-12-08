@@ -8,6 +8,7 @@ use crate::{
             figure_reference::figure_caption::{figure_caption_html, figure_caption_text},
             plotting::plot_core::{
                 plot_cache::{cached_plot_data, plot_cache_key},
+                plot_common_props::{PlotAxisMode, PlotAxisScale},
                 plotly_plot::{PlotFigure, PlotlyPlot},
             },
         },
@@ -51,6 +52,82 @@ fn axis(title: &Option<String>, grid: bool, log: bool) -> Value {
     Value::Object(axis)
 }
 
+/// Every finite number in a trace's `key` (`x`, `y` or `z`), however deeply nested, so a surface's
+/// rows of heights count too. With `log`, only positive values, as their logarithms.
+fn trace_values(traces: &[Value], key: &str, log: bool) -> Vec<f64> {
+    fn collect(value: &Value, out: &mut Vec<f64>) {
+        match value {
+            Value::Number(n) => out.extend(n.as_f64()),
+            Value::Array(items) => items.iter().for_each(|v| collect(v, out)),
+            _ => {}
+        }
+    }
+    let mut values = Vec::new();
+    for trace in traces {
+        if let Some(v) = trace.get(key) {
+            collect(v, &mut values);
+        }
+    }
+    values.into_iter()
+          .filter(|v| v.is_finite() && (!log || *v > 0.0))
+          .map(|v| if log { v.log10() } else { v })
+          .collect()
+}
+
+/// How long an axis's range is in a 3D plot: its fixed range when the plot set one, otherwise the
+/// spread of the data. `None` when there's no spread to measure.
+fn scene_axis_length(figure: &PlotFigure, key: &str, log: bool) -> Option<f64> {
+    let fixed = figure.layout
+                      .pointer(&format!("/scene/{}axis/range", key))
+                      .and_then(|r| r.as_array())
+                      .and_then(|r| Some((r.first()?.as_f64()?, r.get(1)?.as_f64()?)));
+    // Plotly gives a log axis's range in powers of ten already.
+    let (min, max) = match fixed {
+        Some(range) => range,
+        None => {
+            let values = trace_values(&figure.traces, key, log);
+            let min = values.iter().copied().fold(f64::INFINITY, f64::min);
+            let max = values.iter().copied().fold(f64::NEG_INFINITY, f64::max);
+            (min, max)
+        }
+    };
+    let length = (max - min).abs();
+    (length.is_finite() && length > 0.0).then_some(length)
+}
+
+/// The layout settings for `equalAxes`, `yScale`, `zScale` and `cube`.
+///
+/// In 2D Plotly ties the y axis to the x axis (`scaleanchor`). In 3D, equal units are Plotly's
+/// `aspectmode: "data"`; other ratios set the box's proportions from the length of each axis's
+/// range, so they follow the data like `"data"` does.
+fn axis_scale_layout(scale: &PlotAxisScale, figure: &PlotFigure, is_3d: bool, log_x: bool, log_y: bool) -> Value {
+    match (scale.mode, is_3d) {
+        (PlotAxisMode::Auto, _) | (PlotAxisMode::Cube, false) => json!({}),
+        (PlotAxisMode::Cube, true) => json!({ "scene": { "aspectmode": "cube" } }),
+        (PlotAxisMode::Ratio, false) => json!({ "yaxis": { "scaleanchor": "x", "scaleratio": scale.y } }),
+        (PlotAxisMode::Ratio, true) => {
+            if scale.y == 1.0 && scale.z == 1.0 {
+                return json!({ "scene": { "aspectmode": "data" } });
+            }
+            let lengths = (scene_axis_length(figure, "x", log_x),
+                           scene_axis_length(figure, "y", log_y),
+                           scene_axis_length(figure, "z", false));
+            match lengths {
+                (Some(x), Some(y), Some(z)) => {
+                    let (y, z) = (y * scale.y, z * scale.z);
+                    let longest = x.max(y).max(z);
+                    json!({ "scene": {
+                        "aspectmode": "manual",
+                        "aspectratio": { "x": x / longest, "y": y / longest, "z": z / longest },
+                    } })
+                }
+                // A flat axis has no length to scale.
+                _ => json!({ "scene": { "aspectmode": "data" } }),
+            }
+        }
+    }
+}
+
 /// The Plotly layout: plain by default, with only what the user asked for. Colors are set by the
 /// glue script from the page's theme.
 pub fn plot_layout<P: PlotlyPlot>(plot: &P, figure: &PlotFigure) -> Value {
@@ -78,6 +155,7 @@ pub fn plot_layout<P: PlotlyPlot>(plot: &P, figure: &PlotFigure) -> Value {
         layout["yaxis"] = axis(&c.y_label, c.grid, c.log_y);
     }
     merge_json(&mut layout, &figure.layout);
+    merge_json(&mut layout, &axis_scale_layout(&c.axis_scale, figure, plot.is_3d(), c.log_x, c.log_y));
     layout
 }
 
@@ -237,6 +315,44 @@ mod tests {
         let mut base = json!({ "xaxis": { "showgrid": true, "title": { "text": "x" } }, "height": 300 });
         merge_json(&mut base, &json!({ "xaxis": { "type": "category" }, "barmode": "stack" }));
         assert_eq!(base, json!({ "xaxis": { "showgrid": true, "title": { "text": "x" }, "type": "category" }, "height": 300, "barmode": "stack" }));
+    }
+
+    fn figure_3d(z: Value) -> PlotFigure {
+        PlotFigure { traces: vec![json!({ "type": "scatter3d", "x": [0, 10], "y": [0, 2], "z": z })],
+                     layout: json!({}) }
+    }
+
+    #[test]
+    fn axis_scale_is_plain_by_default() {
+        let auto = PlotAxisScale { mode: PlotAxisMode::Auto, y: 1.0, z: 1.0 };
+        assert_eq!(axis_scale_layout(&auto, &figure_3d(json!([0, 1])), false, false, false), json!({}));
+        // `cube` only means something in 3D.
+        let cube = PlotAxisScale { mode: PlotAxisMode::Cube, y: 1.0, z: 1.0 };
+        assert_eq!(axis_scale_layout(&cube, &figure_3d(json!([0, 1])), false, false, false), json!({}));
+        assert_eq!(axis_scale_layout(&cube, &figure_3d(json!([0, 1])), true, false, false),
+                   json!({ "scene": { "aspectmode": "cube" } }));
+    }
+
+    #[test]
+    fn equal_axes_tie_y_to_x() {
+        let equal = PlotAxisScale { mode: PlotAxisMode::Ratio, y: 1.0, z: 1.0 };
+        let figure = figure_3d(json!([0, 1]));
+        assert_eq!(axis_scale_layout(&equal, &figure, false, false, false),
+                   json!({ "yaxis": { "scaleanchor": "x", "scaleratio": 1.0 } }));
+        assert_eq!(axis_scale_layout(&equal, &figure, true, false, false),
+                   json!({ "scene": { "aspectmode": "data" } }));
+    }
+
+    #[test]
+    fn scales_3d_units_from_the_data() {
+        // x spans 10, y spans 2 (drawn 2.5x: 5), z spans 4 (rows of heights count).
+        let scaled = PlotAxisScale { mode: PlotAxisMode::Ratio, y: 2.5, z: 1.0 };
+        let layout = axis_scale_layout(&scaled, &figure_3d(json!([[0, 1], [4, 2]])), true, false, false);
+        assert_eq!(layout,
+                   json!({ "scene": { "aspectmode": "manual", "aspectratio": { "x": 1.0, "y": 0.5, "z": 0.4 } } }));
+        // A flat axis can't be scaled.
+        let flat = axis_scale_layout(&scaled, &figure_3d(json!([3, 3])), true, false, false);
+        assert_eq!(flat, json!({ "scene": { "aspectmode": "data" } }));
     }
 
     #[test]

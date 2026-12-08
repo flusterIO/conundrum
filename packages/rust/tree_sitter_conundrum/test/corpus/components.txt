@@ -108,3 +108,84 @@ Line one<br />
 
 (document
   (paragraph))
+
+================================================================================
+Logic block content is raw Rhai
+================================================================================
+
+<Logic render="both">
+let a = 2 * b * c;
+# not a heading
+#{ x: 1 } < 2
+</Logic>
+
+--------------------------------------------------------------------------------
+
+(document
+  (paragraph
+    (logic_component
+      (logic_start_tag
+        (logic_tag_name)
+        (property
+          (property_name)
+          (string)))
+      (logic_content)
+      (end_tag))))
+
+================================================================================
+Inline and empty Logic blocks
+================================================================================
+
+Two is <Logic inline>#{1 + 1}</Logic> and <Logic></Logic>.
+
+--------------------------------------------------------------------------------
+
+(document
+  (paragraph
+    (logic_component
+      (logic_start_tag
+        (logic_tag_name)
+        (property
+          (property_name)))
+      (logic_content)
+      (end_tag))
+    (logic_component
+      (logic_start_tag
+        (logic_tag_name))
+      (end_tag))))
+
+================================================================================
+Arrow function properties hold Rhai
+================================================================================
+
+<LinePlot y={(x) => sin(x) / x} />
+
+<SurfacePlot z={(x, y) => { let r = x * x + y * y; exp(-r) }} big={(1 + 2) * 3} />
+
+--------------------------------------------------------------------------------
+
+(document
+  (paragraph
+    (component
+      (self_closing_tag
+        (tag_name)
+        (property
+          (property_name)
+          (expression
+            (lambda
+              (lambda_params)
+              (lambda_body)))))))
+  (paragraph
+    (component
+      (self_closing_tag
+        (tag_name)
+        (property
+          (property_name)
+          (expression
+            (lambda
+              (lambda_params)
+              (lambda_body
+                (expression)))))
+        (property
+          (property_name)
+          (expression))))))

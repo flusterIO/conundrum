@@ -74,22 +74,22 @@ function g(s, t, e = ".", r) {
   for (const n in s) {
     if (n === "__proto__" || n === "constructor")
       continue;
-    const p = s[n];
-    p != null && (Array.isArray(p) && Array.isArray(o[n]) ? o[n] = [...p, ...o[n]] : f(p) && f(o[n]) ? o[n] = g(
-      p,
+    const p2 = s[n];
+    p2 != null && (Array.isArray(p2) && Array.isArray(o[n]) ? o[n] = [...p2, ...o[n]] : f(p2) && f(o[n]) ? o[n] = g(
+      p2,
       o[n],
       (e ? `${e}.` : "") + n.toString()
-    ) : o[n] = p);
+    ) : o[n] = p2);
   }
   return o;
 }
-function m$1(s) {
+function m(s) {
   return (...t) => (
     // eslint-disable-next-line unicorn/no-array-reduce
     t.reduce((e, r) => g(e, r, ""), {})
   );
 }
-const w = m$1();
+const w = m();
 function v(s) {
   return Object.prototype.toString.call(s) === "[object Object]";
 }
@@ -97,7 +97,7 @@ function L(s) {
   return !(!v(s) || !s.message && !s.args || s.stack);
 }
 let h = false;
-const y$1 = [];
+const y = [];
 class i {
   options;
   _lastLog;
@@ -299,7 +299,7 @@ class i {
    */
   resumeLogs() {
     h = false;
-    const t = y$1.splice(0);
+    const t = y.splice(0);
     for (const e of t)
       e[0]._logFn(e[1], e[2]);
   }
@@ -317,7 +317,7 @@ class i {
   _wrapLogFn(t, e) {
     return (...r) => {
       if (h) {
-        y$1.push([this, t, r, e]);
+        y.push([this, t, r, e]);
         return;
       }
       return this._logFn(t, r, e);
@@ -345,8 +345,8 @@ class i {
       a && (this._lastLog.object = o, this._log(o));
     };
     clearTimeout(this._lastLog.timeout);
-    const p = this._lastLog.time && o.date ? o.date.getTime() - this._lastLog.time.getTime() : 0;
-    if (this._lastLog.time = o.date, p < this.options.throttle)
+    const p2 = this._lastLog.time && o.date ? o.date.getTime() - this._lastLog.time.getTime() : 0;
+    if (this._lastLog.time = o.date, p2 < this.options.throttle)
       try {
         const a = JSON.stringify([
           o.type,
@@ -406,7 +406,7 @@ class S {
     return t < 1 ? console.__error || console.error : t === 1 ? console.__warn || console.warn : console.__log || console.log;
   }
   log(t) {
-    const e = this._getLogFn(t.level), r = t.type === "log" ? "" : t.type, o = t.tag || "", p = `
+    const e = this._getLogFn(t.level), r = t.type === "log" ? "" : t.type, o = t.tag || "", p2 = `
       background: ${this.typeColorMap[t.type] || this.levelColorMap[t.level] || this.defaultColor};
       border-radius: 0.5em;
       color: white;
@@ -415,11 +415,11 @@ class S {
     `, a = `%c${[o, r].filter(Boolean).join(":")}`;
     typeof t.args[0] == "string" ? e(
       `${a}%c ${t.args[0]}`,
-      p,
+      p2,
       // Empty string as style resets to default console style
       "",
       ...t.args.slice(1)
-    ) : e(a, p, ...t.args);
+    ) : e(a, p2, ...t.args);
   }
 }
 function C(s = {}) {
@@ -432,69 +432,69 @@ function C(s = {}) {
   });
 }
 C();
-const y = /* @__PURE__ */ new WeakSet(), x = (e, o) => {
-  if (typeof ResizeObserver > "u" || y.has(e))
+const A = /* @__PURE__ */ new WeakSet(), P = (t, o) => {
+  if (typeof ResizeObserver > "u" || A.has(t))
     return;
-  y.add(e);
-  let t;
+  A.add(t);
+  let e;
   const n = new ResizeObserver(() => {
-    typeof t < "u" || (t = requestAnimationFrame(() => {
-      if (t = void 0, !e.isConnected) {
+    typeof e < "u" || (e = requestAnimationFrame(() => {
+      if (e = void 0, !t.isConnected) {
         n.disconnect();
         return;
       }
       o();
     }));
   });
-  n.observe(e);
+  n.observe(t);
 };
-function m(e, o = true) {
-  const t = e.getAttribute("data-cdrm-focused-idx");
-  if (typeof t > "u" || t === null) {
+function p(t, o = true) {
+  const e = t.getAttribute("data-cdrm-focused-idx");
+  if (typeof e > "u" || e === null) {
     console.error("No focused index found for the specified tab group.");
     return;
   }
-  const n = parseInt(t), s = e.querySelector(".cdrm-tab-group-body-container");
-  if (!s) {
+  const n = parseInt(e), r = t.querySelector(".cdrm-tab-group-body-container");
+  if (!r) {
     console.error("Could not locate tab group body container.");
     return;
   }
-  const r = s.getElementsByClassName("cdrm-tab-group-item");
-  for (let f2 = 0; f2 < r.length; f2++) {
-    const i2 = r.item(f2);
-    i2.style.transition = "transform 0.3s ease-in-out", i2.style.transform = `translateX(-${n === 0 ? 0 : n / r.length}%)`;
+  const s = r.getElementsByClassName("cdrm-tab-group-item");
+  for (let m2 = 0; m2 < s.length; m2++) {
+    const a = s.item(m2);
+    a.style.transition = "transform 0.3s ease-in-out", a.style.transform = `translateX(-${n === 0 ? 0 : n / s.length}%)`;
   }
-  const d2 = e.getAttribute("data-cdrm-group");
-  if (!d2) {
+  const l2 = t.getAttribute("data-cdrm-group");
+  if (!l2) {
     console.error("Could not locate tab group id. Can't continue.");
     return;
   }
-  const a = s.querySelector(`#tab-${d2}-${t}`);
-  if (!a) {
+  const i2 = r.querySelector(`#tab-${l2}-${e}`);
+  if (!i2) {
     console.error("Cold not locate focused tab. Cannot continue with transition.");
     return;
   }
-  const u2 = Math.min(a.getBoundingClientRect().height, 450);
-  s.style.transition = o ? "height 0.3s ease-in-out" : "none", s.style.overflowY = u2 === 450 ? "auto" : "hidden", s.style.height = `${u2}px`;
+  const u2 = Math.min(i2.getBoundingClientRect().height, 450);
+  r.style.transition = o ? "height 0.3s ease-in-out" : "none", r.style.overflowY = u2 === 450 ? "auto" : "hidden", r.style.height = `${u2}px`;
 }
-const q = () => {
-  const e = document.getElementsByClassName("cdrm-tab-group");
-  for (let o = 0; o < e.length; o++) {
-    const t = e.item(o);
-    m(t), new MutationObserver(() => {
-      m(t);
-    }).observe(t, {
+const X = () => {
+  const t = document.getElementsByClassName("cdrm-tab-group");
+  for (let o = 0; o < t.length; o++) {
+    const e = t.item(o);
+    p(e), new MutationObserver(() => {
+      p(e);
+    }).observe(e, {
       attributes: true,
       attributeFilter: ["data-cdrm-focused-idx"]
     });
-    const s = t.getElementsByClassName("cdrm-tab-group-item");
-    for (let r = 0; r < s.length; r++) {
-      const d2 = s.item(r);
-      d2 && x(d2, () => m(t, false));
+    const r = e.getElementsByClassName("cdrm-tab-group-item");
+    for (let s = 0; s < r.length; s++) {
+      const l2 = r.item(s);
+      l2 && P(l2, () => p(e, false));
     }
   }
 };
 (() => {
-  q();
+  X();
 })();
 //# sourceMappingURL=footnotes.es.js.map

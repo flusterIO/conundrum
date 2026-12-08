@@ -2,7 +2,8 @@ use askama::Template;
 use devicons::{FileIcon, Theme};
 
 use crate::{
-    output::html::dom::dom_id::DOMId, parsers::markdown::code_block::supported_languages::SupportedCodeBlockSyntax,
+    output::html::dom::dom_id::DOMId,
+    parsers::markdown::code_block::supported_languages::SupportedCodeBlockSyntax,
 };
 
 /// ## Template (HTML)
@@ -21,7 +22,7 @@ use crate::{
 ///    <div
 ///      data-cdrm-copy-for="{{id}}"
 ///      role="button"
-///      class="cdrm-codeblock-icon absolute z-1 top-2 right-2 opacity-60 hover:opactiy-100 transition-opacity duration-300 font-lucide cursor-pointer"
+///      class="cdrm-codeblock-icon absolute z-1 top-1 right-2 opacity-60 hover:opactiy-100 transition-opacity duration-300 font-lucide cursor-pointer"
 ///      onclick="window.conundrum.onCopyCodeBlockClick(event)"
 ///    >
 ///    {{crate::output::html::icons::embedded_web_icons::EmbeddedIcon::Copy}}
@@ -43,25 +44,30 @@ pub struct CodeBlockHTMLTemplate {
 }
 
 impl CodeBlockHTMLTemplate {
-    pub fn new(code: String,
-               title: Option<String>,
-               id: DOMId,
-               language: &SupportedCodeBlockSyntax,
-               dark_mode: &bool)
-               -> Self {
+    pub fn new(
+        code: String,
+        title: Option<String>,
+        id: DOMId,
+        language: &SupportedCodeBlockSyntax,
+        dark_mode: &bool,
+    ) -> Self {
         let file_icon = match &title {
-            Some(n) => devicons::icon_for_file(n,
-                                               &Some(match dark_mode {
-                                                         true => Theme::Dark,
-                                                         false => Theme::Light,
-                                                     })),
+            Some(n) => devicons::icon_for_file(
+                n,
+                &Some(match dark_mode {
+                    true => Theme::Dark,
+                    false => Theme::Light,
+                }),
+            ),
             None => language.devicon(dark_mode),
         };
 
-        CodeBlockHTMLTemplate { id,
-                                code,
-                                title,
-                                lang: language.clone(),
-                                file_icon }
+        CodeBlockHTMLTemplate {
+            id,
+            code,
+            title,
+            lang: language.clone(),
+            file_icon,
+        }
     }
 }

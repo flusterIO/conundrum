@@ -210,6 +210,18 @@ Use a logarithmic scale for the axis.
 
 **Boolean (optional)**
 
+#### equalAxes
+
+Draws one unit the same length on both axes, so circles come out round and slopes are true. The plot keeps its size and widens whichever range it needs to.
+
+**Boolean (optional)**
+
+#### yScale
+
+How many times as long one y unit is as one x unit: `yScale={2}` stretches the plot vertically. Setting it fixes the ratio, so `equalAxes` isn't needed.
+
+**Number (optional)**
+
 #### theme, lightTheme, darkTheme
 
 The colors: a theme name or a color. `lightTheme` and `darkTheme` override `theme` in their mode.

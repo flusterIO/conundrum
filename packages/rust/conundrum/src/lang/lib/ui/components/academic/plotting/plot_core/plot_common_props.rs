@@ -30,6 +30,9 @@ use crate::{
 /// - `title`, `xLabel`, `yLabel`, `zLabel`: off unless given.
 /// - `height` in pixels, `legend` (shown for more than one series by default), `grid`
 ///   (default true), `logX`, `logY`.
+/// - Axis scale: `equalAxes` (one unit is the same length on every axis), `yScale` and `zScale`
+///   (how long a y or z unit is next to an x unit), and `cube` (3D: a cube whatever the data).
+///   See [`PlotAxisScale`].
 /// - `theme`, `lightTheme`, `darkTheme`, `color`, `colors`: see [`PlotThemeProps`].
 /// - `data`: the name of a dataset that string properties name columns of.
 ///
@@ -53,6 +56,7 @@ pub struct PlotCommonProps {
     pub grid: bool,
     pub log_x: bool,
     pub log_y: bool,
+    pub axis_scale: PlotAxisScale,
     pub theme: PlotThemeProps,
     /// The `data` property: the dataset that column names refer to.
     pub dataset: Option<String>,
@@ -84,7 +88,56 @@ impl PlotCommonProps {
                           grid: get_bool(props, "grid").unwrap_or(true),
                           log_x: get_bool(props, "logX").unwrap_or(false),
                           log_y: get_bool(props, "logY").unwrap_or(false),
+                          axis_scale: PlotAxisScale::from_props(props),
                           theme: PlotThemeProps::from_props(props),
                           dataset: get_string(props, "data") }
+    }
+}
+
+/// ## Axis scale
+///
+/// How long a unit is on each axis, compared with the x axis. By default every axis is stretched
+/// to fill the plot.
+///
+/// - `equalAxes`: one unit is the same length on every axis, so circles are round and slopes
+///   are true. Plotly widens whichever range it needs to.
+/// - `yScale={2}`, `zScale={0.5}`: one y (or z) unit is that many times as long as an x unit.
+///   Either one fixes the ratio, so `equalAxes` isn't needed with them.
+/// - `cube` (3D): the box is a cube, whatever the ranges of the data.
+#[typeshare::typeshare]
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+pub struct PlotAxisScale {
+    pub mode: PlotAxisMode,
+    /// How many times as long a y unit is as an x unit, in [`PlotAxisMode::Ratio`].
+    pub y: f64,
+    /// How many times as long a z unit is as an x unit, in [`PlotAxisMode::Ratio`] (3D).
+    pub z: f64,
+}
+
+#[typeshare::typeshare]
+#[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PlotAxisMode {
+    /// Each axis fills the plot.
+    Auto,
+    /// Units keep the ratios in [`PlotAxisScale`] (`1` for `equalAxes`).
+    Ratio,
+    /// 3D only: the box is a cube.
+    Cube,
+}
+
+impl PlotAxisScale {
+    pub fn from_props(props: &ConundrumObject) -> PlotAxisScale {
+        let positive = |key: &str| get_number(props, key).filter(|n| n.is_finite() && *n > 0.0);
+        let (y, z) = (positive("yScale"), positive("zScale"));
+        let mode = if y.is_some() || z.is_some() || get_bool(props, "equalAxes").unwrap_or(false) {
+            PlotAxisMode::Ratio
+        } else if get_bool(props, "cube").unwrap_or(false) {
+            PlotAxisMode::Cube
+        } else {
+            PlotAxisMode::Auto
+        };
+        PlotAxisScale { mode,
+                        y: y.unwrap_or(1.0),
+                        z: z.unwrap_or(1.0) }
     }
 }

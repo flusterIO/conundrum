@@ -59,7 +59,8 @@ pub struct LinePlotProps {
 /// - Data: `y` (or `fn`), `y2` … `y9`, `label` … `label9`, `x`, `xt`/`yt`, `xMin`/`xMax`,
 ///   `tMin`/`tMax`, `samples` (see [`XySeriesData`]), and `data` for a dataset.
 /// - `yMin`/`yMax`, `area`, `markers`, `spline`.
-/// - Everything in [`PlotCommonProps`]: `id`, `caption`, `title`, axis labels, `height`, themes.
+/// - Everything in [`PlotCommonProps`]: `id`, `caption`, `title`, axis labels, `height`, themes,
+///   and the axis scale (`equalAxes`, `yScale`).
 ///
 /// ### Example
 ///
@@ -248,6 +249,23 @@ mod tests {
     fn numbered_figures_get_a_caption() {
         let html = render("<LinePlot id=\"growth\" caption=\"Growth.\" y={[1, 2, 4]} />\n");
         assert!(html.contains("id=\"fig-growth\"") && html.contains("Figure 1."), "{}", html);
+    }
+
+    #[test]
+    fn parses_props_across_lines() {
+        let html = render(
+            "<LinePlot\n    id=\"cubic\"\n    caption=\"The cubic f(x) = x³ − 2x.\"\n    y={(x) => x * x} label=\"f(x)\"\n    y2={(x) => 2 * x} label2=\"f′(x)\"\n    xMin={-2} xMax={2}\n/>\n",
+        );
+        assert!(html.contains("data-cdrm-plot") && !html.contains("<lineplot"), "{}", html);
+        assert!(html.contains("f′(x)"), "{}", html);
+    }
+
+    #[test]
+    fn equal_axes_tie_y_to_x() {
+        let html = render("<LinePlot xt={(t) => cos(t)} yt={(t) => sin(t)} tMax={6.3} equalAxes />\n");
+        assert!(html.contains("&quot;scaleanchor&quot;:&quot;x&quot;"), "{}", html);
+        let plain = render("<LinePlot y={(x) => x} />\n");
+        assert!(!plain.contains("scaleanchor"), "{}", plain);
     }
 
     #[test]

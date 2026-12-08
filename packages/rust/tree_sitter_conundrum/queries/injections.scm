@@ -16,3 +16,13 @@
 ; YAML front matter
 ((front_matter) @injection.content
   (#set! injection.language "yaml"))
+
+; Logic blocks hold Rhai
+((logic_content) @injection.content
+  (#set! injection.language "rhai"))
+
+; Arrow-function bodies in properties are Rhai too: `y={(x) => sin(x) / x}`. Nested `{ … }`
+; blocks are child `expression` nodes, so include them.
+((lambda_body) @injection.content
+  (#set! injection.language "rhai")
+  (#set! injection.include-children))
