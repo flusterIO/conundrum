@@ -21,8 +21,16 @@
 ((logic_content) @injection.content
   (#set! injection.language "rhai"))
 
-; Arrow-function bodies in properties are Rhai too: `y={(x) => sin(x) / x}`. Nested `{ … }`
-; blocks are child `expression` nodes, so include them.
+; Every bracketed property value is Rhai: `large={2}`, `data={[1, 2, 3]}`, `opts={#{ a: 1 }}`.
+; Nested `{ … }` are child `expression` nodes, so include them. Arrow functions are the
+; exception: `(x) =>` isn't Rhai, so only their body is (next pattern).
+((property
+  (expression) @injection.content)
+  (#not-match? @injection.content "^\\{[[:space:]]*\\([^()]*\\)[[:space:]]*=>")
+  (#set! injection.language "rhai")
+  (#set! injection.include-children))
+
+; Arrow-function bodies: `y={(x) => sin(x) / x}`, `z={(x, y) => { let r = x * y; r }}`.
 ((lambda_body) @injection.content
   (#set! injection.language "rhai")
   (#set! injection.include-children))

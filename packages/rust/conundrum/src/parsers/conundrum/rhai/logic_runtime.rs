@@ -284,6 +284,8 @@ pub fn build_engine(printed: Option<Arc<Mutex<Vec<String>>>>) -> Engine {
     register_helpers(&mut engine);
     // Symbolic math: `expr`, `sym`, `diff`, `integrate`, `taylor`, `solve`, `latex`, `lambdify`, ….
     cdrm_math::register(&mut engine);
+    // Physical constants: `Const::c`, `Const::mu_0`, `Const::M_earth`, ….
+    super::physical_constants::register(&mut engine);
     engine
 }
 

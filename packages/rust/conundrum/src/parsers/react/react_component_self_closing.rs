@@ -11,7 +11,13 @@ use winnow::{
 };
 
 use crate::{
-    lang::runtime::{state::conundrum_error_variant::ConundrumModalResult, traits::conundrum_input::ConundrumInput},
+    lang::runtime::{
+        state::{
+            conundrum_error::{ConundrumError, ConundrumErrorPurpose},
+            conundrum_error_variant::ConundrumModalResult,
+        },
+        traits::conundrum_input::ConundrumInput,
+    },
     output::general::component_constants::any_component_id::AnyComponentName,
     parsers::{
         conundrum::logic::object::object::ConundrumObject,
@@ -68,6 +74,21 @@ fn parse_self_closing_react_component(input: &mut ConundrumInput)
                                                                                   })?;
 
     let props = ConundrumObject::from_kv_pair_vec(props_kv);
+
+    // A property that can't be read (an unbalanced `{…}`, say) ends the properties early, so the
+    // tag isn't closed by `/>` or `>` there and the whole tag would silently render as text.
+    // Report it. (A `>` means a component with children, which its own parser handles.)
+    let rest = input.input.trim_start();
+    if !rest.starts_with("/>") && !rest.starts_with('>') {
+        let excerpt: String = rest.lines().next().unwrap_or("").chars().take(60).collect();
+        let mut warning = ConundrumError::from_msg_and_details(
+            &component_name_string,
+            &format!("Couldn't read the property starting `{}`. Check that its braces, brackets and parentheses are balanced and its quotes are closed.",
+                     excerpt),
+        );
+        warning.purpose = Some(ConundrumErrorPurpose::SyntaxError);
+        input.state.write().push_warning(warning);
+    }
 
     let cloned_state = Arc::clone(&input.state);
 

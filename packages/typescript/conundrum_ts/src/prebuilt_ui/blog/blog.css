@@ -18,31 +18,52 @@
 :where(.cdrm-blog:not(.cdrm-blog .cdrm-blog)) {
   --cdrm-blog-bg: var(--color-fd-background, Canvas);
   --cdrm-blog-fg: var(--color-fd-foreground, CanvasText);
-  --cdrm-blog-muted: var(--color-fd-muted-foreground, color-mix(in oklab, CanvasText 62%, Canvas));
-  --cdrm-blog-border: var(--color-fd-border, color-mix(in oklab, CanvasText 14%, Canvas));
+  --cdrm-blog-muted: var(
+    --color-fd-muted-foreground,
+    color-mix(in oklab, CanvasText 62%, Canvas)
+  );
+  --cdrm-blog-border: var(
+    --color-fd-border,
+    color-mix(in oklab, CanvasText 14%, Canvas)
+  );
   --cdrm-blog-accent: var(--color-fd-primary, LinkText);
   --cdrm-blog-sidebar-width: 16.5rem;
   --cdrm-blog-content-width: 62rem;
+}
+
+/*
+ * Everything below styles the blog's own markup only. The shell (`.cdrm-blog-shell`) wraps the
+ * post itself in `.cdrm-blog-main`, and a post is Conundrum's rendered output: it must look exactly
+ * as it does in Fluster, so no rule here may reach it. Element rules are therefore scoped to the
+ * other blog components (each has `.cdrm-blog` on its root: sidebar, index, breadcrumb, post nav)
+ * and to the shell's own chrome, never to the shell's descendants as a whole.
+ */
+:where(.cdrm-blog:not(.cdrm-blog-shell), .cdrm-blog-mobile-bar) {
   color: var(--cdrm-blog-fg);
 }
 
 .cdrm-blog,
-.cdrm-blog *,
-.cdrm-blog *::before,
-.cdrm-blog *::after {
+.cdrm-blog-shell > *,
+.cdrm-blog-shell-content > *,
+.cdrm-blog-mobile-bar *,
+.cdrm-blog-mobile-bar *::before,
+.cdrm-blog-mobile-bar *::after,
+.cdrm-blog:not(.cdrm-blog-shell) *,
+.cdrm-blog:not(.cdrm-blog-shell) *::before,
+.cdrm-blog:not(.cdrm-blog-shell) *::after {
   box-sizing: border-box;
 }
 
-:where(.cdrm-blog) :where(p, h1, h2, h3, ol, ul) {
+:where(.cdrm-blog:not(.cdrm-blog-shell)) :where(p, h1, h2, h3, ol, ul) {
   margin: 0;
 }
 
-:where(.cdrm-blog) :where(ol, ul) {
+:where(.cdrm-blog:not(.cdrm-blog-shell)) :where(ol, ul) {
   padding: 0;
   list-style: none;
 }
 
-:where(.cdrm-blog) :where(a) {
+:where(.cdrm-blog:not(.cdrm-blog-shell)) :where(a) {
   color: inherit;
   text-decoration: none;
 }
@@ -75,7 +96,8 @@
   font-variant-numeric: tabular-nums;
 }
 
-.cdrm-blog :focus-visible {
+.cdrm-blog:not(.cdrm-blog-shell) :focus-visible,
+.cdrm-blog-mobile-bar :focus-visible {
   outline: 2px solid var(--cdrm-blog-accent);
   outline-offset: 2px;
 }
@@ -230,7 +252,8 @@
 .cdrm-blog .cdrm-blog-search-input:focus-visible {
   outline: none;
   border-color: var(--cdrm-blog-accent);
-  box-shadow: 0 0 0 3px color-mix(in oklab, var(--cdrm-blog-accent) 25%, transparent);
+  box-shadow: 0 0 0 3px
+    color-mix(in oklab, var(--cdrm-blog-accent) 25%, transparent);
 }
 
 .cdrm-blog-nav-heading {
@@ -584,7 +607,8 @@
 
 .cdrm-blog-list > li {
   padding: 1.5rem 0;
-  border-bottom: 1px solid color-mix(in oklab, var(--cdrm-blog-border) 70%, transparent);
+  border-bottom: 1px solid
+    color-mix(in oklab, var(--cdrm-blog-border) 70%, transparent);
 }
 
 .cdrm-blog-list > li:last-child {

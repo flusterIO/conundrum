@@ -1,5 +1,7 @@
 pub mod apply_parsed_conundrum_result;
 pub mod chunk_config;
+// Uses text-splitter, a native-only dependency.
+#[cfg(not(target_arch = "wasm32"))]
 pub mod chunk_conundrum;
 pub mod compile_conundrum;
 pub mod mem;

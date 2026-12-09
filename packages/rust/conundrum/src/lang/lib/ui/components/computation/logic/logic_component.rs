@@ -11,7 +11,7 @@ use crate::{
             state::{
                 conundrum_error::{ConundrumError, ConundrumErrorPurpose},
                 conundrum_error_variant::ConundrumModalResult,
-                parse_state::ConundrumModifier,
+                parse_state::{ConundrumModifier, ParseState},
             },
             traits::{
                 conundrum_input::ArcState, fluster_component_result::ConundrumComponentResult,
@@ -141,7 +141,7 @@ impl LogicComponent {
         let msg = if excerpt.is_empty() { String::from("Logic block") } else { format!("Logic block `{}`", excerpt) };
         let mut warning = ConundrumError::from_msg_and_details(&msg, problem);
         warning.purpose = Some(ConundrumErrorPurpose::SyntaxError);
-        res.write_arc().push_warning(warning);
+        ParseState::report_warning(res, warning);
     }
 
     fn code_block(&self) -> GeneralCodeBlock {

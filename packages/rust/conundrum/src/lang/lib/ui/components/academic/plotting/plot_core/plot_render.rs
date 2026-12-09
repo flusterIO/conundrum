@@ -13,17 +13,42 @@ use crate::{
             },
         },
         runtime::{
-            state::{conundrum_error_variant::ConundrumModalResult, parse_state::ConundrumModifier},
+            state::{
+                conundrum_error::{ConundrumError, ConundrumErrorPurpose},
+                conundrum_error_variant::ConundrumModalResult,
+                parse_state::{ConundrumModifier, ParseState},
+            },
             traits::conundrum_input::ArcState,
         },
     },
     parsers::conundrum::rhai::rhai_value_format::{escape_html, format_float},
 };
 
-/// The plot's figure: from the cache when its data hasn't changed, built otherwise.
+/// The plot's figure: from the cache when its data hasn't changed, built otherwise. A problem
+/// (a Rhai error in an arrow function, a missing dataset, …) is also added to the note's warnings,
+/// on every render, cached or not.
 pub fn plot_figure<P: PlotlyPlot>(plot: &P, res: &ArcState) -> Result<Arc<PlotFigure>, String> {
     let key = plot_cache_key(res, plot.plot_name(), &plot.data_key(), plot.common().dataset.as_deref());
-    cached_plot_data(key, || plot.build_figure(res))
+    let figure = cached_plot_data(key, || plot.build_figure(res));
+    if let Err(problem) = &figure {
+        report_plot_problem(plot, res, problem);
+    }
+    figure
+}
+
+/// The plot's property error, if any, also added to the note's warnings.
+fn reported_prop_error<'p, P: PlotlyPlot>(plot: &'p P, res: &ArcState) -> Option<&'p str> {
+    let problem = plot.prop_error()?;
+    report_plot_problem(plot, res, problem);
+    Some(problem)
+}
+
+/// Adds a plot's problem to the note's warnings (`MdxParsingResult::warnings`), which the app
+/// lists, the way `Logic` blocks report theirs. Reported once however many outputs render it.
+fn report_plot_problem<P: PlotlyPlot>(plot: &P, res: &ArcState, problem: &str) {
+    let mut warning = ConundrumError::from_msg_and_details(plot.plot_name(), problem);
+    warning.purpose = Some(ConundrumErrorPurpose::SyntaxError);
+    ParseState::report_warning(res, warning);
 }
 
 /// Merges `patch` into `base`, recursing into objects.
@@ -177,7 +202,7 @@ fn rendered_caption<P: PlotlyPlot>(plot: &P, res: &ArcState) -> ConundrumModalRe
 /// The plot for the web: a plain `<figure>` holding the Plotly spec, which the `plot` glue
 /// script draws. The caption (with `Figure n` for numbered figures) is the only decoration.
 pub fn render_plot_html<P: PlotlyPlot>(plot: &P, res: ArcState) -> ConundrumModalResult<String> {
-    if let Some(problem) = plot.prop_error() {
+    if let Some(problem) = reported_prop_error(plot, &res) {
         return Ok(plot_error_html(plot.plot_name(), problem));
     }
     let figure = match plot_figure(plot, &res) {
@@ -248,7 +273,7 @@ fn ai_tables(figure: &PlotFigure) -> String {
 /// The plot as markdown: what's plotted, and its caption. AI input also gets a sample of the
 /// values.
 pub fn render_plot_markdown<P: PlotlyPlot>(plot: &P, res: ArcState) -> ConundrumModalResult<String> {
-    if let Some(problem) = plot.prop_error() {
+    if let Some(problem) = reported_prop_error(plot, &res) {
         return Ok(format!("\n({} error: {})\n", plot.plot_name(), problem));
     }
     let mut text = plot.describe();
@@ -264,7 +289,7 @@ pub fn render_plot_markdown<P: PlotlyPlot>(plot: &P, res: ArcState) -> Conundrum
 }
 
 pub fn render_plot_plain_text<P: PlotlyPlot>(plot: &P, res: ArcState) -> ConundrumModalResult<String> {
-    if let Some(problem) = plot.prop_error() {
+    if let Some(problem) = reported_prop_error(plot, &res) {
         return Ok(format!("\n({} error: {})\n", plot.plot_name(), problem));
     }
     let mut text = plot.describe();
@@ -279,7 +304,7 @@ pub fn render_plot_plain_text<P: PlotlyPlot>(plot: &P, res: ArcState) -> Conundr
 pub fn render_plot_terminal<P: PlotlyPlot>(plot: &P, res: ArcState) -> ConundrumModalResult<String> {
     use crate::output::text::ansi;
     let error = |message: &str| Ok(ansi::fg(ansi::AnsiColor::Red, &format!("{} error: {}", plot.plot_name(), message)));
-    if let Some(problem) = plot.prop_error() {
+    if let Some(problem) = reported_prop_error(plot, &res) {
         return error(problem);
     }
     let figure = match plot_figure(plot, &res) {

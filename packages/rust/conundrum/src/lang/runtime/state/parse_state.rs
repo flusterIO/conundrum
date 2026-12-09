@@ -165,6 +165,11 @@ pub struct ParseState {
     /// without it they're as wide as their content.
     #[serde(skip)]
     pub terminal_width: Option<usize>,
+    /// How many levels deep the terminal target is reading Markdown output again as Conundrum
+    /// (`output::text::terminal::markdown_for_terminal`), so Markdown that contains the component
+    /// that wrote it can't recurse forever.
+    #[serde(skip)]
+    pub terminal_markdown_depth: u8,
 }
 
 impl Default for ParseState {
@@ -186,6 +191,7 @@ impl Default for ParseState {
                logic: LogicRuntime::default(),
                terminal_graphics: None,
                terminal_width: None,
+               terminal_markdown_depth: 0,
                highlight_assets: Arc::new(Mutex::new(HighlightingAssets::from_binary())) }
     }
 }
@@ -198,6 +204,17 @@ impl ParseState {
         let seen = self.data.warnings.iter().any(|w| w.msg == warning.msg && w.details == warning.details);
         if !seen {
             self.data.warnings.push(warning);
+        }
+    }
+
+    /// [`ParseState::push_warning`] from code that only has the shared state, without ever waiting
+    /// forever: if the state stays locked (something up the call stack holding it while this
+    /// renders), the warning is logged and dropped instead of hanging the render.
+    pub fn report_warning(res: &crate::lang::runtime::traits::conundrum_input::ArcState,
+                          warning: crate::lang::runtime::state::conundrum_error::ConundrumError) {
+        match res.try_write_arc_for(std::time::Duration::from_millis(500)) {
+            Some(mut state) => state.push_warning(warning),
+            None => eprintln!("Conundrum: couldn't record a warning, the parse state stayed locked: {}", warning.msg),
         }
     }
 

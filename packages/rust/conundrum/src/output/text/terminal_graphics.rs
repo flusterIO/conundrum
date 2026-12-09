@@ -20,6 +20,10 @@ use crate::lang::runtime::traits::conundrum_input::ArcState;
 /// about the size of the terminal's text.
 #[cfg_attr(not(feature = "terminal_graphics"), allow(dead_code))]
 const EM_PER_CELL_HEIGHT: f32 = 0.85;
+/// Block (display) math is drawn this much larger than inline math. Only its size changes: the
+/// rows it reserves are counted from the drawn image, so the text after it still lines up.
+#[cfg_attr(not(feature = "terminal_graphics"), allow(dead_code))]
+const BLOCK_MATH_SCALE: f32 = 1.2;
 /// Base64 bytes per escape; the protocol's limit is 4096.
 const CHUNK: usize = 4096;
 
@@ -75,7 +79,9 @@ pub fn block_math(res: &ArcState, latex: &str) -> Option<String> {
     {
         let g = graphics(res)?;
         let cell_h = g.cell_px.map(|c| c.1 as f32).unwrap_or(40.0);
-        let png = render_png(&format!("\\displaystyle {}", latex), cell_h * EM_PER_CELL_HEIGHT, g.foreground)?;
+        let png = render_png(&format!("\\displaystyle {}", latex),
+                             cell_h * EM_PER_CELL_HEIGHT * BLOCK_MATH_SCALE,
+                             g.foreground)?;
         let Some((_, h)) = png_size(&png) else {
             record_failure(format!("RaTeX returned something that isn't a PNG for `{}`", latex));
             return None;

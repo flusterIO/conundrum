@@ -232,6 +232,20 @@ mod tests {
     }
 
     #[test]
+    fn plot_errors_are_reported_as_warnings() {
+        let mut input = wrap_test_conundrum_content("<LinePlot y={(x) => undefined_fn(x)} />\n");
+        let elements = parse_elements(&mut input).expect("Parses");
+        for e in &elements {
+            e.to_html_js_component(Arc::clone(&input.state)).expect("Renders");
+            e.to_html_js_component(Arc::clone(&input.state)).expect("Renders twice");
+        }
+        let warnings = input.state.read_arc().data.warnings.clone();
+        assert_eq!(warnings.len(), 1, "Reported once: {:?}", warnings);
+        assert_eq!(warnings[0].msg, "LinePlot");
+        assert!(warnings[0].details.as_deref().unwrap_or("").contains("undefined_fn"), "{:?}", warnings);
+    }
+
+    #[test]
     fn renders_a_function_as_a_plotly_spec() {
         let html = render("<LinePlot y={(x) => x * x} xMin={-2} xMax={2} samples={5} />\n");
         assert!(html.contains("data-cdrm-plot") && html.contains("&quot;scatter&quot;"), "{}", html);

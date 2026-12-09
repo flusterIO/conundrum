@@ -17,13 +17,25 @@ tree-sitter = { version = "0.26.7" }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 tokio = { version = "1.0", features = ["full"] }
-conundrum_lang = { path = "../conundrum/", version = "0.1.9", features = ["db"] }
+# No `db`: the server only needs the Rhai engine, and it's embedded in Fluster's iOS editor.
+conundrum_lang = { path = "../conundrum/", version = "0.1.9" }
 tower-lsp = "0.20.0"
+regex = { workspace = true }
+serde = { workspace = true }
+serde_json = "1"
+# Same features as conundrum_lang's, so both use one Rhai build.
+# `metadata`: function signatures for completion.
+rhai = { version = "1", features = ["sync", "no_time", "metadata"] }
+tree-sitter-conundrum = { path = "../tree_sitter_conundrum", version = "0.1.0" }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 tokio = { version = "1.50.0", features = ["io-util", "macros", "rt", "sync"] }
 conundrum_lang = { path = "../conundrum/", features = ["wasm"], version = "0.1.9" }
 
+
+[[bin]]
+name = "conundrum-lsp"
+path = "src/main.rs"
 
 [lints]
 workspace = true

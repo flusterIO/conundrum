@@ -13,12 +13,14 @@ use crate::{
                             quote::quote_model::Quote, ul::ul::Underline},
                 layout::card::card::Card,
             },
-            ui_types::emphasis::emphasis_model::Emphasis,
+            ui_types::{children::Children, emphasis::emphasis_model::Emphasis},
         },
         runtime::{
+            parse_conundrum_string::parse_elements,
             state::conundrum_error_variant::ConundrumModalResult,
             traits::{
-                conundrum_input::ArcState, markdown_component_result::MarkdownComponentResult,
+                conundrum_input::{ArcState, ConundrumInput},
+                markdown_component_result::MarkdownComponentResult,
                 plain_text_component_result::PlainTextComponentResult,
                 terminal_component_result::TerminalComponentResult,
             },
@@ -51,6 +53,31 @@ use crate::{
         react::conundrum_component::ConundrumComponentType,
     },
 };
+
+/// How many levels of Markdown output are read again; deeper (Markdown containing the component
+/// that wrote it) is printed as is.
+const MAX_MARKDOWN_DEPTH: u8 = 3;
+
+/// Markdown written for something without a terminal look, read as Conundrum again and rendered
+/// for the terminal: its math, emphasis, lists and code render instead of printing as syntax. If
+/// it doesn't read as Conundrum (or the state stays locked), it's printed as it was.
+pub fn markdown_for_terminal(markdown: String, res: ArcState) -> ConundrumModalResult<String> {
+    // Never wait forever on the state: a held lock up the call stack would hang the render.
+    let lock_wait = std::time::Duration::from_millis(500);
+    match res.try_write_arc_for(lock_wait) {
+        Some(mut state) if state.terminal_markdown_depth < MAX_MARKDOWN_DEPTH => state.terminal_markdown_depth += 1,
+        _ => return Ok(markdown),
+    }
+    let rendered = {
+        let mut input = ConundrumInput { input: markdown.as_str(),
+                                         state: Arc::clone(&res) };
+        parse_elements(&mut input).and_then(|elements| Children(elements).render(Arc::clone(&res)))
+    };
+    if let Some(mut state) = res.try_write_arc_for(lock_wait) {
+        state.terminal_markdown_depth = state.terminal_markdown_depth.saturating_sub(1);
+    }
+    Ok(rendered.unwrap_or(markdown))
+}
 
 /// Width used for rules.
 const RULE_WIDTH: usize = 64;
@@ -308,7 +335,10 @@ impl TerminalComponentResult for ConundrumComponentType {
             ConundrumComponentType::LinePlot3d(p) => p.to_terminal(res),
             ConundrumComponentType::ScatterPlot3d(p) => p.to_terminal(res),
             ConundrumComponentType::SurfacePlot(p) => p.to_terminal(res),
-            other => other.to_markdown(res),
+            // No terminal look of its own: its Markdown (a template, a Logic block's output with
+            // symbolic math as `$$…$$`) is read again as Conundrum, so it renders for the terminal
+            // instead of printing as syntax.
+            other => markdown_for_terminal(other.to_markdown(Arc::clone(&res))?, res),
         }
     }
 }
@@ -360,5 +390,28 @@ impl TerminalComponentResult for Highlight {
 impl TerminalComponentResult for Underline {
     fn to_terminal(&self, res: ArcState) -> ConundrumModalResult<String> {
         Ok(ansi::underline(&self.children.render(res)?))
+    }
+}
+
+#[cfg(test)]
+mod markdown_for_terminal_tests {
+    use crate::lang::runtime::{
+        run_conundrum::{ParseConundrumOptions, run_conundrum},
+        state::parse_state::ConundrumCompileTarget,
+    };
+
+    fn terminal(content: &str) -> String {
+        run_conundrum(ParseConundrumOptions { content: content.to_string(),
+                                              target: ConundrumCompileTarget::Terminal,
+                                              trusted: true,
+                                              ..Default::default() }).expect("Renders")
+                                                                     .content
+    }
+
+    #[test]
+    fn symbolic_logic_output_renders_as_math() {
+        let output = terminal("<Logic>\nexpr(\"x^2 + 1\")\n</Logic>\n");
+        assert!(!output.contains("$$"), "Math printed as syntax: {output:?}");
+        assert!(output.contains("x^"), "The LaTeX is missing: {output:?}");
     }
 }

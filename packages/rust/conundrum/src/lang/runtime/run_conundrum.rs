@@ -168,3 +168,87 @@ pub fn run_conundrum_with(opts: ParseConundrumOptions,
     let x = stateful_input.state.read_arc();
     Ok(x.data.clone())
 }
+
+/// Rendering through the whole pipeline (the component tests call components directly, which
+/// skipped `ConundrumDocument::render_app_embedded`, where the hang was). Each render runs on its
+/// own thread with a time limit, so a hang fails the test instead of freezing it.
+#[cfg(test)]
+mod pipeline_warning_tests {
+    use std::{sync::mpsc, thread, time::Duration};
+
+    use super::*;
+
+    fn render_with(content: &str, modifiers: Vec<ConundrumModifier>) -> MdxParsingResult {
+        let content = content.to_string();
+        let (sender, receiver) = mpsc::channel();
+        thread::spawn(move || {
+            let options = ParseConundrumOptions { content,
+                                                  modifiers,
+                                                  trusted: true,
+                                                  ..Default::default() };
+            let _ = sender.send(run_conundrum(options));
+        });
+        receiver.recv_timeout(Duration::from_secs(20))
+                .expect("The render hung: something wrote to the parse state while it was locked")
+                .expect("Renders")
+    }
+
+    fn render(content: &str) -> MdxParsingResult {
+        render_with(content, vec![])
+    }
+
+    fn warning_messages(result: &MdxParsingResult) -> Vec<String> {
+        result.warnings.iter().map(|w| w.msg.clone()).collect()
+    }
+
+    const GOOD: &str = "<Logic>\nfn sq(x) { x * x }\nsq(3)\n</Logic>\n\n<LinePlot y={(x) => sq(x)} />\n";
+
+    #[test]
+    fn logic_syntax_errors_are_warnings() {
+        let result = render("<Logic>\nfn sq(x) { x * x \nsq(3)\n</Logic>\n");
+        assert!(warning_messages(&result).iter().any(|m| m.starts_with("Logic block")), "{:?}", result.warnings);
+    }
+
+    #[test]
+    fn logic_runtime_errors_are_warnings() {
+        let result = render("<Logic>\nundefined_fn(3)\n</Logic>\n");
+        assert!(warning_messages(&result).iter().any(|m| m.starts_with("Logic block")), "{:?}", result.warnings);
+    }
+
+    #[test]
+    fn plot_errors_are_warnings() {
+        let result = render("<LinePlot y={(x) => nope(x)} />\n");
+        assert!(warning_messages(&result).contains(&"LinePlot".to_string()), "{:?}", result.warnings);
+    }
+
+    #[test]
+    fn rhai_syntax_errors_in_plot_functions_are_warnings() {
+        let result = render("<LinePlot y={(x) => x +* 2} />\n");
+        assert!(warning_messages(&result).contains(&"LinePlot".to_string()), "{:?}", result.warnings);
+    }
+
+    #[test]
+    fn unreadable_component_properties_are_warnings() {
+        for note in ["<LinePlot y={(x) => sq(x} />\n", "<LinePlot y={[1, 2, 3} />\n"] {
+            let result = render(note);
+            assert!(warning_messages(&result).contains(&"LinePlot".to_string()), "{note}: {:?}", result.warnings);
+        }
+    }
+
+    #[test]
+    fn embedded_javascript_rendering_reports_too() {
+        let result = render_with("<Logic>\nundefined_fn(3)\n</Logic>\n", vec![ConundrumModifier::EmbedJavascript]);
+        assert!(!result.warnings.is_empty());
+    }
+
+    #[test]
+    fn a_fixed_note_renders_after_many_broken_ones() {
+        // Each hung render used to keep a rayon thread for good; a few seconds of typing used them
+        // all up, and then nothing rendered, not even the fixed note.
+        for _ in 0..30 {
+            render("<Logic>\nfn sq(x) { x * x \n</Logic>\n\n<LinePlot y={(x) => nope(x)} />\n");
+        }
+        let result = render(GOOD);
+        assert!(result.warnings.is_empty(), "{:?}", result.warnings);
+    }
+}

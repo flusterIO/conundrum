@@ -1,6 +1,9 @@
 use rust_embed::RustEmbed;
 
-use crate::embedded::in_content_documentation_id::{InContentDocumentationFormat, InContentDocumentationId};
+use crate::{
+    ecosystem::docgen::component_configs::embeddable_component_config::embeddable_component_configs,
+    embedded::in_content_documentation_id::{InContentDocumentationFormat, InContentDocumentationId},
+};
 
 
 /// A simple lookup table for the embedded documentation that isn't related to any specific
@@ -26,7 +29,30 @@ impl EmbeddedInContentDocs {
         }
     }
 
+    /// The `Components??` table, built from the Rust component configs so it
+    /// always lists every component (plots included) instead of going stale.
+    pub fn component_list(format: &InContentDocumentationFormat) -> String {
+        let mut out = String::from("\n## Components\n\n");
+        if matches!(format, InContentDocumentationFormat::Full) {
+            out.push_str("All components have provided snippets and documentation available via the `??` syntax.\n\n");
+        }
+        out.push_str("| Component | Description |\n| --------- | ----------- |\n");
+        for config in embeddable_component_configs() {
+            let names = config.names
+                              .iter()
+                              .map(|n| format!("`{}`", n))
+                              .collect::<Vec<_>>()
+                              .join(",<br />");
+            let description = config.description.trim().replace('|', "\\|").replace('\n', " ");
+            out.push_str(&format!("| {} | {} |\n", names, description));
+        }
+        out
+    }
+
     pub fn get_incontent_docs_by_id(id: &InContentDocumentationId, format: &InContentDocumentationFormat) -> String {
+        if matches!(id, InContentDocumentationId::Components) {
+            return EmbeddedInContentDocs::component_list(format);
+        }
         if let Some(res) = EmbeddedInContentDocs::get(&id.to_embedded_file_name(format))
            && let Ok(body) = std::str::from_utf8(res.data.as_ref())
         {
@@ -55,5 +81,17 @@ mod tests {
             }
         }
         // assert_eq!(result, 4);
+    }
+
+    #[test]
+    fn component_list_includes_every_component() {
+        for format in InContentDocumentationFormat::iter() {
+            let list = EmbeddedInContentDocs::get_incontent_docs_by_id(&InContentDocumentationId::Components, &format);
+            for config in embeddable_component_configs() {
+                let name = format!("`{}`", config.primary_name());
+                assert!(list.contains(&name), "{} missing from the Components list", name);
+            }
+            assert!(list.contains("`LinePlot`") || list.contains("Plot`"), "plots missing:\n{}", list);
+        }
     }
 }

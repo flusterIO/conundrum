@@ -117,13 +117,13 @@ impl ConundrumDocument {
             return self.render_text(params);
         }
         let footnotes = render_footnotes(Arc::clone(&params))?;
-        let state = params.read_arc();
+        // Read what's needed and release the lock before compiling. Components write to the state
+        // as they render (a Logic block's or plot's error goes to `warnings`, for one), and a read
+        // lock held here made those writes wait forever: the render hung, and each hung render kept
+        // a rayon thread, until no note could render at all.
+        let embed_javascript = params.read_arc().contains_modifier(&ConundrumModifier::EmbedJavascript);
 
-        // log::debug!("Final State: {}",
-        //             serde_json::to_string_pretty(&state.clone()).expect("Failed to
-        // compile the parse state to json"));
-
-        if state.contains_modifier(&ConundrumModifier::EmbedJavascript) {
+        if embed_javascript {
             let glue = self.get_glue(Arc::clone(&params));
             let content = self.compile_multithreaded(Arc::clone(&params))?;
 

@@ -89,6 +89,20 @@ publish_npm_dry_run: build_npm_packages
     {{workspace}}/scripts/publish/npm/publish_all_cdrm.sh --dry-run
 
 
+# Copy the Helix assets Fluster maintains (snippets, Rhai highlight query) into this repo.
+sync-helix-assets:
+    {{workspace}}/scripts/helix/sync_from_fluster.sh "{{fluster_repo}}"
+
+# Install Conundrum support into your own Helix (~/.config/helix): the conundrum-lsp server
+# (snippets), the Conundrum and Rhai grammars, highlighting and language config.
+install-helix: sync-helix-assets
+    {{workspace}}/scripts/helix/install_helix.sh
+
+# Regenerate the physical constants Rhai code uses as `Const::c`, `Const::mu_0`, `Const::M_earth`, …
+# from scipy and astropy (the `jupyter` conda env). The output is committed, so builds don't need Python.
+generate-constants:
+    conda run -n jupyter python {{workspace}}/scripts/constants/generate_physical_constants.py
+
 # Generate package documentation from the workspace sources.
 docs:
     cargo run -p conundrum_docgen

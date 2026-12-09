@@ -7,7 +7,7 @@ use conundrum_lang::{
         },
     },
     parsers::{
-        conundrum_lang::logic::number::conundrum_int::ConundrumInt,
+        conundrum::logic::number::conundrum_int::ConundrumInt,
         markdown::code_block::supported_themes::SupportedCodeBlockTheme,
     },
     testing::{render_test::render_test, test_result::TestResult},
@@ -24,17 +24,23 @@ My content here[^1].
 
 "#;
 
-    let res = run_conundrum(ParseConundrumOptions { note_id: None,
+    let res = run_conundrum(ParseConundrumOptions {
+        note_id: None,
         content: test_content.to_string(),
         hide_components: Vec::new(),
         modifiers: Vec::new(),
         ..Default::default()
-    }).inspect_err(|e| {
+    })
+    .inspect_err(|e| {
         println!("Error: {:#?}", e);
-    }).expect("Returns a vald result when a valid input was provided.");
+    })
+    .expect("Returns a vald result when a valid input was provided.");
 
     println!("Res: {:#?}", res);
-    assert!(res.footnotes.contains_key(&1), "Found the footnote as expected.");
+    assert!(
+        res.footnotes.contains_key(&1),
+        "Found the footnote as expected."
+    );
 }
 
 #[tokio::test]
@@ -90,26 +96,33 @@ For starts, what happens if
 [^1]: The logical question here is well, why not just publish it in peer review? 
        "#;
 
-    let test_input = ParseConundrumOptions { content: test_content.to_string(),
-                                             hide_components: Vec::new(),
-                                             modifiers: Vec::new(),
-                                             note_id: None,
-                                             target: ConundrumCompileTarget::Html,
-                                             trusted: true,
-                                             ui_params: UIParams { dark_mode: true,
-                                                                   font_scalar: 1.0,
-                                                                   math_font_scalar: 1.2,
-                                                                   syntax_theme:
-                                                                       Some(SupportedCodeBlockTheme::Darkneon),
-                                                                   asset_base_url: None } };
-    let r = run_conundrum(test_input).inspect_err(|e| {
-                                         println!("Error: {:#?}", e);
-                                     })
-                                     .expect("Failed to parse the footnotes from paper test.");
+    let test_input = ParseConundrumOptions {
+        content: test_content.to_string(),
+        hide_components: Vec::new(),
+        modifiers: Vec::new(),
+        note_id: None,
+        target: ConundrumCompileTarget::Html,
+        trusted: true,
+        ui_params: UIParams {
+            dark_mode: true,
+            font_scalar: 1.0,
+            math_font_scalar: 1.2,
+            syntax_theme: Some(SupportedCodeBlockTheme::Darkneon),
+            asset_base_url: None,
+        },
+    };
+    let r = run_conundrum(test_input)
+        .inspect_err(|e| {
+            println!("Error: {:#?}", e);
+        })
+        .expect("Failed to parse the footnotes from paper test.");
 
     let t = TestResult(r);
 
     t.log_html();
 
-    assert!(t.count_css_query("div.cdrm-footnote-body") == 1, "Finds the proper number of rendered footnote elements");
+    assert!(
+        t.count_css_query("div.cdrm-footnote-body") == 1,
+        "Finds the proper number of rendered footnote elements"
+    );
 }
