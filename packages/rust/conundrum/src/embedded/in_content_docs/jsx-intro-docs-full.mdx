@@ -137,11 +137,11 @@ To include values within the array, just seperate the normal conundrum syntax (n
     myArrayOfNumbers={[1, 2, 3, 4, 5]}
     myArrayOfStrings={["One", "two", "three", "four", "five"]}
     myArrayOfObjects={[
-        #{
+        {
             body: "My body",
             value: 2
         },
-        #{
+        {
             body: "My other body",
             value: 3
         }
@@ -154,15 +154,17 @@ What is much more likely however, is that whatever arrays you do work with insid
 
 ## Objects
 
-'Objects' are at the core of most programming languages. Everything inside a property's `{}` is [Rhai](https://rhai.rs/book/language/object-maps.html), where an object (an 'object map') is written `#{ key: value }`. Objects are defined as a set of key-value pairs, where the value can be almost anything, including another object.
+'Objects' are at the core of most programming languages, and javascript is no exception. This subject does however start to bridge the gap between what is required to use Fluster and what is the beginning of a software career, but I would encourage more advanced users to learn more [here](https://developer.mozilla.org/en-US/docs/Web/JavaScript/Guide/Working_with_objects). Objects are defined as a set of key-value pairs, where the value can be almost anything, including another object.
 
 ```tsx
 <MyFakeComponent 
-    // Everything inside `{}` is Rhai, and a Rhai object starts with `#{`.
-    myObjectProperty={#{
+    // Notice that there are 2 `{{}}` here.
+    // 1 is required for jsx, the other for the actual object.
+    // Confusing... I know.
+    myObjectProperty={{
         name: "My name",
         value: 2,
-        address: #{
+        address: {
             street: "1 Main Street",
             city: "North Pole"
         }

@@ -67,7 +67,12 @@ export type ConundrumLogicToken =
 	/** An arrow function whose body is Rhai, e.g. `{(x) => x ** 2}`. */
 	| { tag: "Lambda", content: LogicLambda }
 	/** An array literal, e.g. `{[1, 2, 3]}`. */
-	| { tag: "Array", content: ConundrumArray };
+	| { tag: "Array", content: ConundrumArray }
+	/**
+	 * A Rhai expression, e.g. `{x}` or `{linspace(0.0, 1.0, 50)}`, evaluated with the note's
+	 * `<Logic>` variables in scope.
+	 */
+	| { tag: "Expression", content: LogicExpression };
 
 export type ConundrumArray = ConundrumLogicToken[];
 
@@ -1540,6 +1545,17 @@ export interface LogicComponent {
 	prop_error?: string;
 	/** DOM id for the code block, when the code is shown. */
 	code_id: string;
+}
+
+/**
+ * A Rhai expression in a component property, evaluated with the note's `<Logic>` variables in
+ * scope: `x={x}`, `x={linspace(0.0, Const::c, 50)}`, `y={x.map(|v| f(v))}`.
+ */
+export interface LogicExpression {
+	/** The expression as written. */
+	source: string;
+	/** Why it couldn't be evaluated, once something tried. */
+	error?: string;
 }
 
 export interface LogicLambda {

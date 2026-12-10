@@ -105,11 +105,11 @@ If we _really_ wanted to use single quotes inside of another pair of single quot
     myArrayOfNumbers={[1, 2, 3, 4, 5]}
     myArrayOfStrings={["One", "two", "three", "four", "five"]}
     myArrayOfObjects={[
-        #{
+        {
             body: "My body",
             value: 2
         },
-        #{
+        {
             body: "My other body",
             value: 3
         }
@@ -126,11 +126,13 @@ If we _really_ wanted to use single quotes inside of another pair of single quot
 
 ```tsx
 <MyFakeComponent 
-    // Everything inside `{}` is Rhai, and a Rhai object starts with `#{`.
-    myObjectProperty={#{
+    // Notice that there are 2 `{{}}` here.
+    // 1 is required for jsx, the other for the actual object.
+    // Confusing... I know.
+    myObjectProperty={{
         name: "My name",
         value: 2,
-        address: #{
+        address: {
             street: "1 Main Street",
             city: "North Pole"
         }
