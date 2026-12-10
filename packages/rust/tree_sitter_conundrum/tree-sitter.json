@@ -21,7 +21,7 @@
     }
   ],
   "metadata": {
-    "version": "0.1.10",
+    "version": "0.1.12",
     "license": "MIT",
     "description": "Conundrum: a superset of Markdown/MDX.",
     "authors": [
