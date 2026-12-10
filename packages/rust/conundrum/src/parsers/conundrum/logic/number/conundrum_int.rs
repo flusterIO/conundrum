@@ -16,6 +16,7 @@ use crate::{
 #[derive(Debug, serde::Serialize, serde::Deserialize, Clone, Copy)]
 pub struct ConundrumInt(pub i64);
 
+#[cfg(feature = "uniffi")]
 uniffi::custom_newtype!(ConundrumInt, i64);
 
 impl Eq for ConundrumInt {

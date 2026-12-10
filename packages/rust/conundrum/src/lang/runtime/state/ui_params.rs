@@ -6,7 +6,8 @@ use typeshare::typeshare;
 use crate::parsers::markdown::code_block::supported_themes::SupportedCodeBlockTheme;
 
 #[typeshare]
-#[derive(Serialize, Deserialize, Debug, uniffi::Record, Clone, JsonSchema, specta::Type, Dummy)]
+#[derive(Serialize, Deserialize, Debug, Clone, JsonSchema, specta::Type, Dummy)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct UIParams {
     pub dark_mode: bool,
     /// A number 0-n, where n > 1 increases the fontsize.
@@ -17,7 +18,7 @@ pub struct UIParams {
     /// `Image` whose `src` is a library name or path (no scheme, no leading `/`) loads from
     /// `<base>image/<src>`. See [`UIParams::asset_url`].
     #[serde(default)]
-    #[uniffi(default = None)]
+    #[cfg_attr(feature = "uniffi", uniffi(default = None))]
     pub asset_base_url: Option<String>,
 }
 impl Default for UIParams {

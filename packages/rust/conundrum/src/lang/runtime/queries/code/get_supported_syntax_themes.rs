@@ -15,7 +15,8 @@ pub fn get_supported_syntax_themes() -> Vec<String> {
 /// use syntect::highlighting::{Theme, ThemeSet};
 
 /// #[typeshare::typeshare]
-/// #[derive(Serialize, Deserialize, Display, EnumString, EnumIter, uniffi::Enum, Clone, Default, Debug)]
+/// #[derive(Serialize, Deserialize, Display, EnumString, EnumIter, Clone, Default, Debug)]
+/// #[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
 /// #[allow(non_camel_case_types)]
 /// pub enum SupportedCodeBlockTheme { {% for name in names %}
 /// #[serde(rename = "{{name}}")]

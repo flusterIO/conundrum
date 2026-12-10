@@ -1,4 +1,9 @@
-use winnow::{Parser, combinator::delimited, stream::Stream, token::take_till};
+use winnow::{
+    Parser,
+    combinator::{alt, delimited},
+    stream::Stream,
+    token::take_till,
+};
 
 use crate::{
     lang::{
@@ -6,9 +11,15 @@ use crate::{
         runtime::{state::conundrum_error_variant::ConundrumModalResult, traits::conundrum_input::ConundrumInput},
     },
     parsers::{
-        javascript::object::{
-            javascript_key_value_pair::JavascriptObjectKeyValuePair, javascript_object_value::javascript_object_value,
+        conundrum::{
+            conundrum_logic_parser::ConundrumLogicParser,
+            logic::{
+                lambda::{LogicExpression, logic_closure, logic_expression, logic_lambda},
+                string::conundrum_string::ConundrumString,
+                token::ConundrumLogicToken,
+            },
         },
+        javascript::object::javascript_key_value_pair::JavascriptObjectKeyValuePair,
         parser_components::consume_white_space::consume_white_space,
         react::parser_components::jsx_properties::jsx_property_key::jsx_property_key,
     },
@@ -56,9 +67,51 @@ pub fn jsx_curly_bracket_property<T>(mut parser: impl Fn(&mut ConundrumInput) ->
     }
 }
 
+/// Reads a `{…}` property as Rhai.
+///
+/// - A function, `{(x) => x * x}` or `{|x| x * x}`, is kept as written, to be called later (a
+///   plot samples it).
+/// - Anything else is evaluated now, with the variables and functions of the `<Logic>` blocks
+///   above it in scope: `{3}`, `{"text"}`, `{[1, 2]}`, `{#{a: 1}}`, `{x}`, `{linspace(0.0, 1.0, 50)}`.
+///   An expression that fails keeps its error, for the component to report.
+fn rhai_property(input: &mut ConundrumInput) -> ConundrumModalResult<ConundrumLogicToken> {
+    let start = input.input.checkpoint();
+    // A function only when it's the whole value.
+    if let Ok(lambda) = alt((logic_lambda, logic_closure)).parse_next(input) {
+        if input.input.trim_start().starts_with('}') {
+            return Ok(ConundrumLogicToken::Lambda(lambda));
+        }
+    }
+    input.input.reset(&start);
+    // `{'some text'}` was always allowed; Rhai reads single quotes as one character.
+    if input.input.starts_with('\'') {
+        if let Ok(s) = ConundrumString::parse_conundrum(input) {
+            if input.input.trim_start().starts_with('}') {
+                return Ok(ConundrumLogicToken::String(s));
+            }
+        }
+        input.input.reset(&start);
+    }
+    let expression = logic_expression.parse_next(input).inspect_err(|_| {
+                                                            input.input.reset(&start);
+                                                        })?;
+    let runtime = input.state.read_arc().logic.clone();
+    let error = match runtime.eval_expression(&expression.source) {
+        Ok(value) => match ConundrumLogicToken::from_dynamic(&value) {
+            Some(token) => return Ok(token),
+            None => format!("`{}` gave {}, which isn't a number, text, a list or a map.",
+                            expression.source,
+                            value.type_name()),
+        },
+        Err(e) => e,
+    };
+    Ok(ConundrumLogicToken::Expression(LogicExpression { error: Some(error),
+                                                         ..expression }))
+}
+
 pub fn any_curly_bracket_jsx_property(input: &mut ConundrumInput)
                                       -> ConundrumModalResult<JavascriptObjectKeyValuePair> {
-    let (key, em) = jsx_curly_bracket_property(javascript_object_value).parse_next(input)?;
+    let (key, em) = jsx_curly_bracket_property(rhai_property).parse_next(input)?;
 
     Ok(JavascriptObjectKeyValuePair { key,
                                       value: Box::new(ParsedElement::Logic(em)) })

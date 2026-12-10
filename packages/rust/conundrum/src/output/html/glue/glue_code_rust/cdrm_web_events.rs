@@ -1,7 +1,8 @@
 use serde::{Deserialize, Serialize};
 
 #[typeshare::typeshare]
-#[derive(Serialize, Deserialize, uniffi::Enum, strum_macros::Display)]
+#[derive(Serialize, Deserialize, strum_macros::Display)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
 pub enum ConundrumWebEvents {
     /// Useful for things like resizable pains, to more easily emit your own
     /// resize event that Conundrum will handle to update the components

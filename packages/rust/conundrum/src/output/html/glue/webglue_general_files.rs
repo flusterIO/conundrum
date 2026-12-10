@@ -2,18 +2,8 @@ use serde::{Deserialize, Serialize};
 use strum::EnumIter;
 
 #[typeshare::typeshare]
-#[derive(strum_macros::Display,
-           EnumIter,
-           Default,
-           Debug,
-           Serialize,
-           Deserialize,
-           Clone,
-           PartialEq,
-           Eq,
-           Hash,
-           specta::Type,
-           uniffi::Enum)]
+#[derive(strum_macros::Display, EnumIter, Default, Debug, Serialize, Deserialize, Clone, PartialEq, Eq, Hash, specta::Type)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
 pub enum WebGlueCodeGeneralFiles {
     #[serde(rename = "styles.css")]
     #[strum(to_string = "styles.css")]

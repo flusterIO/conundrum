@@ -30,13 +30,13 @@ use crate::lang::{
            strum_macros::Display,
            strum_macros::EnumString,
            EnumIter,
-           uniffi::Enum,
            Default,
            Clone,
            Debug,
            Eq,
            PartialEq,
            specta::Type)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
 pub enum SupportedCodeBlockSyntax { 
     {% for item in items %}#[serde(rename = "{{item.lang}}")]
     #[strum(to_string = "{{item.lang}}"{% for ext in item.extensions %}, serialize = "{{ext}}"{% endfor %})]{% if item.lang == "Python" %}

@@ -24,7 +24,8 @@ use crate::{
 };
 
 #[typeshare]
-#[derive(Serialize, Deserialize, Debug, Display, EnumIter, EnumString, uniffi::Enum, Clone)]
+#[derive(Serialize, Deserialize, Debug, Display, EnumIter, EnumString, Clone)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
 pub enum QuoteMarkdownVariants {
     #[serde(rename = "hide")]
     #[strum(to_string = "hide")]

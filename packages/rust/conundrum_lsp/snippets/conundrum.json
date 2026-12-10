@@ -492,5 +492,423 @@
       "expression",
       "logic_content"
     ]
+  },
+  {
+    "label": "<LinePlot />",
+    "detail": "Interactive line plots of functions, arrays and datasets.",
+    "body": "<LinePlot y={(x) => ${1:x ** 2}} />$0",
+    "context": "(?P<replace><[A-Za-z]*)$",
+    "outside": [
+      "fenced_code_block",
+      "code_span",
+      "math_block",
+      "inline_math",
+      "display_math",
+      "comment",
+      "front_matter",
+      "end_tag",
+      "string",
+      "expression",
+      "logic_content"
+    ]
+  },
+  {
+    "label": "<LinePlot /> range",
+    "detail": "A function over a chosen range",
+    "body": "<LinePlot y={(x) => ${1:sin(x)}} xMin={${2:-6.28}} xMax={${3:6.28}} />$0",
+    "context": "(?P<replace><[A-Za-z]*)$",
+    "outside": [
+      "fenced_code_block",
+      "code_span",
+      "math_block",
+      "inline_math",
+      "display_math",
+      "comment",
+      "front_matter",
+      "end_tag",
+      "string",
+      "expression",
+      "logic_content"
+    ]
+  },
+  {
+    "label": "<LinePlot /> compare",
+    "detail": "Two functions with a legend",
+    "body": "<LinePlot y={(x) => ${1:sin(x)}} label=\"${2:sin}\" y2={(x) => ${3:cos(x)}} label2=\"${4:cos}\" />$0",
+    "context": "(?P<replace><[A-Za-z]*)$",
+    "outside": [
+      "fenced_code_block",
+      "code_span",
+      "math_block",
+      "inline_math",
+      "display_math",
+      "comment",
+      "front_matter",
+      "end_tag",
+      "string",
+      "expression",
+      "logic_content"
+    ]
+  },
+  {
+    "label": "<LinePlot /> data",
+    "detail": "Data from arrays",
+    "body": "<LinePlot x={[${1:1, 2, 3, 4}]} y={[${2:1, 4, 9, 16}]} markers />$0",
+    "context": "(?P<replace><[A-Za-z]*)$",
+    "outside": [
+      "fenced_code_block",
+      "code_span",
+      "math_block",
+      "inline_math",
+      "display_math",
+      "comment",
+      "front_matter",
+      "end_tag",
+      "string",
+      "expression",
+      "logic_content"
+    ]
+  },
+  {
+    "label": "<LinePlot /> dataset",
+    "detail": "Columns of a dataset",
+    "body": "<LinePlot data=\"${1:dataset}\" x=\"${2:time}\" y=\"${3:value}\" />$0",
+    "context": "(?P<replace><[A-Za-z]*)$",
+    "outside": [
+      "fenced_code_block",
+      "code_span",
+      "math_block",
+      "inline_math",
+      "display_math",
+      "comment",
+      "front_matter",
+      "end_tag",
+      "string",
+      "expression",
+      "logic_content"
+    ]
+  },
+  {
+    "label": "<LinePlot /> parametric",
+    "detail": "A parametric curve",
+    "body": "<LinePlot xt={(t) => ${1:cos(t)}} yt={(t) => ${2:sin(t)}} />$0",
+    "context": "(?P<replace><[A-Za-z]*)$",
+    "outside": [
+      "fenced_code_block",
+      "code_span",
+      "math_block",
+      "inline_math",
+      "display_math",
+      "comment",
+      "front_matter",
+      "end_tag",
+      "string",
+      "expression",
+      "logic_content"
+    ]
+  },
+  {
+    "label": "<LinePlot /> figure",
+    "detail": "A numbered figure",
+    "body": "<LinePlot id=\"${1:figure-id}\" caption=\"${2:Caption.}\" y={(x) => ${3:x ** 2}} />$0",
+    "context": "(?P<replace><[A-Za-z]*)$",
+    "outside": [
+      "fenced_code_block",
+      "code_span",
+      "math_block",
+      "inline_math",
+      "display_math",
+      "comment",
+      "front_matter",
+      "end_tag",
+      "string",
+      "expression",
+      "logic_content"
+    ]
+  },
+  {
+    "label": "<ScatterPlot />",
+    "detail": "Interactive scatter plots of arrays, datasets and functions.",
+    "body": "<ScatterPlot x={[${1:1, 2, 3, 4}]} y={[${2:2, 1, 4, 3}]} />$0",
+    "context": "(?P<replace><[A-Za-z]*)$",
+    "outside": [
+      "fenced_code_block",
+      "code_span",
+      "math_block",
+      "inline_math",
+      "display_math",
+      "comment",
+      "front_matter",
+      "end_tag",
+      "string",
+      "expression",
+      "logic_content"
+    ]
+  },
+  {
+    "label": "<ScatterPlot /> dataset",
+    "detail": "Columns of a dataset, colored by a third",
+    "body": "<ScatterPlot data=\"${1:dataset}\" x=\"${2:column}\" y=\"${3:column}\" colorBy=\"${4:column}\" />$0",
+    "context": "(?P<replace><[A-Za-z]*)$",
+    "outside": [
+      "fenced_code_block",
+      "code_span",
+      "math_block",
+      "inline_math",
+      "display_math",
+      "comment",
+      "front_matter",
+      "end_tag",
+      "string",
+      "expression",
+      "logic_content"
+    ]
+  },
+  {
+    "label": "<BarChart />",
+    "detail": "Interactive bar charts of labeled values.",
+    "body": "<BarChart labels={[${1:\"A\", \"B\", \"C\"}]} values={[${2:3, 7, 5}]} />$0",
+    "context": "(?P<replace><[A-Za-z]*)$",
+    "outside": [
+      "fenced_code_block",
+      "code_span",
+      "math_block",
+      "inline_math",
+      "display_math",
+      "comment",
+      "front_matter",
+      "end_tag",
+      "string",
+      "expression",
+      "logic_content"
+    ]
+  },
+  {
+    "label": "<BarChart /> dataset",
+    "detail": "Columns of a dataset",
+    "body": "<BarChart data=\"${1:dataset}\" labels=\"${2:column}\" values=\"${3:column}\" />$0",
+    "context": "(?P<replace><[A-Za-z]*)$",
+    "outside": [
+      "fenced_code_block",
+      "code_span",
+      "math_block",
+      "inline_math",
+      "display_math",
+      "comment",
+      "front_matter",
+      "end_tag",
+      "string",
+      "expression",
+      "logic_content"
+    ]
+  },
+  {
+    "label": "<PieChart />",
+    "detail": "Interactive pie and donut charts.",
+    "body": "<PieChart labels={[${1:\"A\", \"B\", \"C\"}]} values={[${2:3, 7, 5}]} />$0",
+    "context": "(?P<replace><[A-Za-z]*)$",
+    "outside": [
+      "fenced_code_block",
+      "code_span",
+      "math_block",
+      "inline_math",
+      "display_math",
+      "comment",
+      "front_matter",
+      "end_tag",
+      "string",
+      "expression",
+      "logic_content"
+    ]
+  },
+  {
+    "label": "<PieChart /> donut",
+    "detail": "A donut chart",
+    "body": "<PieChart labels={[${1:\"A\", \"B\"}]} values={[${2:3, 7}]} donut />$0",
+    "context": "(?P<replace><[A-Za-z]*)$",
+    "outside": [
+      "fenced_code_block",
+      "code_span",
+      "math_block",
+      "inline_math",
+      "display_math",
+      "comment",
+      "front_matter",
+      "end_tag",
+      "string",
+      "expression",
+      "logic_content"
+    ]
+  },
+  {
+    "label": "<LinePlot3D />",
+    "detail": "Interactive 3D curves, from parametric functions or data.",
+    "body": "<LinePlot3D xt={(t) => ${1:cos(t)}} yt={(t) => ${2:sin(t)}} zt={(t) => ${3:t / 6}} tMax={${4:18.85}} />$0",
+    "context": "(?P<replace><[A-Za-z]*)$",
+    "outside": [
+      "fenced_code_block",
+      "code_span",
+      "math_block",
+      "inline_math",
+      "display_math",
+      "comment",
+      "front_matter",
+      "end_tag",
+      "string",
+      "expression",
+      "logic_content"
+    ]
+  },
+  {
+    "label": "<ScatterPlot3D />",
+    "detail": "Interactive 3D scatter plots of arrays and datasets.",
+    "body": "<ScatterPlot3D x={[${1:1, 2, 3}]} y={[${2:3, 1, 2}]} z={[${3:2, 3, 1}]} />$0",
+    "context": "(?P<replace><[A-Za-z]*)$",
+    "outside": [
+      "fenced_code_block",
+      "code_span",
+      "math_block",
+      "inline_math",
+      "display_math",
+      "comment",
+      "front_matter",
+      "end_tag",
+      "string",
+      "expression",
+      "logic_content"
+    ]
+  },
+  {
+    "label": "<ScatterPlot3D /> dataset",
+    "detail": "Columns of a dataset",
+    "body": "<ScatterPlot3D data=\"${1:dataset}\" x=\"${2:column}\" y=\"${3:column}\" z=\"${4:column}\" />$0",
+    "context": "(?P<replace><[A-Za-z]*)$",
+    "outside": [
+      "fenced_code_block",
+      "code_span",
+      "math_block",
+      "inline_math",
+      "display_math",
+      "comment",
+      "front_matter",
+      "end_tag",
+      "string",
+      "expression",
+      "logic_content"
+    ]
+  },
+  {
+    "label": "<SurfacePlot />",
+    "detail": "Interactive 3D surfaces of functions of x and y.",
+    "body": "<SurfacePlot z={(x, y) => ${1:sin(x) * cos(y)}} />$0",
+    "context": "(?P<replace><[A-Za-z]*)$",
+    "outside": [
+      "fenced_code_block",
+      "code_span",
+      "math_block",
+      "inline_math",
+      "display_math",
+      "comment",
+      "front_matter",
+      "end_tag",
+      "string",
+      "expression",
+      "logic_content"
+    ]
+  },
+  {
+    "label": "<SurfacePlot /> themed",
+    "detail": "A themed surface with contour lines",
+    "body": "<SurfacePlot z={(x, y) => ${1:x ** 2 - y ** 2}} theme=\"${2:viridis}\" contours />$0",
+    "context": "(?P<replace><[A-Za-z]*)$",
+    "outside": [
+      "fenced_code_block",
+      "code_span",
+      "math_block",
+      "inline_math",
+      "display_math",
+      "comment",
+      "front_matter",
+      "end_tag",
+      "string",
+      "expression",
+      "logic_content"
+    ]
+  },
+  {
+    "label": "<Hr>",
+    "detail": "Almost identical to the normal markdown based horizontal rule (the `---` syntax), but this can accept a 'content' property can be used to insert a label into the divider.",
+    "body": "<Hr> ${1:Section} </Hr>$0",
+    "context": "(?P<replace><[A-Za-z]*)$",
+    "outside": [
+      "fenced_code_block",
+      "code_span",
+      "math_block",
+      "inline_math",
+      "display_math",
+      "comment",
+      "front_matter",
+      "end_tag",
+      "string",
+      "expression",
+      "logic_content"
+    ]
+  },
+  {
+    "label": "<FigRef />",
+    "detail": "Reference a numbered image or plot by its id, so its figure number stays right as the note changes.",
+    "body": "<FigRef id=\"${1:figure-id}\" />$0",
+    "context": "(?P<replace><[A-Za-z]*)$",
+    "outside": [
+      "fenced_code_block",
+      "code_span",
+      "math_block",
+      "inline_math",
+      "display_math",
+      "comment",
+      "front_matter",
+      "end_tag",
+      "string",
+      "expression",
+      "logic_content"
+    ]
+  },
+  {
+    "label": "<Color />",
+    "detail": "Great for UI & Design workflows, create and label colors or groups of colors either inline or block level.",
+    "body": "<Color color=\"${1:royalblue}\" />$0",
+    "context": "(?P<replace><[A-Za-z]*)$",
+    "outside": [
+      "fenced_code_block",
+      "code_span",
+      "math_block",
+      "inline_math",
+      "display_math",
+      "comment",
+      "front_matter",
+      "end_tag",
+      "string",
+      "expression",
+      "logic_content"
+    ]
+  },
+  {
+    "label": "<Color /> inline",
+    "detail": "Great for UI & Design workflows, create and label colors or groups of colors either inline or block level.",
+    "body": "<Color color=\"${1:royalblue}\" inline />$0",
+    "context": "(?P<replace><[A-Za-z]*)$",
+    "outside": [
+      "fenced_code_block",
+      "code_span",
+      "math_block",
+      "inline_math",
+      "display_math",
+      "comment",
+      "front_matter",
+      "end_tag",
+      "string",
+      "expression",
+      "logic_content"
+    ]
   }
 ]

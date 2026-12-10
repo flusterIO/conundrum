@@ -116,6 +116,13 @@ This symbolic math comes from `cdrm_math`, an open-source crate that works in an
 
 So a runaway loop can't freeze the editor, a block stops after two million operations. Arrays hold up to 100,000 items and are shown with their first 50. `eval` isn't available.
 
+### Constants
+> Provided by Scipy and Astropy
+
+```rust
+Const::speed_of_light
+```
+
 ### When something goes wrong
 
 A block that fails shows its error in place of its result, with the line and column, and the error is listed with the note's rendering errors. Symbolic math errors say what was being done and, for common mistakes like unbalanced parentheses or `=` in an expression, how to fix it.

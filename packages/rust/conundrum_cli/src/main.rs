@@ -7,6 +7,7 @@ use clap::{Parser, Subcommand};
 use conundrum_config::{ecosystem::project::project_config::ProjectConfig, traits::config_file::ConfigFile};
 mod commands;
 mod note_datasets;
+mod repl;
 mod environments;
 mod errors;
 mod models;
@@ -41,6 +42,11 @@ enum Commands {
         config: Option<String>,
     },
     RunServer,
+    /// A Rhai REPL with Conundrum's engine: the math, physical constants and helpers notes'
+    /// `<Logic>` blocks have. Scripts given are loaded first.
+    Repl {
+        scripts: Vec<String>,
+    },
     /// Edit and preview notes in the terminal. Opens a directory (default: the current one), or a
     /// file and its directory.
     /// Print a note rendered for the terminal. Math is drawn as images in terminals that support
@@ -106,6 +112,7 @@ async fn main() {
                 println!("There was an error parsing your config. Conundrum is still in it's very early stages, so this might be an issue on our end and there unfortunately isn't much documentation yet. If you're familiar with Rust, you can examine the `ProjectConfig` type, as that is exactly the structure of the json file.")
             }
         }
+        Some(Commands::Repl { scripts }) => repl::rhai_repl::run(scripts.clone()),
         Some(Commands::RunServer) => {
             if let Err(err) = run_server().await {
                 eprintln!("Server error: {:#}", err);

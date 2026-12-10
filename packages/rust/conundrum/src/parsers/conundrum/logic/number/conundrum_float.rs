@@ -60,6 +60,7 @@ impl From<f32> for ConundrumFloat {
     }
 }
 
+#[cfg(feature = "uniffi")]
 uniffi::custom_newtype!(ConundrumFloat, f64);
 
 impl PartialEq<f64> for ConundrumFloat {

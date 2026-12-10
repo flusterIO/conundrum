@@ -24,7 +24,7 @@ fn key(name: &str) -> String {
 }
 
 /// Makes `dataset` available to notes as `data="<name>"`, replacing any dataset with that name.
-#[uniffi::export]
+#[cfg_attr(feature = "uniffi", uniffi::export)]
 pub fn register_dataset(dataset: Dataset) {
     let mut hasher = DefaultHasher::new();
     for column in &dataset.columns {
@@ -38,20 +38,20 @@ pub fn register_dataset(dataset: Dataset) {
 }
 
 /// Reads CSV text (with a header row) and registers it under `name`.
-#[uniffi::export]
+#[cfg_attr(feature = "uniffi", uniffi::export)]
 pub fn register_dataset_csv(name: String, csv: String) -> Result<(), DatasetError> {
     register_dataset(Dataset::from_csv(&name, &csv)?);
     Ok(())
 }
 
 /// Removes a dataset. Notes that use it show a "no dataset" message on their next render.
-#[uniffi::export]
+#[cfg_attr(feature = "uniffi", uniffi::export)]
 pub fn remove_dataset(name: String) {
     DATASETS.write().remove(&key(&name));
 }
 
 /// The names of every registered dataset.
-#[uniffi::export]
+#[cfg_attr(feature = "uniffi", uniffi::export)]
 pub fn registered_dataset_names() -> Vec<String> {
     let mut names: Vec<String> = DATASETS.read().values().map(|d| d.dataset.name.clone()).collect();
     names.sort();

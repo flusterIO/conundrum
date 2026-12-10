@@ -3306,6 +3306,7 @@ dependencies = [
  "regex",
  "relative-path",
  "resolve-path",
+ "rhai",
  "rusqlite",
  "rustyline",
  "schemars 1.2.3",

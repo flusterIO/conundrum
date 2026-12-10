@@ -25,7 +25,8 @@ use crate::{
 };
 
 #[typeshare]
-#[derive(uniffi::Record, Debug, Serialize, Deserialize, Clone, specta::Type)]
+#[derive(Debug, Serialize, Deserialize, Clone, specta::Type)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct MdxParsingResult {
     pub note_id: Option<String>,
     pub content: String,

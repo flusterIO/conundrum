@@ -32,7 +32,8 @@ use crate::{
 /// <sup data-cdrm-cit-key="{{key}}">{{idx + 1}}</sup>
 /// ```
 #[typeshare]
-#[derive(uniffi::Record, Serialize, Deserialize, Clone, Debug, Template)]
+#[derive(Serialize, Deserialize, Clone, Debug, Template)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 #[template(ext = "html", in_doc = true)]
 pub struct ParsedCitation {
     pub key: String,

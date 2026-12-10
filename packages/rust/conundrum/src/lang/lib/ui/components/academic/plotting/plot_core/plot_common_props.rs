@@ -8,7 +8,7 @@ use crate::{
             components::academic::{
                 figure_reference::figure_caption::{figure_dom_id, register_figure},
                 plotting::{
-                    plot_core::plot_data::{get_bool, get_number, get_string},
+                    plot_core::plot_data::{get_bool, get_number, get_string, resolve_expressions},
                     themeing::plot_theme_props::PlotThemeProps,
                 },
             },
@@ -64,6 +64,9 @@ pub struct PlotCommonProps {
 
 impl PlotCommonProps {
     pub fn from_props(props: &ConundrumObject, state: &ArcState, default_height: f64) -> PlotCommonProps {
+        // Every plot reads these first, so expression properties (`x={x}`) become values here,
+        // before the plot reads its data.
+        resolve_expressions(props, state);
         let figure_id = get_string(props, "id").map(|id| id.trim().to_string());
         let figure_index = register_figure(state, figure_id.as_deref());
         let dom_id = match &figure_id {

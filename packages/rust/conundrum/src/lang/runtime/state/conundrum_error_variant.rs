@@ -13,7 +13,8 @@ use crate::{
 };
 
 #[typeshare::typeshare]
-#[derive(Debug, Error, uniffi::Error, Serialize, Deserialize, Clone, specta::Type)]
+#[derive(Debug, Error, Serialize, Deserialize, Clone, specta::Type)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Error))]
 #[serde(tag = "tag", content = "content")]
 pub enum ConundrumErrorVariant {
     #[error("This feature has not yet been completely implemented.")]

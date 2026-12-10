@@ -16,7 +16,8 @@ use crate::lang::{
 };
 
 #[typeshare::typeshare]
-#[derive(uniffi::Record, Debug, Serialize, Deserialize)]
+#[derive(Debug, Serialize, Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct TitleGroup {
     pub title: String,
     pub subtitle: Option<String>,

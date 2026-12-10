@@ -31,6 +31,7 @@ use winnow::{error::ErrMode, token::literal};
 #[derive(Debug, Serialize, Deserialize, Clone, Copy)]
 pub struct ConundrumBoolean(pub bool);
 
+#[cfg(feature = "uniffi")]
 uniffi::custom_newtype!(ConundrumBoolean, bool);
 
 impl Default for ConundrumBoolean {

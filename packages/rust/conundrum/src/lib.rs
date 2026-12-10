@@ -1058,6 +1058,7 @@
 //!   <br />
 //!   <em>Build something interesting.</em>
 //! </p>
+#[cfg(feature = "uniffi")]
 uniffi::setup_scaffolding!();
 
 #[cfg(feature = "db")]

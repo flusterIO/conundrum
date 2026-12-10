@@ -42,7 +42,8 @@ pub struct FootnoteResult {
 /// </div>
 /// ```
 #[typeshare::typeshare]
-#[derive(Debug, uniffi::Record, Serialize, Deserialize, Clone, Template, specta::Type)]
+#[derive(Debug, Serialize, Deserialize, Clone, Template, specta::Type)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 #[template(ext = "html", in_doc = true)]
 pub struct RenderedFootnoteResult {
     /// The rendered Conundrum content representing the body of the footnote.

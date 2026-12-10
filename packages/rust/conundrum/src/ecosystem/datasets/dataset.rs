@@ -5,7 +5,8 @@ use typeshare::typeshare;
 /// A table of data, by column. Cells are kept as written; numeric columns are read with
 /// [`DatasetColumn::numbers`].
 #[typeshare]
-#[derive(uniffi::Record, Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct Dataset {
     /// The name notes use to refer to it, e.g. `data="experiment_1"`.
     pub name: String,
@@ -13,7 +14,8 @@ pub struct Dataset {
 }
 
 #[typeshare]
-#[derive(uniffi::Record, Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct DatasetColumn {
     /// The column's header.
     pub name: String,
@@ -21,7 +23,8 @@ pub struct DatasetColumn {
     pub values: Vec<String>,
 }
 
-#[derive(Debug, Error, uniffi::Error, Serialize, Deserialize, Clone)]
+#[derive(Debug, Error, Serialize, Deserialize, Clone)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Error))]
 pub enum DatasetError {
     #[error("Couldn't read the data as CSV: {0}")]
     InvalidCsv(String),

@@ -42,7 +42,8 @@ use crate::{
 /// <span data-cdrm-tag-body="{{body}}" class="bg-primary hover:bg-primary/80 transition-colors duration-300 cursor-pointer text-primary-foreground rounded p-1 py-0.5" onclick="window.conundrum.handleTagClick(event)">#{{body}}</span>
 /// ```
 #[typeshare]
-#[derive(uniffi::Record, Serialize, Deserialize, Clone, Debug, Template)]
+#[derive(Serialize, Deserialize, Clone, Debug, Template)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 #[template(ext = "html", in_doc = true)]
 pub struct ParsedTag {
     /// The tag's body

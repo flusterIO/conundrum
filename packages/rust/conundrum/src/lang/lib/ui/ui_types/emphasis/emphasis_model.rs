@@ -59,22 +59,8 @@ use crate::{
 /// the default color values.
 /// The emphasis documentation can be viewed via the `Emphasis??` command.
 #[typeshare::typeshare]
-#[derive(
-    Serialize,
-    Deserialize,
-    uniffi::Enum,
-    EnumIter,
-    PartialEq,
-    Eq,
-    Hash,
-    Default,
-    Debug,
-    strum_macros::Display,
-    strum_macros::EnumString,
-    fake::Dummy,
-    Clone,
-    specta::Type,
-)]
+#[derive(Serialize, Deserialize, EnumIter, PartialEq, Eq, Hash, Default, Debug, strum_macros::Display, strum_macros::EnumString, fake::Dummy, Clone, specta::Type)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
 pub enum Emphasis {
     #[serde(rename = "info")]
     #[strum(to_string = "info")]

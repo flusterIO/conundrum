@@ -4,7 +4,8 @@ use thiserror::Error;
 use crate::lang::runtime::state::conundrum_error_variant::ConundrumErrorVariant;
 
 #[typeshare::typeshare]
-#[derive(Debug, Error, uniffi::Error, Serialize, Deserialize, Clone, specta::Type)]
+#[derive(Debug, Error, Serialize, Deserialize, Clone, specta::Type)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Error))]
 #[serde(tag = "tag", content = "content")]
 pub enum AIError {
     #[error("Conundrum Error: {:?}.", .0)]

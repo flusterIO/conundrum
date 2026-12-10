@@ -13,7 +13,8 @@ use askama::Template;
 /// </div>
 /// </div>
 /// ```
-#[derive(Template, uniffi::Record)]
+#[derive(Template)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 #[template(ext = "html", in_doc = true)]
 pub struct DictionaryEntryHtmlTemplate {
     pub label: String,

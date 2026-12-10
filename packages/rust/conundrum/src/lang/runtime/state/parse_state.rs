@@ -31,7 +31,8 @@ use crate::{
 /// collection of other modifiers, or at least that's how they're intended to
 /// work.
 #[typeshare::typeshare]
-#[derive(uniffi::Enum, Debug, PartialEq, Eq, Serialize, Deserialize, Clone, Copy, JsonSchema, specta::Type, Dummy)]
+#[derive(Debug, PartialEq, Eq, Serialize, Deserialize, Clone, Copy, JsonSchema, specta::Type, Dummy)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
 pub enum ConundrumModifier {
     HideEmojis,
     /// The goal with this flag is to make **some** components collapsable to be
@@ -75,18 +76,8 @@ pub enum ConundrumModifier {
 }
 
 #[typeshare]
-#[derive(Serialize,
-           Deserialize,
-           Debug,
-           uniffi::Enum,
-           Default,
-           Clone,
-           Eq,
-           PartialEq,
-           strum_macros::Display,
-           specta::Type,
-           Dummy,
-           JsonSchema)]
+#[derive(Serialize, Deserialize, Debug, Default, Clone, Eq, PartialEq, strum_macros::Display, specta::Type, Dummy, JsonSchema)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
 pub enum ConundrumCompileTarget {
     #[serde(rename = "jsx")]
     #[strum(to_string = "jsx", serialize = "react", serialize = "Jsx")]

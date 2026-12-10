@@ -48,7 +48,8 @@ use crate::{
 };
 
 #[typeshare]
-#[derive(uniffi::Record, Serialize, Deserialize, Clone, Debug)]
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct ParsedInspectionRequest {
     /// An EmbeddableComponentName or InContentDocumentationId
     pub keyword: String,

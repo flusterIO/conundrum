@@ -23,18 +23,8 @@ macro_rules! web_asset_str {
 }
 
 #[typeshare::typeshare]
-#[derive(Clone,
-           Serialize,
-           EnumIter,
-           strum_macros::Display,
-           Deserialize,
-           uniffi::Enum,
-           Debug,
-           PartialEq,
-           Eq,
-           Hash,
-           specta::Type,
-           Default)]
+#[derive(Clone, Serialize, EnumIter, strum_macros::Display, Deserialize, Debug, PartialEq, Eq, Hash, specta::Type, Default)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
 pub enum MarkdownElementGlueKey {
     #[default]
     #[serde(rename = "footnotes.js")]
@@ -45,7 +35,8 @@ pub enum MarkdownElementGlueKey {
 /// Just like the `AnyComponentName`, except this is unique where the
 /// AnyComponentName allows for component aliases.
 #[typeshare::typeshare]
-#[derive(Clone, Serialize, EnumIter, Deserialize, uniffi::Enum, Debug, PartialEq, Eq, Hash, specta::Type)]
+#[derive(Clone, Serialize, EnumIter, Deserialize, Debug, PartialEq, Eq, Hash, specta::Type)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
 #[serde(tag = "tag", content = "content")]
 pub enum AnyComponentKey {
     AutoInserted(AutoInsertedComponentName),

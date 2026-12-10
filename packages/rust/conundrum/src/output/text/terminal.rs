@@ -61,7 +61,14 @@ const MAX_MARKDOWN_DEPTH: u8 = 3;
 /// Markdown written for something without a terminal look, read as Conundrum again and rendered
 /// for the terminal: its math, emphasis, lists and code render instead of printing as syntax. If
 /// it doesn't read as Conundrum (or the state stays locked), it's printed as it was.
+///
+/// Text that already holds an escape sequence was already rendered for the terminal (an image's
+/// caption with inline math as a kitty image, or styled text) and is printed as it is: reading it
+/// again would treat the escapes as Markdown (`ESC _G…` as italics) and print them as text.
 pub fn markdown_for_terminal(markdown: String, res: ArcState) -> ConundrumModalResult<String> {
+    if markdown.contains('\x1b') {
+        return Ok(markdown);
+    }
     // Never wait forever on the state: a held lock up the call stack would hang the render.
     let lock_wait = std::time::Duration::from_millis(500);
     match res.try_write_arc_for(lock_wait) {
@@ -406,6 +413,23 @@ mod markdown_for_terminal_tests {
                                               trusted: true,
                                               ..Default::default() }).expect("Renders")
                                                                      .content
+    }
+
+    #[test]
+    fn terminal_output_is_not_read_again() {
+        use std::sync::Arc;
+
+        use parking_lot::RwLock;
+
+        use crate::{
+            lang::runtime::state::parse_state::ParseState,
+            output::text::{terminal::markdown_for_terminal, terminal_graphics::kitty_escape},
+        };
+
+        // An image caption whose inline math is already a kitty image.
+        let markdown = format!("![plot](plot.png)\n\n_the unfitted {}   value._", kitty_escape(&[1, 2, 3], Some(1), Some(3)));
+        let state = Arc::new(RwLock::new(ParseState::default()));
+        assert_eq!(markdown_for_terminal(markdown.clone(), state).expect("Renders"), markdown);
     }
 
     #[test]

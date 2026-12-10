@@ -13,7 +13,8 @@ use crate::output::html::glue::glue_code_rust::copy_to_clipboard_src::CopyToClip
 /// </div>
 /// ```
 #[typeshare::typeshare]
-#[derive(Debug, Tabled, Serialize, uniffi::Record, Clone, Template)]
+#[derive(Debug, Tabled, Serialize, Clone, Template)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 #[template(ext = "html", in_doc = true)]
 pub struct EmojiData {
     pub name: String,

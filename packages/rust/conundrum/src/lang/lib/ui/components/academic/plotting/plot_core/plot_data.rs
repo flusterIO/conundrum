@@ -6,7 +6,11 @@ use crate::{
     ecosystem::datasets::dataset_registry::{RegisteredDataset, get_dataset, registered_dataset_names},
     lang::{elements::parsed_elements::ParsedElement, runtime::traits::conundrum_input::ArcState},
     parsers::conundrum::{
-        logic::{lambda::LogicLambda, object::object::ConundrumObject, token::ConundrumLogicToken},
+        logic::{
+            lambda::{LogicExpression, LogicLambda},
+            object::object::ConundrumObject,
+            token::ConundrumLogicToken,
+        },
         rhai::logic_runtime::CompiledFunctions,
     },
 };
@@ -51,6 +55,9 @@ impl PlotInput {
                 }
             }
             ParsedElement::Logic(ConundrumLogicToken::Number(n)) => Ok(PlotInput::Numbers(vec![n.as_float()])),
+            ParsedElement::Logic(ConundrumLogicToken::Expression(e)) => {
+                Err(e.error.clone().unwrap_or_else(|| format!("`{}={{{}}}` wasn't evaluated.", key, e.source)))
+            }
             _ => match props.get_string(key, None) {
                 Ok(s) => Ok(PlotInput::Column(s.0.trim().to_string())),
                 Err(_) => Err(format!("`{}` should be a function, an array, or the name of a dataset column.", key)),
@@ -75,6 +82,42 @@ impl PlotInput {
             PlotInput::Rows(r) => format!("a {}×{} grid", r.len(), r.first().map(|row| row.len()).unwrap_or(0)),
             PlotInput::Column(c) => format!("column `{}`", c),
         }
+    }
+}
+
+/// Replaces every Rhai expression property (`x={x}`, `x={linspace(0.0, 1.0, 50)}`) with its
+/// value, evaluated with the note's `<Logic>` variables in scope, so it reads like a literal: an
+/// array, a number, or a string (a column name). One that fails keeps its error for `from_props`.
+pub fn resolve_expressions(props: &ConundrumObject, res: &ArcState) {
+    let expressions: Vec<(String, LogicExpression)> =
+        props.data
+             .iter()
+             .filter_map(|entry| match entry.value() {
+                 ParsedElement::Logic(ConundrumLogicToken::Expression(e)) if e.error.is_none() => {
+                     Some((entry.key().clone(), e.clone()))
+                 }
+                 _ => None,
+             })
+             .collect();
+    if expressions.is_empty() {
+        return;
+    }
+    let runtime = res.read_arc().logic.clone();
+    for (key, expression) in expressions {
+        let token = runtime.eval_expression(&expression.source)
+                           .and_then(|value| {
+                               ConundrumLogicToken::from_dynamic(&value).ok_or_else(|| {
+                                   format!("`{}={{{}}}` should give numbers, text or a column name, not {}.",
+                                           key,
+                                           expression.source,
+                                           value.type_name())
+                               })
+                           })
+                           .unwrap_or_else(|error| {
+                               ConundrumLogicToken::Expression(LogicExpression { error: Some(error),
+                                                                                 ..expression })
+                           });
+        props.data.insert(key, ParsedElement::Logic(token));
     }
 }
 
@@ -224,6 +267,110 @@ pub fn get_bool(props: &ConundrumObject, key: &str) -> Option<bool> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    use crate::{
+        parsers::conundrum::logic::{bool::boolean::ConundrumBoolean, string::conundrum_string::ConundrumString},
+        testing::wrap_test_content::wrap_test_conundrum_content,
+    };
+
+    /// A state whose note has `logic` as its only `<Logic>` block, and props holding `exprs`.
+    fn resolved(logic: &str, exprs: &[(&str, &str)]) -> ConundrumObject {
+        let input = wrap_test_conundrum_content("");
+        let state = Arc::clone(&input.state);
+        state.read_arc().logic.register_source(logic);
+        let props = ConundrumObject::default();
+        for (key, source) in exprs {
+            props.data.insert(key.to_string(),
+                              ParsedElement::Logic(ConundrumLogicToken::Expression(LogicExpression { source: source.to_string(),
+                                                                                                     error: None })));
+        }
+        resolve_expressions(&props, &state);
+        props
+    }
+
+    fn input(props: &ConundrumObject, key: &str) -> Result<PlotInput, String> {
+        PlotInput::from_props(props, key).unwrap_or_else(|| panic!("has {}", key))
+    }
+
+    #[test]
+    fn expressions_become_plot_inputs() {
+        let props = resolved(
+            "let xs = [1.0, 2.0, 3.0];\nlet ints = [1, 2];\nlet names = [\"a\", \"b\"];\nlet grid = [[1.0, 2.0], [3.0, 4.0]];\nlet col = \"speed\";\nlet n = 7;\nlet f = 2.5;",
+            &[("xs", "xs"),
+              ("ints", "ints"),
+              ("names", "names"),
+              ("grid", "grid"),
+              ("col", "col"),
+              ("n", "n"),
+              ("f", "f"),
+              ("squares", "xs.map(|v| v * v)"),
+              ("empty", "[]")],
+        );
+        assert_eq!(input(&props, "xs"), Ok(PlotInput::Numbers(vec![1.0, 2.0, 3.0])));
+        assert_eq!(input(&props, "ints"), Ok(PlotInput::Numbers(vec![1.0, 2.0])));
+        assert_eq!(input(&props, "names"), Ok(PlotInput::Text(vec!["a".to_string(), "b".to_string()])));
+        assert_eq!(input(&props, "grid"), Ok(PlotInput::Rows(vec![vec![1.0, 2.0], vec![3.0, 4.0]])));
+        assert_eq!(input(&props, "col"), Ok(PlotInput::Column("speed".to_string())));
+        assert_eq!(input(&props, "n"), Ok(PlotInput::Numbers(vec![7.0])));
+        assert_eq!(input(&props, "f"), Ok(PlotInput::Numbers(vec![2.5])));
+        assert_eq!(input(&props, "squares"), Ok(PlotInput::Numbers(vec![1.0, 4.0, 9.0])));
+        assert_eq!(input(&props, "empty"), Ok(PlotInput::Numbers(Vec::new())));
+        // Numbers read by the other plot properties work too.
+        assert_eq!(get_number(&props, "n"), Some(7.0));
+        assert_eq!(get_number(&props, "f"), Some(2.5));
+    }
+
+    #[test]
+    fn expressions_that_fail_keep_their_error() {
+        let props = resolved("let x = 1;",
+                             &[("missing", "nope"),
+                               ("unreadable", "1 +"),
+                               ("unit", "()"),
+                               ("math", "sym(\"v\")"),
+                               ("map", "#{a: 1}"),
+                               ("mixed", "[1, \"a\"]")]);
+        for key in ["missing", "unreadable", "unit", "math", "map", "mixed"] {
+            assert!(input(&props, key).is_err(), "{} should fail", key);
+        }
+        assert!(input(&props, "missing").unwrap_err().contains("nope"));
+        // Values Rhai can't hand to a property at all.
+        assert!(input(&props, "unit").unwrap_err().contains("should give numbers, text or a column name"));
+        assert!(input(&props, "math").unwrap_err().contains("should give numbers, text or a column name"));
+        // Values that are fine as properties, but aren't plot data.
+        assert!(input(&props, "map").unwrap_err().contains("`map`"));
+        assert!(input(&props, "mixed").unwrap_err().contains("only numbers or only strings"));
+    }
+
+    #[test]
+    fn resolving_twice_changes_nothing() {
+        let input_state = wrap_test_conundrum_content("");
+        let state = Arc::clone(&input_state.state);
+        state.read_arc().logic.register_source("let x = [1.0, 2.0];");
+        let props = ConundrumObject::default();
+        props.data.insert("x".into(),
+                          ParsedElement::Logic(ConundrumLogicToken::Expression(LogicExpression { source: "x".into(),
+                                                                                                 error: None })));
+        props.data.insert("bad".into(),
+                          ParsedElement::Logic(ConundrumLogicToken::Expression(LogicExpression { source: "nope".into(),
+                                                                                                 error: None })));
+        resolve_expressions(&props, &state);
+        let bad_error = input(&props, "bad").unwrap_err();
+        resolve_expressions(&props, &state);
+        assert_eq!(input(&props, "x"), Ok(PlotInput::Numbers(vec![1.0, 2.0])));
+        assert_eq!(input(&props, "bad").unwrap_err(), bad_error);
+    }
+
+    #[test]
+    fn other_properties_are_left_alone() {
+        let input_state = wrap_test_conundrum_content("");
+        let state = Arc::clone(&input_state.state);
+        let props = ConundrumObject::default();
+        props.data.insert("s".into(), ParsedElement::Logic(ConundrumLogicToken::String(ConundrumString("x".into()))));
+        props.data.insert("b".into(), ParsedElement::Logic(ConundrumLogicToken::Bool(ConundrumBoolean(true))));
+        resolve_expressions(&props, &state);
+        assert_eq!(input(&props, "s"), Ok(PlotInput::Column("x".to_string())));
+        assert_eq!(get_bool(&props, "b"), Some(true));
+    }
 
     #[test]
     fn spaces_values_evenly() {

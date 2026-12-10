@@ -8,18 +8,8 @@ use typeshare::typeshare;
 use crate::lang::runtime::state::{conundrum_error::ConundrumError, conundrum_error_variant::ConundrumErrorVariant};
 
 #[typeshare]
-#[derive(Display,
-           Default,
-           Debug,
-           EnumIter,
-           Hash,
-           PartialEq,
-           Eq,
-           Serialize,
-           Deserialize,
-           Clone,
-           uniffi::Enum,
-           specta::Type)]
+#[derive(Display, Default, Debug, EnumIter, Hash, PartialEq, Eq, Serialize, Deserialize, Clone, specta::Type)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
 pub enum AutoInsertedComponentName {
     #[serde(rename = "NoteLink")]
     #[strum(to_string = "NoteLink")]

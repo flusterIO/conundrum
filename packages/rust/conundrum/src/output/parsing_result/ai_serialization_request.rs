@@ -4,7 +4,8 @@ use typeshare::typeshare;
 use crate::parsers::markdown::code_block::code_block_model::GeneralCodeBlock;
 
 #[typeshare]
-#[derive(uniffi::Enum, Serialize, Deserialize, Debug, Clone)]
+#[derive(Serialize, Deserialize, Debug, Clone)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
 pub enum AiSerializationRequestType {
     CreateNoteSpecificStudyGuide,
     SummarizeNote,
@@ -12,7 +13,8 @@ pub enum AiSerializationRequestType {
 }
 
 #[typeshare]
-#[derive(uniffi::Record, Debug, Serialize, Deserialize, Clone, specta::Type)]
+#[derive(Debug, Serialize, Deserialize, Clone, specta::Type)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct AiSerializationRequestPhase1 {
     pub parsing_result: GeneralCodeBlock,
 }

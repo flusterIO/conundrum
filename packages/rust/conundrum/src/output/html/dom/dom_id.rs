@@ -10,6 +10,7 @@ use crate::lang::runtime::state::conundrum_error_variant::ConundrumErrorVariant;
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq, Hash, specta::Type)]
 pub struct DOMId(pub(crate) String);
 
+#[cfg(feature = "uniffi")]
 uniffi::custom_newtype!(DOMId, String);
 
 impl FromStr for DOMId {

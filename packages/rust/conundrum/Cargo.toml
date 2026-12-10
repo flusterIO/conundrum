@@ -12,6 +12,12 @@ keywords = ["mdx", "markdown"]
 version.workspace = true
 
 [features]
+default = ["uniffi"]
+## The UniFFI (Swift) bindings: exported functions and the FFI derives on shared types. On by
+## default (ConundrumSwift, the CLI, wasm). Off for conundrum_lsp, which Fluster's Helix library
+## links: with them on, that library would carry a second copy of `conundrum_langFFI` and of its
+## exported symbols beside ConundrumSwift's.
+uniffi = ["dep:uniffi"]
 wasm = []
 ## For inclusion of the database schemas. This will break wasm builds.
 db = ["dep:lancedb", "dep:axum", "dep:rspc"]
@@ -157,7 +163,7 @@ include_directory = "0.1.1"
 
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-uniffi = { version="=0.29.5", features = ["tokio", "cli"] }
+uniffi = { version="=0.29.5", features = ["tokio", "cli"], optional = true }
 tokio = { version = "1.0", features = ["full"] }
 ratatui = "0.30.2"
 katex-rs = { version = "0.2.4", features = ["backtrace"]}
@@ -180,7 +186,7 @@ uuid = { version = "1.23.2", features = ["v4"] }
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 # Rhai needs the browser's randomness for its hashers.
 rhai = { version = "1", features = ["sync", "no_time", "wasm-bindgen"] }
-uniffi = { version = "=0.29.5", default-features = false, features = ["wasm-unstable-single-threaded"] }
+uniffi = { version = "=0.29.5", default-features = false, features = ["wasm-unstable-single-threaded"], optional = true }
 tokio = { version = "1.50.0", features = ["io-util", "macros", "rt", "sync"] }
 katex-rs = {version = "0.2.4", features = ["wasm", "backtrace"]}
 rust_decimal = { version = "1.42.0", features = ["maths-nopanic", "serde-with-arbitrary-precision", "wasm", "ndarray"] }

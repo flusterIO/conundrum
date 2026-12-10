@@ -8,7 +8,8 @@ pub fn default_max_chunk() -> u32 {
 }
 
 /// How [`crate::lang::runtime::chunk_conundrum::chunk_conundrum`] splits a note.
-#[derive(Serialize, Deserialize, Clone, Debug, uniffi::Record)]
+#[derive(Serialize, Deserialize, Clone, Debug)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct ChunkConundrumOptions {
     /// The largest chunk, in characters.
     #[serde(default = "default_max_chunk")]

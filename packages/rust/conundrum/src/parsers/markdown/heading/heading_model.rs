@@ -61,7 +61,8 @@ pub struct MarkdownHeadingResult {
 /// The same as the `MarkdownHeadingResult` struct but wth the children
 /// rendered.
 #[typeshare::typeshare]
-#[derive(Debug, Serialize, Deserialize, Clone, uniffi::Record, specta::Type)]
+#[derive(Debug, Serialize, Deserialize, Clone, specta::Type)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct MarkdownHeadingStringifiedResult {
     pub depth: u16,
     pub tab_depth: u16,

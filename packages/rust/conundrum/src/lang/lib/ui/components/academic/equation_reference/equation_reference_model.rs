@@ -61,7 +61,8 @@ use crate::{
 /// are dumb. True story: One time I told my step-dad he was number 0 to cheer
 /// him up. I was like 7.
 #[typeshare::typeshare]
-#[derive(Serialize, serde::Deserialize, uniffi::Record, Debug, Clone)]
+#[derive(Serialize, serde::Deserialize, Debug, Clone)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct EquationReference {
     /// The `id` field is a string that can be referenced later to use this
     /// equation's number.

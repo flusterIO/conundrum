@@ -18,7 +18,8 @@ use crate::{
 };
 
 #[typeshare::typeshare]
-#[derive(Serialize, Deserialize, uniffi::Enum, Debug, Clone, specta::Type)]
+#[derive(Serialize, Deserialize, Debug, Clone, specta::Type)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
 #[serde(tag = "tag", content = "content")]
 pub enum AnyComponentName {
     UserEmbedded(EmbeddableComponentName),

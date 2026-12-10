@@ -1,8 +1,8 @@
 use fake::Dummy;
 use serde::{Deserialize, Serialize};
-use uniffi::Record;
 
-#[derive(Serialize, Deserialize, Clone, Debug, specta::Type, Dummy, Record)]
+#[derive(Serialize, Deserialize, Clone, Debug, specta::Type, Dummy)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct PaginationParams {
     pub per_page: u32,
     pub page: u32,

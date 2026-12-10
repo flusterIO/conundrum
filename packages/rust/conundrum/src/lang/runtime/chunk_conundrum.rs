@@ -19,7 +19,8 @@ use crate::lang::runtime::{
 };
 
 /// One piece of a note.
-#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq, uniffi::Record)]
+#[derive(Serialize, Deserialize, Clone, Debug, PartialEq, Eq)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct ConundrumChunk {
     /// Zero-based position of the chunk in the note.
     pub index: u32,

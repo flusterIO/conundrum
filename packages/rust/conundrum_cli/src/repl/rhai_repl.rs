@@ -1,13 +1,23 @@
-use rhai::plugin::*;
-use rhai::{Dynamic, Engine, EvalAltResult, Module, Scope, AST, INT};
+//! `cdrm repl`: Rhai's own REPL (`rhai-repl`, from Rhai 1.27) with the engine notes' `<Logic>`
+//! blocks run with, so Conundrum's math (`expr`, `diff`, `solve`, …), physical constants (`Const::`)
+//! and helpers are all there.
+//!
+//! Changes from Rhai's version: it starts with `build_engine` instead of `Engine::new()`, prints
+//! `print`/`debug` to the terminal, takes its init scripts from `cdrm repl <script>...`, and drops
+//! Rhai's sample `test` module. Rhai's `#[cfg(feature = ...)]` checks referred to Rhai's own
+//! features; they're resolved here for the Rhai this crate builds (optimizer, modules and
+//! `metadata` all on).
+
+use conundrum_lang::parsers::conundrum::rhai::logic_runtime::build_engine;
+use rhai::{Dynamic, Engine, EvalAltResult, Module, Scope, AST};
 use rustyline::config::Builder;
 use rustyline::error::ReadlineError;
 use rustyline::history::{History, SearchDirection};
 use rustyline::{Cmd, DefaultEditor, Event, EventHandler, KeyCode, KeyEvent, Modifiers, Movement};
 
-use std::{env, fs::File, io::Read, path::Path, process::exit};
+use std::{fs::File, io::Read, path::Path, process::exit};
 
-const HISTORY_FILE: &str = ".rhai-repl-history";
+const HISTORY_FILE: &str = ".cdrm-repl-history";
 
 /// Pretty-print error.
 fn print_error(input: &str, mut err: EvalAltResult) {
@@ -56,14 +66,10 @@ fn print_help() {
     println!("!?<text>   => repeat the last history line containing some text");
     println!("scope      => print all variables in the scope");
     println!("strict     => toggle on/off Strict Variables Mode");
-    #[cfg(not(feature = "no_optimize"))]
     println!("optimize   => toggle on/off script optimization");
-    #[cfg(feature = "metadata")]
     println!("functions  => print all functions defined");
-    #[cfg(feature = "metadata")]
     println!("json       => output all functions to `metadata.json`");
     println!("ast        => print the last AST (optimized)");
-    #[cfg(not(feature = "no_optimize"))]
     println!("astu       => print the last raw, un-optimized AST");
     println!();
     println!("press Ctrl-Enter or end a line with `\\`");
@@ -113,9 +119,9 @@ fn print_keys() {
 
 /// Print command-line help.
 fn print_command_help() {
-    println!("Usage: rhai-repl [OPTIONS] [<script>...]");
+    println!("Usage: cdrm repl [OPTIONS] [<script>...]");
     println!();
-    println!("Starts the Rhai REPL. Any script filenames are loaded as initialization scripts.");
+    println!("Starts a Rhai REPL with Conundrum's engine. Any script filenames are loaded as initialization scripts.");
     println!();
     println!("Options:");
     println!("  -h, --help  Print help");
@@ -126,8 +132,6 @@ fn has_help_flag(args: &[String]) -> bool {
 }
 
 // Load script files specified in the command line.
-#[cfg(not(feature = "no_module"))]
-#[cfg(not(feature = "no_std"))]
 fn load_script_files(engine: &mut Engine, args: &[String]) {
     if has_help_flag(args) {
         print_command_help();
@@ -268,83 +272,39 @@ fn setup_editor() -> DefaultEditor {
     rl
 }
 
-/// Module containing sample functions.
-#[export_module]
-mod sample_functions {
-    /// My super-string type.
-    pub type MyType = String;
-
-    /// This is a sample function.
-    ///
-    /// It takes two numbers and prints them to a string.
-    ///
-    /// # Example
-    ///
-    /// ```rhai
-    /// let result = test(42, 123);
-    ///
-    /// print(result);      // prints "42 123"
-    /// ```
-    #[rhai_fn(global)]
-    pub fn test(x: INT, y: INT) -> MyType {
-        format!("{x} {y}")
-    }
-
-    /// This is a sample method for integers.
-    ///
-    /// # Example
-    ///
-    /// ```rhai
-    /// let x = 42;
-    ///
-    /// x.test(123, "hello");
-    ///
-    /// print(x);       // prints 170
-    /// ```
-    #[rhai_fn(name = "test", global)]
-    pub fn test2(x: &mut INT, y: INT, z: &str) {
-        *x += y + (z.len() as INT);
-        println!("{x} {y} {z}");
-    }
-}
-
-fn main() {
-    let args: Vec<_> = env::args().skip(1).collect();
+/// Runs the REPL until `quit`, `exit`, Ctrl-C or Ctrl-D. `scripts` are loaded first, as modules
+/// whose functions are available at the prompt.
+pub fn run(scripts: Vec<String>) {
+    let args = scripts;
 
     if has_help_flag(&args) {
         print_command_help();
         return;
     }
 
-    let title = format!("Rhai REPL tool (version {})", env!("CARGO_PKG_VERSION"));
+    let title = format!("Conundrum Rhai REPL (cdrm {})", env!("CARGO_PKG_VERSION"));
     println!("{title}");
     println!("{0:=<1$}", "", title.len());
 
-    #[cfg(not(feature = "no_optimize"))]
     let mut optimize_level = rhai::OptimizationLevel::Full;
 
-    // Initialize scripting engine
-    let mut engine = Engine::new();
+    // The engine notes' <Logic> blocks run with: Conundrum's math, constants and helpers.
+    let mut engine = build_engine(None);
+    // In notes, `print` and `debug` output is collected; here it goes to the terminal.
+    engine.on_print(|text| println!("{text}"));
+    engine.on_debug(|text, _source, _position| println!("{text}"));
 
-    #[cfg(not(feature = "no_module"))]
-    #[cfg(not(feature = "no_std"))]
     load_script_files(&mut engine, &args);
 
     // Setup Engine
-    #[cfg(not(feature = "no_optimize"))]
     engine.set_optimization_level(rhai::OptimizationLevel::None);
 
     // Set a file module resolver without caching
-    #[cfg(not(feature = "no_module"))]
-    #[cfg(not(feature = "no_std"))]
     {
         let mut resolver = rhai::module_resolvers::FileModuleResolver::new();
         resolver.enable_cache(false);
         engine.set_module_resolver(resolver);
     }
-
-    // Register sample functions
-    engine.register_static_module("test", exported_module!(sample_functions).into());
 
     // Create scope
     let mut scope = Scope::new();
@@ -359,7 +319,6 @@ fn main() {
     let mut history_offset = 1;
 
     let mut main_ast = AST::empty();
-    #[cfg(not(feature = "no_optimize"))]
     let mut ast_u = AST::empty();
     let mut ast = AST::empty();
 
@@ -465,7 +424,6 @@ fn main() {
                 println!("Strict Variables Mode turned ON.");
                 continue;
             }
-            #[cfg(not(feature = "no_optimize"))]
             "optimize" => {
                 match optimize_level {
                     rhai::OptimizationLevel::Full => {
@@ -487,7 +445,6 @@ fn main() {
                 println!("{scope}");
                 continue;
             }
-            #[cfg(not(feature = "no_optimize"))]
             "astu" => {
                 // print the last un-optimized AST
                 println!("{ast_u:#?}\n");
@@ -498,14 +455,12 @@ fn main() {
                 println!("{ast:#?}\n");
                 continue;
             }
-            #[cfg(feature = "metadata")]
             "functions" => {
                 // print a list of all registered functions
                 for f in engine.gen_fn_signatures(false) {
                     println!("{f}")
                 }
 
-                #[cfg(not(feature = "no_function"))]
                 for f in main_ast.iter_functions() {
                     println!("{f}")
                 }
@@ -513,7 +468,6 @@ fn main() {
                 println!();
                 continue;
             }
-            #[cfg(feature = "metadata")]
             "json" => {
                 use std::io::Write;
 
@@ -591,16 +545,10 @@ fn main() {
             .compile_with_scope(&scope, &input)
             .map_err(Into::into)
             .and_then(|r| {
-                #[cfg(not(feature = "no_optimize"))]
                 {
                     ast_u = r.clone();
 
                     ast = engine.optimize_ast(&scope, r, optimize_level);
-                }
-
-                #[cfg(feature = "no_optimize")]
-                {
-                    ast = r;
                 }
 
                 // Merge the AST into the main

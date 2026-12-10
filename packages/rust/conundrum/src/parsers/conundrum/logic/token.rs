@@ -1,13 +1,16 @@
+use dashmap::DashMap;
+use rhai::Dynamic;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    lang::runtime::{
+    lang::{elements::parsed_elements::ParsedElement, runtime::{
         state::conundrum_error_variant::ConundrumModalResult,
         traits::{conundrum_input::ArcState, fluster_component_result::ConundrumComponentResult},
-    },
+    }},
     parsers::conundrum::logic::{
-        array::conundrum_array::ConundrumArray, bool::boolean::ConundrumBoolean, function::conundrum_function::ConundrumFunction, lambda::LogicLambda,
-        number::conundrum_number::ConundrumNumber, object::object::ConundrumObject,
+        array::conundrum_array::ConundrumArray, bool::boolean::ConundrumBoolean, function::conundrum_function::ConundrumFunction, lambda::{LogicExpression, LogicLambda},
+        number::{conundrum_float::ConundrumFloat, conundrum_int::ConundrumInt, conundrum_number::ConundrumNumber},
+        object::object::ConundrumObject,
         string::conundrum_string::ConundrumString,
     },
 };
@@ -27,6 +30,40 @@ pub enum ConundrumLogicToken {
     Lambda(LogicLambda),
     /// An array literal, e.g. `{[1, 2, 3]}`.
     Array(ConundrumArray),
+    /// A Rhai expression, e.g. `{x}` or `{linspace(0.0, 1.0, 50)}`, evaluated with the note's
+    /// `<Logic>` variables in scope.
+    Expression(LogicExpression),
+}
+
+impl ConundrumLogicToken {
+    /// A Rhai value as a property token: numbers, strings (and chars), booleans, arrays and
+    /// object maps (`#{a: 1}`) of them. `None` for anything else (`()`, functions, math
+    /// expressions, …).
+    pub fn from_dynamic(value: &Dynamic) -> Option<ConundrumLogicToken> {
+        if let Ok(f) = value.as_float() {
+            Some(ConundrumLogicToken::Number(ConundrumNumber::Float(ConundrumFloat(f as f64))))
+        } else if let Ok(i) = value.as_int() {
+            Some(ConundrumLogicToken::Number(ConundrumNumber::Int(ConundrumInt(i as i64))))
+        } else if let Ok(b) = value.as_bool() {
+            Some(ConundrumLogicToken::Bool(ConundrumBoolean(b)))
+        } else if let Ok(c) = value.as_char() {
+            Some(ConundrumLogicToken::String(ConundrumString(c.to_string())))
+        } else if value.is_string() {
+            Some(ConundrumLogicToken::String(ConundrumString(value.clone().into_string().ok()?)))
+        } else if value.is_array() {
+            let items =
+                value.read_lock::<rhai::Array>()?.iter().map(ConundrumLogicToken::from_dynamic).collect::<Option<Vec<_>>>()?;
+            Some(ConundrumLogicToken::Array(ConundrumArray(items)))
+        } else if value.is_map() {
+            let data = DashMap::new();
+            for (key, item) in value.read_lock::<rhai::Map>()?.iter() {
+                data.insert(key.to_string(), ParsedElement::Logic(ConundrumLogicToken::from_dynamic(item)?));
+            }
+            Some(ConundrumLogicToken::Object(ConundrumObject { data }))
+        } else {
+            None
+        }
+    }
 }
 
 impl ConundrumComponentResult for ConundrumLogicToken {
@@ -39,6 +76,7 @@ impl ConundrumComponentResult for ConundrumLogicToken {
             ConundrumLogicToken::Function(f) => f.to_conundrum_component(res),
             ConundrumLogicToken::Lambda(l) => l.to_conundrum_component(res),
             ConundrumLogicToken::Array(a) => a.to_conundrum_component(res),
+            ConundrumLogicToken::Expression(e) => e.to_conundrum_component(res),
         }
     }
 }

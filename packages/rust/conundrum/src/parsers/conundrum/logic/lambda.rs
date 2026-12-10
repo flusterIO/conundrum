@@ -96,6 +96,63 @@ pub fn logic_lambda(input: &mut ConundrumInput) -> ConundrumModalResult<LogicLam
     result
 }
 
+/// Parses a Rhai closure, `|a, b| body`, as an arrow function would be, stopping before the `}`
+/// that closes the surrounding property.
+pub fn logic_closure(input: &mut ConundrumInput) -> ConundrumModalResult<LogicLambda> {
+    let start = input.input.checkpoint();
+    let result = (|input: &mut ConundrumInput| -> ConundrumModalResult<LogicLambda> {
+        '|'.parse_next(input)?;
+        let params: Vec<&str> =
+            separated(0.., (consume_white_space(0..), identifier, consume_white_space(0..)).map(|(_, id, _)| id), ',')
+                .parse_next(input)?;
+        consume_white_space(0..).parse_next(input)?;
+        '|'.parse_next(input)?;
+        consume_white_space(0..).parse_next(input)?;
+        let body_len = body_length(input.input).ok_or_else(|| {
+                           winnow::error::ErrMode::Backtrack(ConundrumErrorVariant::InternalParserError(
+                ConundrumError::from_message("A closure's body is missing or unbalanced."),
+            ))
+                       })?;
+        let body: &str = take(body_len).parse_next(input)?;
+        Ok(LogicLambda { params: params.into_iter().map(String::from).collect(),
+                         body: body.trim().to_string() })
+    })(input);
+    if result.is_err() {
+        input.input.reset(&start);
+    }
+    result
+}
+
+/// A Rhai expression in a component property, evaluated with the note's `<Logic>` variables in
+/// scope: `x={x}`, `x={linspace(0.0, Const::c, 50)}`, `y={x.map(|v| f(v))}`.
+#[typeshare::typeshare]
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq)]
+pub struct LogicExpression {
+    /// The expression as written.
+    pub source: String,
+    /// Why it couldn't be evaluated, once something tried.
+    #[serde(default)]
+    pub error: Option<String>,
+}
+
+impl ConundrumComponentResult for LogicExpression {
+    fn to_conundrum_component(&self, _: ArcState) -> ConundrumModalResult<String> {
+        Ok(format!("{{{}}}", self.source))
+    }
+}
+
+/// Parses everything up to the `}` that closes the surrounding property as a Rhai expression.
+pub fn logic_expression(input: &mut ConundrumInput) -> ConundrumModalResult<LogicExpression> {
+    let len = body_length(input.input).ok_or_else(|| {
+                  winnow::error::ErrMode::Backtrack(ConundrumErrorVariant::InternalParserError(
+            ConundrumError::from_message("A property's expression is missing or unbalanced."),
+        ))
+              })?;
+    let source: &str = take(len).parse_next(input)?;
+    Ok(LogicExpression { source: source.trim().to_string(),
+                         error: None })
+}
+
 /// The length in chars of a body that ends right before an unmatched `}` (or the end of input),
 /// skipping over strings and nested brackets. `None` if the body is empty or unbalanced.
 fn body_length(s: &str) -> Option<usize> {

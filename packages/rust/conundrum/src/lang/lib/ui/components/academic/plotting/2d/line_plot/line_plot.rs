@@ -287,4 +287,84 @@ mod tests {
         let html = render("<LinePlot y={(x, y) => x} />\n");
         assert!(html.contains("cdrm-plot-error"), "{}", html);
     }
+
+    /// `values` as JSON in the rendered spec, written either as floats or as integers.
+    fn has_values(html: &str, values: &[f64]) -> bool {
+        let floats = values.iter().map(|v| format!("{:?}", v)).collect::<Vec<_>>().join(",");
+        let ints = values.iter().map(|v| format!("{}", v)).collect::<Vec<_>>().join(",");
+        html.contains(&format!("[{}]", floats)) || html.contains(&format!("[{}]", ints))
+    }
+
+    fn assert_plotted(html: &str) {
+        assert!(html.contains("data-cdrm-plot"), "Renders a plot: {}", html);
+        assert!(!html.contains("<lineplot"), "Isn't left as raw HTML: {}", html);
+        assert!(!html.contains("cdrm-plot-error"), "Has no error: {}", html);
+    }
+
+    #[test]
+    fn plots_logic_variables() {
+        let html = render("<Logic>\nlet xs = [1.0, 2.0, 3.0];\n</Logic>\n\n<LinePlot x={xs} y={xs.map(|v| v * v)} />\n");
+        assert_plotted(&html);
+        assert!(has_values(&html, &[1.0, 2.0, 3.0]), "x: {}", html);
+        assert!(has_values(&html, &[1.0, 4.0, 9.0]), "y: {}", html);
+    }
+
+    #[test]
+    fn mixes_an_expression_x_with_a_function_y() {
+        let html = render("<Logic>\nlet xs = linspace(0.0, 2.0, 3);\n</Logic>\n\n<LinePlot x={xs} y={(x) => x * 10.0} />\n");
+        assert_plotted(&html);
+        assert!(has_values(&html, &[0.0, 1.0, 2.0]), "x: {}", html);
+        assert!(has_values(&html, &[0.0, 10.0, 20.0]), "y: {}", html);
+    }
+
+    #[test]
+    fn number_properties_take_expressions() {
+        let html = render("<Logic>\nlet top = 1.0;\n</Logic>\n\n<LinePlot y={(x) => x} xMin={0} xMax={top * 2.0} samples={3} />\n");
+        assert_plotted(&html);
+        assert!(has_values(&html, &[0.0, 1.0, 2.0]), "{}", html);
+    }
+
+    #[test]
+    fn expressions_work_across_lines_and_with_other_properties() {
+        let html = render("<Logic>\nlet xs = [1.0, 2.0];\n</Logic>\n\n<LinePlot\n    x={xs}\n    y={\n        xs.map(|v| v + 1.0)\n    }\n    label=\"shifted\"\n    markers\n/>\n");
+        assert_plotted(&html);
+        assert!(has_values(&html, &[2.0, 3.0]), "{}", html);
+        assert!(html.contains("shifted"), "{}", html);
+    }
+
+    #[test]
+    fn a_bad_expression_shows_an_error_instead_of_raw_html() {
+        for content in ["<LinePlot x={missing_variable} y={[1, 2]} />\n",
+                        "<LinePlot x={1 +} y={[1, 2]} />\n",
+                        "<LinePlot x={#{a: 1}} y={[1, 2]} />\n"]
+        {
+            let html = render(content);
+            assert!(!html.contains("<lineplot"), "{:?} isn't left as raw HTML: {}", content, html);
+            assert!(html.contains("cdrm-plot-error"), "{:?} shows an error: {}", content, html);
+        }
+    }
+
+    #[test]
+    fn variables_from_a_later_logic_block_are_not_seen() {
+        let html = render("<LinePlot x={later} y={[1, 2]} />\n\n<Logic>\nlet later = [1.0, 2.0];\n</Logic>\n");
+        assert!(html.contains("cdrm-plot-error"), "{}", html);
+    }
+
+    #[test]
+    fn renders_the_reported_note_with_float_arguments() {
+        let html = render(
+            "<Logic>\nlet v = sym(\"v\");\nlet c = sym(\"c\");\nlet gamma = 1 / sqrt(1 - v**2 / c**2);\nlet f_gamma = lambdify(gamma.subs(#{ \"c\": Const::c }));\nlet x = linspace(0.0, Const::c, 50);\ngamma\n</Logic>\n\n<LinePlot x={x} y={(x) => {\n    linspace(0.0, 10.0, 50)\n}} markers />\n",
+        );
+        assert_plotted(&html);
+    }
+
+    #[test]
+    fn renders_the_reported_note_exactly() {
+        // Exactly as written in the note: `linspace(0, 10, 50)` with integer arguments.
+        let html = render(
+            "<Logic>\nlet v = sym(\"v\");\nlet c = sym(\"c\");\nlet gamma = 1 / sqrt(1 - v**2 / c**2);\nlet f_gamma = lambdify(gamma.subs(#{ \"c\": Const::c }));\nlet x = linspace(0.0, Const::c, 50);\ngamma\n</Logic>\n\n<LinePlot x={x} y={(x) => {\n    linspace(0, 10, 50)\n}} markers />\n",
+        );
+        assert_plotted(&html);
+    }
 }
+

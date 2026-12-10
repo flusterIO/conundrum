@@ -16,18 +16,8 @@ use crate::{
     },
 };
 #[typeshare::typeshare]
-#[derive(Serialize,
-           Deserialize,
-           Display,
-           EnumString,
-           EnumIter,
-           uniffi::Enum,
-           Clone,
-           Default,
-           Debug,
-           JsonSchema,
-           Dummy,
-           specta::Type)]
+#[derive(Serialize, Deserialize, Display, EnumString, EnumIter, Clone, Default, Debug, JsonSchema, Dummy, specta::Type)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
 #[allow(non_camel_case_types)]
 pub enum SupportedCodeBlockTheme {
     #[serde(rename = "1337")]

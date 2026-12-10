@@ -26,7 +26,8 @@ use crate::{
 /// When a component is rendered in a markdown environment, apply these styles
 /// if the more complex rendering strategies are not available.
 #[typeshare]
-#[derive(Serialize, uniffi::Enum, Debug, Deserialize, Display, EnumIter, PartialEq, Eq, Clone, Copy)]
+#[derive(Serialize, Debug, Deserialize, Display, EnumIter, PartialEq, Eq, Clone, Copy)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
 pub enum InlineMarkdownOverride {
     #[serde(rename = "plain")]
     #[strum(to_string = "plain")]

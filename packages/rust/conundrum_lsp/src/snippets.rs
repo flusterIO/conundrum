@@ -10,7 +10,14 @@
 //! - `inside` / `outside`: syntax node kinds (from `tree-sitter-conundrum`) the cursor must /
 //!   must not be in. Only nodes that strictly contain the cursor count, so right after `$x$` the
 //!   cursor is no longer in the math.
+//!
+//! Every user-facing component is offered: those without a hand-written snippet in
+//! `conundrum.json` (the plots, for example) get the snippets from their component config
+//! (`embeddable_component_configs`), so a new component appears here without editing the JSON.
 
+use conundrum_lang::ecosystem::docgen::component_configs::{
+    component_snippet::ComponentSnippet, embeddable_component_config::embeddable_component_configs,
+};
 use regex::Regex;
 use serde::Deserialize;
 use tree_sitter::{Parser, Tree};
@@ -75,7 +82,102 @@ pub fn load_snippets() -> Result<Vec<Snippet>, String> {
                                     outside: definition.outside });
         }
     }
+    snippets.extend(config_component_snippets(&snippets)?);
     Ok(snippets)
+}
+
+/// Where component snippets apply: after `<` and letters, anywhere a component can be written.
+/// The same rule as the hand-written ones in `conundrum.json`.
+const COMPONENT_CONTEXT: &str = "(?P<replace><[A-Za-z]*)$";
+const COMPONENT_OUTSIDE: &[&str] = &["fenced_code_block",
+                                     "code_span",
+                                     "math_block",
+                                     "inline_math",
+                                     "display_math",
+                                     "comment",
+                                     "front_matter",
+                                     "end_tag",
+                                     "string",
+                                     "expression",
+                                     "logic_content"];
+
+/// The component a snippet label like `<Card>`, `<Image />` or `<Logic inline>` writes.
+fn component_of_label(label: &str) -> Option<&str> {
+    let name = label.strip_prefix('<')?;
+    let end = name.find(|c: char| !c.is_ascii_alphanumeric()).unwrap_or(name.len());
+    (end > 0).then(|| &name[..end])
+}
+
+/// Snippets for every component that `existing` has none for, from its component config.
+fn config_component_snippets(existing: &[Snippet]) -> Result<Vec<Snippet>, String> {
+    let covered: std::collections::HashSet<&str> =
+        existing.iter().filter_map(|snippet| component_of_label(&snippet.label)).collect();
+    let context = Regex::new(COMPONENT_CONTEXT).map_err(|e| format!("invalid component context: {e}"))?;
+    let mut snippets = Vec::new();
+    for config in embeddable_component_configs() {
+        let names: Vec<String> = config.names.iter().map(|name| name.to_string()).collect();
+        if names.iter().any(|name| covered.contains(name.as_str())) {
+            continue;
+        }
+        let primary = &names[0];
+        let first_label = config.snippets.first().map(|snippet| snippet.label.clone()).unwrap_or_default();
+        for snippet in &config.snippets {
+            let body = lsp_snippet_body(&snippet.body);
+            let tag = if body.trim_end_matches("$0").trim_end().ends_with("/>") {
+                format!("<{primary} />")
+            } else {
+                format!("<{primary}>")
+            };
+            // `line-plot-range` → `<LinePlot /> range`: variants stay distinct in the menu.
+            let variant = snippet.label.strip_prefix(first_label.as_str()).unwrap_or(&snippet.label).trim_matches('-');
+            let label = if variant.is_empty() { tag } else { format!("{tag} {}", variant.replace('-', " ")) };
+            snippets.push(Snippet { label,
+                                    detail: snippet_detail(snippet, &config.description),
+                                    body,
+                                    context: context.clone(),
+                                    inside: Vec::new(),
+                                    outside: COMPONENT_OUTSIDE.iter().map(|kind| kind.to_string()).collect() });
+        }
+    }
+    Ok(snippets)
+}
+
+fn snippet_detail(snippet: &ComponentSnippet, description: &str) -> String {
+    snippet.detail.clone().unwrap_or_else(|| description.trim().to_string())
+}
+
+/// A component config's snippet body (CodeMirror fields: `#{default}`, `#{}`) in LSP snippet
+/// syntax (`${1:default}`, `$1`), ending with `$0`. `$` and `\` in the text are escaped, as in
+/// `conundrum.json`; inside a placeholder, `}` is too.
+fn lsp_snippet_body(body: &str) -> String {
+    let escape = |text: &str, in_placeholder: bool| {
+        let mut out = String::with_capacity(text.len());
+        for c in text.chars() {
+            if c == '\\' || c == '$' || (in_placeholder && c == '}') {
+                out.push('\\');
+            }
+            out.push(c);
+        }
+        out
+    };
+    let mut out = String::with_capacity(body.len() + 8);
+    let mut field = 0;
+    let mut rest = body;
+    while let Some(start) = rest.find("#{") {
+        let Some(len) = rest[start + 2..].find('}') else { break };
+        out.push_str(&escape(&rest[..start], false));
+        field += 1;
+        let default = &rest[start + 2..start + 2 + len];
+        if default.is_empty() {
+            out.push_str(&format!("${field}"));
+        } else {
+            out.push_str(&format!("${{{field}:{}}}", escape(default, true)));
+        }
+        rest = &rest[start + 2 + len + 1..];
+    }
+    out.push_str(&escape(rest, false));
+    out.push_str("$0");
+    out
 }
 
 /// Parses a Conundrum document with the tree-sitter grammar.
@@ -132,6 +234,31 @@ mod tests {
         matching_snippets(&snippets, &text[line_start..byte], &kinds).iter()
                                                                      .map(|m| m.snippet.label.clone())
                                                                      .collect()
+    }
+
+    #[test]
+    fn every_component_has_a_snippet() {
+        let snippets = load_snippets().unwrap();
+        for config in embeddable_component_configs() {
+            let names: Vec<String> = config.names.iter().map(|name| name.to_string()).collect();
+            assert!(snippets.iter().any(|s| component_of_label(&s.label).is_some_and(|c| names.iter().any(|n| n == c))),
+                    "no snippet for {}",
+                    names[0]);
+        }
+    }
+
+    #[test]
+    fn plots_are_offered_after_a_tag() {
+        let offered = labels_at("<Li|\n");
+        assert!(offered.contains(&"<LinePlot />".to_string()), "{offered:?}");
+        assert!(offered.contains(&"<SurfacePlot />".to_string()), "{offered:?}");
+    }
+
+    #[test]
+    fn config_fields_become_placeholders() {
+        assert_eq!(lsp_snippet_body("<LinePlot y={(x) => #{x ** 2}} />"), "<LinePlot y={(x) => ${1:x ** 2}} />$0");
+        assert_eq!(lsp_snippet_body("<Hl>#{content}</Hl>#{}"), "<Hl>${1:content}</Hl>$2$0");
+        assert_eq!(lsp_snippet_body("$x$ costs #{\\$5}"), "\\$x\\$ costs ${1:\\\\\\$5}$0");
     }
 
     #[test]

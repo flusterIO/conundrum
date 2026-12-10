@@ -13,19 +13,8 @@ use crate::{
 };
 
 #[typeshare]
-#[derive(Display,
-           uniffi::Enum,
-           Debug,
-           Clone,
-           EnumIter,
-           Hash,
-           PartialEq,
-           Eq,
-           Serialize,
-           Deserialize,
-           JsonSchema,
-           Dummy,
-           specta::Type)]
+#[derive(Display, Debug, Clone, EnumIter, Hash, PartialEq, Eq, Serialize, Deserialize, JsonSchema, Dummy, specta::Type)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
 pub enum EmbeddableComponentName {
     #[serde(rename = "Toc")]
     #[strum(to_string = "Toc")]

@@ -8,18 +8,8 @@ use typeshare::typeshare;
 use crate::lang::runtime::state::{conundrum_error::ConundrumError, conundrum_error_variant::ConundrumErrorVariant};
 
 #[typeshare]
-#[derive(Display,
-           EnumIter,
-           Default,
-           Hash,
-           PartialEq,
-           Eq,
-           Serialize,
-           Deserialize,
-           Debug,
-           uniffi::Enum,
-           Clone,
-           specta::Type)]
+#[derive(Display, EnumIter, Default, Hash, PartialEq, Eq, Serialize, Deserialize, Debug, Clone, specta::Type)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
 pub enum DocumentationComponentName {
     #[serde(rename = "InContentDocumentationContainer")]
     #[strum(to_string = "InContentDocumentationContainer")]

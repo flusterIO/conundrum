@@ -11,19 +11,8 @@ use crate::{
 
 /// From typescript to swift.
 #[typeshare]
-#[derive(strum_macros::Display,
-           Debug,
-           PartialEq,
-           Eq,
-           Hash,
-           Clone,
-           Copy,
-           EnumIter,
-           Serialize,
-           Default,
-           Deserialize,
-           specta::Type,
-           uniffi::Enum)]
+#[derive(strum_macros::Display, Debug, PartialEq, Eq, Hash, Clone, Copy, EnumIter, Serialize, Default, Deserialize, specta::Type)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
 pub enum EmbeddableComponentId {
     #[serde(rename = "toc")]
     #[strum(to_string = "toc")]

@@ -51,6 +51,8 @@ struct LogicRuntimeInner {
     library: Option<(u64, Arc<AST>)>,
     /// Outcomes by (version, block source) hash.
     outcomes: HashMap<u64, LogicOutcome>,
+    /// The variables left by running the first `n` blocks in order, as (version, n, variables).
+    variables: Option<(u64, usize, Scope<'static>)>,
 }
 
 /// Cheap to clone: clones share the same runtime, so nested parse states see one library.
@@ -141,6 +143,50 @@ impl LogicRuntime {
         let ast = engine.compile(functions).map_err(|e| format!("Couldn't read this function: {}", e))?;
         Ok(CompiledFunctions { engine,
                                ast: library.merge(&ast) })
+    }
+
+    /// Evaluates a Rhai expression (a component property such as `x={x}`) with every variable
+    /// the note's `<Logic>` blocks define in scope, running the blocks in order. A block that
+    /// fails still leaves the variables it set before failing.
+    pub fn eval_expression(&self, expression: &str) -> Result<Dynamic, String> {
+        let library = self.library();
+        let engine = build_engine(None);
+        let mut scope = self.variables(&engine, &library);
+        let ast = engine.compile_with_scope(&scope, expression)
+                        .map_err(|e| format!("Couldn't read `{}`: {}", expression, e))?;
+        engine.eval_ast_with_scope::<Dynamic>(&mut scope, &library.merge(&ast))
+              .map_err(|e| format!("`{}` failed: {}", expression, e))
+    }
+
+    /// The variables left by running every block in order. Cached per document version; blocks
+    /// are only ever added, so a newer version runs just the blocks added since.
+    fn variables(&self, engine: &Engine, library: &AST) -> Scope<'static> {
+        let (version, sources, ran, scope) = {
+            let inner = self.0.lock();
+            match &inner.variables {
+                Some((v, _, scope)) if *v == inner.version => return scope.clone(),
+                Some((_, ran, scope)) if *ran <= inner.sources.len() => {
+                    (inner.version, inner.sources.clone(), *ran, scope.clone())
+                }
+                _ => (inner.version, inner.sources.clone(), 0, Scope::new()),
+            }
+        };
+        // A new block that defines functions can change what earlier blocks do (functions are
+        // hoisted), so then every block runs again.
+        let (ran, mut scope) = if sources[ran..].iter()
+                                                .any(|s| engine.compile(s).map(|a| a.iter_functions().next().is_some()).unwrap_or(false))
+        {
+            (0, Scope::new())
+        } else {
+            (ran, scope)
+        };
+        for source in &sources[ran..] {
+            if let Ok(ast) = engine.compile_with_scope(&scope, source) {
+                let _ = engine.eval_ast_with_scope::<Dynamic>(&mut scope, &library.merge(&ast));
+            }
+        }
+        self.0.lock().variables = Some((version, sources.len(), scope.clone()));
+        scope
     }
 
     /// The document's function library: every `fn` from every block that compiles.
@@ -368,7 +414,7 @@ fn register_helpers(engine: &mut Engine) {
         let mean = values.iter().map(dynamic_to_f64).sum::<f64>() / n;
         (values.iter().map(|v| (dynamic_to_f64(v) - mean).powi(2)).sum::<f64>() / n).sqrt() as FLOAT
     });
-    engine.register_fn("linspace", |start: FLOAT, end: FLOAT, count: INT| -> Array {
+    fn linspace(start: FLOAT, end: FLOAT, count: INT) -> Array {
         let n = count.max(0) as usize;
         match n {
             0 => Array::new(),
@@ -378,7 +424,12 @@ fn register_helpers(engine: &mut Engine) {
                 (0..n).map(|i| Dynamic::from_float(start + step * i as FLOAT)).collect()
             }
         }
-    });
+    }
+    // Whole-number bounds work too: `linspace(0, 10, 50)`.
+    engine.register_fn("linspace", linspace);
+    engine.register_fn("linspace", |start: INT, end: INT, count: INT| linspace(start as FLOAT, end as FLOAT, count));
+    engine.register_fn("linspace", |start: INT, end: FLOAT, count: INT| linspace(start as FLOAT, end, count));
+    engine.register_fn("linspace", |start: FLOAT, end: INT, count: INT| linspace(start, end as FLOAT, count));
     engine.register_fn("sum", |values: Array| -> FLOAT {
         values.iter().map(|v| dynamic_to_f64(v) as FLOAT).sum()
     });
@@ -394,6 +445,147 @@ fn register_helpers(engine: &mut Engine) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    fn floats(value: Dynamic) -> Vec<f64> {
+        value.into_array().expect("an array").iter().map(dynamic_to_f64).collect()
+    }
+
+    #[test]
+    fn expressions_run_blocks_in_order() {
+        let runtime = LogicRuntime::default();
+        runtime.register_source("let a = 1;");
+        runtime.register_source("let a = a + 10;");
+        assert_eq!(runtime.eval_expression("a").unwrap().as_int().unwrap(), 11);
+    }
+
+    #[test]
+    fn a_failing_block_keeps_what_it_set_and_later_blocks_still_run() {
+        let runtime = LogicRuntime::default();
+        runtime.register_source("let a = 1;\nlet b = undefined_fn();\nlet c = 3;");
+        runtime.register_source("let d = a + 1;");
+        assert_eq!(runtime.eval_expression("a").unwrap().as_int().unwrap(), 1);
+        assert_eq!(runtime.eval_expression("d").unwrap().as_int().unwrap(), 2);
+        assert!(runtime.eval_expression("c").is_err(), "Nothing after the failure runs");
+    }
+
+    #[test]
+    fn a_block_that_does_not_compile_is_skipped() {
+        let runtime = LogicRuntime::default();
+        runtime.register_source("let a = 1;");
+        runtime.register_source("let = = ;");
+        runtime.register_source("let b = a * 5;");
+        assert_eq!(runtime.eval_expression("b").unwrap().as_int().unwrap(), 5);
+    }
+
+    #[test]
+    fn new_blocks_invalidate_the_cached_variables() {
+        let runtime = LogicRuntime::default();
+        runtime.register_source("let a = 1;");
+        assert_eq!(runtime.eval_expression("a").unwrap().as_int().unwrap(), 1);
+        runtime.register_source("let a = 2;");
+        assert_eq!(runtime.eval_expression("a").unwrap().as_int().unwrap(), 2);
+        runtime.register_source("let b = 3;");
+        assert_eq!(runtime.eval_expression("a + b").unwrap().as_int().unwrap(), 5);
+    }
+
+    #[test]
+    fn new_blocks_run_on_top_of_the_cached_variables() {
+        let runtime = LogicRuntime::default();
+        runtime.register_source("let a = 1;");
+        assert_eq!(runtime.eval_expression("a").unwrap().as_int().unwrap(), 1);
+        runtime.register_source("let b = a + 1;");
+        assert_eq!(runtime.eval_expression("b").unwrap().as_int().unwrap(), 2);
+        runtime.register_source("let a = 10;");
+        assert_eq!(runtime.eval_expression("a + b").unwrap().as_int().unwrap(), 12);
+    }
+
+    #[test]
+    fn a_new_function_reruns_the_blocks_that_needed_it() {
+        let runtime = LogicRuntime::default();
+        runtime.register_source("let a = triple(2);");
+        assert!(runtime.eval_expression("a").is_err(), "`triple` isn't defined yet");
+        runtime.register_source("fn triple(v) { v * 3 }");
+        assert_eq!(runtime.eval_expression("a").unwrap().as_int().unwrap(), 6);
+    }
+
+    #[test]
+    fn an_expression_cannot_change_the_note_variables() {
+        let runtime = LogicRuntime::default();
+        runtime.register_source("let x = [1.0, 2.0, 3.0];");
+        assert_eq!(runtime.eval_expression("{ x.push(4.0); x.len() }").unwrap().as_int().unwrap(), 4);
+        assert_eq!(runtime.eval_expression("{ x = 0; x }").unwrap().as_int().unwrap(), 0);
+        assert_eq!(runtime.eval_expression("x.len()").unwrap().as_int().unwrap(), 3);
+    }
+
+    #[test]
+    fn expressions_call_functions_from_any_block() {
+        let runtime = LogicRuntime::default();
+        runtime.register_source("let x = [1.0, 2.0];");
+        // Defined after the variable, in a later block: functions are hoisted.
+        runtime.register_source("fn square(v) { v * v }");
+        assert_eq!(floats(runtime.eval_expression("x.map(|v| square(v))").unwrap()), vec![1.0, 4.0]);
+        assert_eq!(runtime.eval_expression("square(3)").unwrap().as_int().unwrap(), 9);
+    }
+
+    #[test]
+    fn expressions_get_the_helpers_and_constants() {
+        let runtime = LogicRuntime::default();
+        assert_eq!(floats(runtime.eval_expression("linspace(0.0, 1.0, 3)").unwrap()), vec![0.0, 0.5, 1.0]);
+        for mixed in ["linspace(0, 10, 3)", "linspace(0, 10.0, 3)", "linspace(0.0, 10, 3)"] {
+            assert_eq!(floats(runtime.eval_expression(mixed).unwrap()), vec![0.0, 5.0, 10.0], "{}", mixed);
+        }
+        assert_eq!(dynamic_to_f64(&runtime.eval_expression("Const::c").unwrap()), 299_792_458.0);
+        assert_eq!(floats(runtime.eval_expression("[1.0, 2.0] * 2.0").unwrap()), vec![2.0, 4.0]);
+    }
+
+    #[test]
+    fn printing_blocks_and_expressions_are_fine() {
+        let runtime = LogicRuntime::default();
+        runtime.register_source("print(\"hi\");\nlet a = 1;");
+        assert_eq!(runtime.eval_expression("{ print(a); a }").unwrap().as_int().unwrap(), 1);
+    }
+
+    #[test]
+    fn a_runaway_expression_or_block_stops() {
+        let runtime = LogicRuntime::default();
+        runtime.register_source("let a = 1;\nloop {}");
+        assert_eq!(runtime.eval_expression("a").unwrap().as_int().unwrap(), 1);
+        assert!(runtime.eval_expression("loop {}").is_err());
+    }
+
+    #[test]
+    fn bad_expressions_report_what_went_wrong() {
+        let runtime = LogicRuntime::default();
+        let unreadable = runtime.eval_expression("1 +").unwrap_err();
+        assert!(unreadable.contains("1 +"), "{}", unreadable);
+        let failed = runtime.eval_expression("missing_variable").unwrap_err();
+        assert!(failed.contains("missing_variable"), "{}", failed);
+    }
+
+    #[test]
+    fn expressions_see_the_variables_from_the_reported_note() {
+        let runtime = LogicRuntime::default();
+        runtime.register_source(
+            "let v = sym(\"v\");\nlet c = sym(\"c\");\nlet gamma = 1 / sqrt(1 - v**2 / c**2);\nlet f_gamma = lambdify(gamma.subs(#{ \"c\": Const::c }));\nlet x = linspace(0.0, Const::c, 50);\ngamma",
+        );
+        let x = floats(runtime.eval_expression("x").unwrap_or_else(|e| panic!("x: {}", e)));
+        assert_eq!(x.len(), 50);
+        assert_eq!(x[0], 0.0);
+        assert!((x[49] - 299_792_458.0).abs() < 1e-6, "{}", x[49]);
+    }
+
+    #[test]
+    fn expressions_see_logic_variables() {
+        let runtime = LogicRuntime::default();
+        runtime.register_source("fn double(v) { v * 2.0 }\nlet x = [1.0, 2.0, 3.0];");
+        runtime.register_source("let n = x.len();");
+        let value = runtime.eval_expression("x").unwrap().into_array().unwrap();
+        assert_eq!(value.len(), 3);
+        assert_eq!(runtime.eval_expression("n").unwrap().as_int().unwrap(), 3);
+        let doubled = runtime.eval_expression("x.map(|v| double(v))").unwrap().into_array().unwrap();
+        assert_eq!(dynamic_to_f64(&doubled[2]), 6.0);
+        assert!(runtime.eval_expression("missing").is_err());
+    }
 
     #[test]
     fn evaluates_the_last_value() {

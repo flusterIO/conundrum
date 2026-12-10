@@ -30,13 +30,13 @@ use crate::lang::{
            strum_macros::Display,
            strum_macros::EnumString,
            EnumIter,
-           uniffi::Enum,
            Default,
            Clone,
            Debug,
            Eq,
            PartialEq,
            specta::Type)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
 pub enum SupportedCodeBlockSyntax { 
     #[serde(rename = "Plain Text")]
     #[strum(to_string = "Plain Text", serialize = "txt", serialize = "plain-text")]

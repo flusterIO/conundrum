@@ -4,7 +4,8 @@ use serde::{Deserialize, Serialize};
 use winnow::error::{ContextError, ErrMode, ParseError};
 
 #[typeshare::typeshare]
-#[derive(Serialize, Deserialize, Debug, uniffi::Record, Clone, specta::Type)]
+#[derive(Serialize, Deserialize, Debug, Clone, specta::Type)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct DocumentSpan {
     pub start: u32,
     pub end: u32,
@@ -20,7 +21,8 @@ impl From<Range<usize>> for DocumentSpan {
 }
 
 #[typeshare::typeshare]
-#[derive(Serialize, Deserialize, Debug, uniffi::Enum, Clone, strum_macros::Display, specta::Type)]
+#[derive(Serialize, Deserialize, Debug, Clone, strum_macros::Display, specta::Type)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
 pub enum ConundrumErrorPurpose {
     #[serde(rename = "info")]
     #[strum(to_string = "info")]
@@ -40,7 +42,8 @@ pub enum ConundrumErrorPurpose {
 }
 
 #[typeshare::typeshare]
-#[derive(Serialize, Deserialize, Debug, uniffi::Record, Clone, specta::Type)]
+#[derive(Serialize, Deserialize, Debug, Clone, specta::Type)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct ConundrumError {
     /// A required message displayed in a toast or card header. Can contain
     /// regular, swift-inline compatible markdown only.

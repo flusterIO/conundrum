@@ -2,7 +2,8 @@ use serde::{Deserialize, Serialize};
 use typeshare::typeshare;
 
 #[typeshare]
-#[derive(uniffi::Enum, Serialize, Deserialize, PartialEq, strum_macros::Display)]
+#[derive(Serialize, Deserialize, PartialEq, strum_macros::Display)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
 pub enum ParserId {
     #[serde(rename = "tags")]
     #[strum(to_string = "tags")]

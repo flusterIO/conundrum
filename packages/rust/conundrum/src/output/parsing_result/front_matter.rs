@@ -6,7 +6,8 @@ use typeshare::typeshare;
 #[cfg(feature = "db")]
 use crate::ecosystem::db::db_traits::db_field::DatabaseField;
 
-#[derive(uniffi::Enum, strum_macros::Display, Clone, Serialize, Deserialize)]
+#[derive(strum_macros::Display, Clone, Serialize, Deserialize)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
 pub enum FrontMatterKey {
     #[serde(rename = "ignoreParsers")]
     #[strum(to_string = "ignoreParsers")]
@@ -34,7 +35,8 @@ pub enum FrontMatterKey {
 /// ## TODO
 /// - [ ] Add a meta field that can collect arbitrary front-matter.
 #[typeshare]
-#[derive(uniffi::Record, Debug, Clone, Serialize, Deserialize, specta::Type, fake::Dummy)]
+#[derive(Debug, Clone, Serialize, Deserialize, specta::Type, fake::Dummy)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct FrontMatterResult {
     pub ignored_parsers: Vec<String>,
     pub title: Option<String>,

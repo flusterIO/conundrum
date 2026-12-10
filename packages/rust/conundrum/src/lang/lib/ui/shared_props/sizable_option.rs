@@ -24,7 +24,8 @@ use crate::{
 /// width of a border will be very different for 'large' for the width of an
 /// image.
 #[typeshare::typeshare]
-#[derive(Serialize, uniffi::Enum, Deserialize, Debug, EnumIter, Display, Clone, PartialEq, Eq, Hash)]
+#[derive(Serialize, Deserialize, Debug, EnumIter, Display, Clone, PartialEq, Eq, Hash)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
 pub enum SizableOption {
     #[serde(rename = "none")]
     #[strum(to_string = "none")]

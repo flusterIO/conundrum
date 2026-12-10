@@ -50,6 +50,7 @@ use crate::{
 #[derive(Debug, Serialize, Deserialize, Default, Clone)]
 pub struct ConundrumString(pub String);
 
+#[cfg(feature = "uniffi")]
 uniffi::custom_newtype!(ConundrumString, String);
 
 impl ConundrumLogicParser for ConundrumString {

@@ -10,3 +10,10 @@ PI() * radius * radius
 ````
 
 A block shows its last value: the final line, written without a semicolon. Use `<Logic inline>` for a result inside a sentence, and `render="both"` to show the code too.
+
+### When something goes wrong
+
+A block that fails shows its error in place of its result, with the line and column, and the error is listed with the note's rendering errors. Symbolic math errors say what was being done and, for common mistakes like unbalanced parentheses or `=` in an expression, how to fix it.
+
+See `Logic??` for the component's properties and `Math??` for writing equations by hand.
+```

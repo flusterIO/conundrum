@@ -71,7 +71,8 @@ use crate::{
 };
 
 #[typeshare]
-#[derive(uniffi::Record, Serialize, Deserialize, Clone, Debug, specta::Type)]
+#[derive(Serialize, Deserialize, Clone, Debug, specta::Type)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct GeneralCodeBlock {
     pub language: SupportedCodeBlockSyntax,
     pub meta_data: Option<String>,

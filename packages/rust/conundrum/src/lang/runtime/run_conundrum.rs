@@ -25,7 +25,8 @@ use winnow::Stateful;
 
 /// This is the core 'input' for Conundrum.
 #[typeshare]
-#[derive(Serialize, Deserialize, Debug, uniffi::Record, Clone, JsonSchema, specta::Type, Dummy)]
+#[derive(Serialize, Deserialize, Debug, Clone, JsonSchema, specta::Type, Dummy)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct ParseConundrumOptions {
     /// The id of your note. This can be generic, unique to each application,
     /// but so-long as the note has the **concept** of an id the id can be

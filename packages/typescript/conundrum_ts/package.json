@@ -1,6 +1,6 @@
 {
   "name": "@conundrum/ts",
-  "version": "0.0.8",
+  "version": "0.0.9",
   "description": "Conundrum for the web: rendering, React components and the generated types.",
   "license": "MIT",
   "homepage": "https://github.com/flusterIO/conundrum",

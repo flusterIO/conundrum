@@ -30,7 +30,8 @@ pub fn format_emoji_name(name: &str) -> String {
 }
 
 #[typeshare::typeshare]
-#[derive(Serialize, uniffi::Record, Clone)]
+#[derive(Serialize, Clone)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct EmojiSearchResults {
     pub names: Vec<EmojiData>,
     /// The total number of matches
