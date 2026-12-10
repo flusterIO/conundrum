@@ -22962,7 +22962,7 @@ dependencies = [
 
 [[package]]
 name = "tree-sitter-conundrum"
-version = "0.1.0"
+version = "0.1.10"
 dependencies = [
  "cc",
  "tree-sitter",

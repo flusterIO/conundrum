@@ -30,7 +30,11 @@ generate_readmes:
 	cd {{justfile_directory()}}/packages/rust/conundrum_server_rs; cargo readme -o README.md
 	cd {{justfile_directory()}}/packages/rust/conundrum_config; cargo readme -o README.md
 
-docgen:
+
+copy_license:
+    cp {{justfile_directory()}}/LICENSE.md {{justfile_directory()}}/packages/rust/tree_sitter_conundrum/LICENSE.md
+
+docgen: copy_license
     turbo docgen --force
 
 # Check every Rust package in the workspace.
@@ -104,12 +108,12 @@ generate-constants:
     conda run -n jupyter python {{workspace}}/scripts/constants/generate_physical_constants.py
 
 # Generate package documentation from the workspace sources.
-docs:
+docs: copy_license
     cargo run -p conundrum_docgen
 
 # Bump the Rust crates' shared version (patch, minor, major or X.Y.Z), write CHANGELOG.md, and
 # commit and tag the release. Push with `git push --follow-tags` to publish.
-version_rust level="patch" *flags="":
+version_rust level="patch" *flags="": copy_license
     {{workspace}}/scripts/release/version_rust.py {{level}} {{flags}}
 
 # Publish a Rust crate after checking its package metadata and dependencies.

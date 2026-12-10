@@ -9,7 +9,8 @@
 Every crate with `version.workspace = true` shares `[workspace.package] version` in Cargo.toml.
 The script bumps it, points the crates' dependencies on each other at the new version (so a
 minor bump doesn't leave `version = "0.1.1"` requirements that 0.2.0 can't satisfy), updates
-Cargo.lock, adds a section to CHANGELOG.md from the commits since the last release, then commits
+Cargo.lock, sets the tree-sitter grammar's other packaging files (tree-sitter.json, package.json,
+pyproject.toml, build.zig.zon) to the same version, adds a section to CHANGELOG.md from the commits since the last release, then commits
 and tags `vX.Y.Z`. Push with `git push --follow-tags`; the publish workflow does the rest.
 """
 
@@ -26,6 +27,16 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 CHANGELOG = ROOT / "CHANGELOG.md"
+
+# The tree-sitter grammar's packaging outside Cargo, which carries the same version as its crate:
+# (file, pattern whose first match is the version string, with the text before it as group 1).
+GRAMMAR = ROOT / "packages/rust/tree_sitter_conundrum"
+GRAMMAR_VERSION_FILES = [
+    (GRAMMAR / "tree-sitter.json", r'("version":\s*)"[^"]*"'),
+    (GRAMMAR / "package.json", r'("version":\s*)"[^"]*"'),
+    (GRAMMAR / "pyproject.toml", r'(?m)(^version\s*=\s*)"[^"]*"'),
+    (GRAMMAR / "build.zig.zon", r'(\.version\s*=\s*)"[^"]*"'),
+]
 
 # Commit prefixes, and the changelog heading each goes under. Others go under "Other changes".
 SECTIONS = [("feat", "Features"), ("fix", "Fixes"), ("perf", "Performance"), ("docs", "Documentation")]
@@ -137,6 +148,16 @@ def main() -> None:
             changed.append(manifest)
             if not args.dry_run:
                 manifest.write_text(updated)
+
+    for path, pattern in GRAMMAR_VERSION_FILES:
+        text = path.read_text()
+        updated = re.sub(pattern, rf'\g<1>"{new}"', text, count=1)
+        if updated == text and not re.search(pattern, text):
+            fail(f"Couldn't find the version in {path.relative_to(ROOT)}.")
+        if updated != text:
+            changed.append(path)
+            if not args.dry_run:
+                path.write_text(updated)
 
     since = last_release()
     section = changelog_section(new, since)

@@ -1,9 +1,9 @@
 [package]
 name = "tree-sitter-conundrum"
 description = "A Rust powered superset of mdx."
-version = "0.1.0"
+version.workspace = true
 authors = ["Andrew Mueller (fluster.eyeoh@gmail.com) <fluster.eyeoh@gmail.com>"]
-license = "https://flusterapp.com/license"
+license-file = "LICENSE.md"
 readme = "README.md"
 keywords = ["incremental", "parsing", "tree-sitter", "conundrum"]
 categories = ["parser-implementations", "parsing", "text-editors"]

@@ -119,8 +119,7 @@ jobs:
           publish_crate conundrum_tools
           publish_crate conundrum_server_rs
           publish_crate conundrum_cli
-          # Before conundrum_lsp, which depends on it. It keeps its own version (not the
-          # workspace's), so a release where it didn't change skips it as already published.
+          # Before conundrum_lsp, which depends on it.
           publish_crate tree-sitter-conundrum
           publish_crate conundrum_lsp
           publish_crate conundrum_docgen

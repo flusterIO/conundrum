@@ -1,6 +1,6 @@
 {
   "name": "tree-sitter-conundrum",
-  "version": "0.1.0",
+  "version": "0.1.10",
   "description": "A Rust powered superset of mdx.",
   "type": "module",
   "repository": {
