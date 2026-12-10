@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.1.11 (2026-12-10)
+
+### Other changes
+
+- Pre-version commit (ee35452)
+
 ## 0.1.10 (2026-12-10)
 
 ### Other changes
