@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.1.10 (2026-12-10)
+
+### Other changes
+
+- Pre-version commit (e5b4663)
+- parsing properties as rhai, I think... Claude fucking sucks (33d8700)
+- FUCK CLAUDE IS FUCKING WORTHLESS (46326e8)
+- Syntax highlighting *finally* working reliably (0c9d331)
+- Fix plot rendering issue (c780aef)
+- cli math rendering working in Rex (77fd57f)
+- update embedded docs (c7eb0f4)
+- trigger release packages that timed out (320ca3f)
+- Update rust release script for cdrm_math (f6f2d3d)
+- failed build... trying again (2f90ac0)
+
 ## 0.1.9 (2026-12-04)
 
 ### Other changes

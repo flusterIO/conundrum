@@ -101,7 +101,7 @@ askama-enum = { version = "0.0.2", features = ["docsrs"]}
 # `no_time` because notes have no use for timestamps and it keeps the wasm build simple.
 rhai = { version = "1", features = ["sync", "no_time"] }
 # Symbolic math in `<Logic>` blocks: `expr("x^2").diff("x")`, LaTeX output, numeric functions.
-cdrm_math = { path = "../cdrm_math", version = "0.1.9" }
+cdrm_math = { path = "../cdrm_math", version = "0.1.10" }
 askama-markdown-cmark = "0.4.0"
 wildmatch = { version = "2.6.1", features = ["serde"] }
 base64 = "0.22.1"
@@ -137,8 +137,8 @@ palette = { version = "0.7.6", features = ["serde", "rand", "serializing", "rand
 dashu = { version = "0.4.2", features = ["num-traits", "rand", "serde", "zeroize"] }
 num-bigint = { version = "0.4.6", features = ["arbitrary", "quickcheck", "rand", "serde"] }
 rust_decimal = { version = "1.42.0", features = ["maths-nopanic", "rand", "serde-with-arbitrary-precision", "ndarray"] }
-conundrum_macros = { path = "../conundrum_macros/", version = "0.1.9" }
-conundrum_macro_traits = { path = "../conundrum_macro_traits/", version = "0.1.9" }
+conundrum_macros = { path = "../conundrum_macros/", version = "0.1.10" }
+conundrum_macro_traits = { path = "../conundrum_macro_traits/", version = "0.1.10" }
 syntect-assets = { version = "0.23.6", default-features=false, features = ["regex-fancy"] }
 syntect = { version = "5.3.0", default-features = false, features = ["default-fancy"] }
 bigdecimal = { version = "0.4.10", features = ["serde", "serde_json"] }
