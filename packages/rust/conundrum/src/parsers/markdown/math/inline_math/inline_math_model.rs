@@ -1,6 +1,6 @@
 use serde::{Deserialize, Serialize};
 use typeshare::typeshare;
-use winnow::{Parser, combinator::delimited, error::ErrMode, stream::AsChar, token::take_till};
+use winnow::{combinator::delimited, error::ErrMode, stream::AsChar, token::take_till, Parser};
 
 use crate::{
     lang::{
@@ -21,7 +21,9 @@ use crate::{
         },
     },
     output::general::component_constants::auto_inserted_component_name::AutoInsertedComponentName,
-    parsers::{conundrum::logic::string::conundrum_string::ConundrumString, parser_trait::ConundrumParser},
+    parsers::{
+        conundrum::logic::string::conundrum_string::ConundrumString, parser_trait::ConundrumParser,
+    },
 };
 
 #[typeshare]
@@ -38,10 +40,12 @@ impl PlainTextComponentResult for InlineMathResult {
 
 impl JsxComponentResult for InlineMathResult {
     fn to_jsx_component(&self, _: ArcState) -> ConundrumModalResult<String> {
-        let math_data = MathData { display: false,
-                                   content: self.body.0.clone(),
-                                   id: None,
-                                   idx: None };
+        let math_data = MathData {
+            display: false,
+            content: self.body.0.clone(),
+            id: None,
+            idx: None,
+        };
         let s = serde_json::to_string(&math_data).map_err(|e| {
             eprintln!("Error: {:#?}", e);
             ErrMode::Backtrack(
@@ -50,7 +54,11 @@ impl JsxComponentResult for InlineMathResult {
                 )
             )
         })?;
-        Ok(format!("<{} data={{{}}}/>", AutoInsertedComponentName::AutoInsertedMathBlock, s,))
+        Ok(format!(
+            "<{} data={{{}}}/>",
+            AutoInsertedComponentName::AutoInsertedMathBlock,
+            s,
+        ))
     }
 }
 
@@ -58,7 +66,10 @@ impl HtmlJsComponentResult for InlineMathResult {
     fn to_html_js_component(&self, res: ArcState) -> ConundrumModalResult<String> {
         let state = res.read_arc();
         let math_string = self.body.to_math(false, state.trusted)?;
-        Ok(format!("<span className=\"cdrm-math cdrm-math-inline\">{}</span>", math_string))
+        Ok(format!(
+            "<span class=\"cdrm-math cdrm-math-inline\">{}</span>",
+            math_string
+        ))
     }
 }
 
@@ -76,8 +87,15 @@ impl MdxComponentResult for InlineMathResult {
 
 impl ConundrumParser<InlineMathResult> for InlineMathResult {
     fn parse_input_string(input: &mut ConundrumInput) -> ConundrumModalResult<InlineMathResult> {
-        let body = delimited('$', take_till(1.., |c: char| c == '$' || AsChar::is_newline(c)), '$').parse_next(input)?;
-        Ok(InlineMathResult { body: ConundrumString(body.to_string()) })
+        let body = delimited(
+            '$',
+            take_till(1.., |c: char| c == '$' || AsChar::is_newline(c)),
+            '$',
+        )
+        .parse_next(input)?;
+        Ok(InlineMathResult {
+            body: ConundrumString(body.to_string()),
+        })
     }
 
     fn matches_first_char(char: char) -> bool {
@@ -95,8 +113,11 @@ mod tests {
     fn parses_math_content() {
         let test_content = r#"$e=mc^2$"#;
         let mut test_data = wrap_test_conundrum_content(test_content);
-        let res =
-            InlineMathResult::parse_input_string(&mut test_data).expect("Parses math block without throwing an error.");
-        assert_eq!(res.body, "e=mc^2", "Finds the proper math body when parsing inline math.");
+        let res = InlineMathResult::parse_input_string(&mut test_data)
+            .expect("Parses math block without throwing an error.");
+        assert_eq!(
+            res.body, "e=mc^2",
+            "Finds the proper math body when parsing inline math."
+        );
     }
 }

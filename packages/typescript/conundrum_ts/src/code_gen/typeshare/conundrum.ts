@@ -1973,6 +1973,7 @@ export enum EmbeddableComponentName {
 	Audio = "Audio",
 	Model = "Model",
 	Logic = "Logic",
+	Table = "Table",
 	/** The original name of `LinePlot`. */
 	Plot = "Plot",
 	FigRef = "FigRef",
@@ -2194,6 +2195,7 @@ export type ConundrumComponentType =
 	| { tag: "Audio", content: AudioComponent }
 	| { tag: "Model", content: ModelComponent }
 	| { tag: "Logic", content: LogicComponent }
+	| { tag: "Table", content: TableComponent }
 	| { tag: "LinePlot", content: LinePlot }
 	| { tag: "ScatterPlot", content: ScatterPlot }
 	| { tag: "BarChart", content: BarChart }
@@ -2382,6 +2384,18 @@ export interface Tab {
 	id?: ConundrumString;
 	children: Children;
 	initial?: ConundrumBoolean;
+}
+
+export interface TableComponent {
+	/** The CSV text: the children as written, or the dataset's rows. */
+	csv: string;
+	caption?: string;
+	/** A one-character delimiter. Detected by the web component when absent. */
+	delimiter?: string;
+	no_header: boolean;
+	no_filter: boolean;
+	/** A problem with the properties, shown instead of the table. */
+	prop_error?: string;
 }
 
 export interface TableOfContents {
@@ -2892,6 +2906,7 @@ export enum EmbeddableComponentId {
 	Audio = "audio",
 	Model = "model",
 	Logic = "logic",
+	Table = "table",
 	FigRef = "figure-reference",
 	LinePlot = "line-plot",
 	ScatterPlot = "scatter-plot",

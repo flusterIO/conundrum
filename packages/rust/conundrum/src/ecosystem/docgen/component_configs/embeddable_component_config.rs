@@ -65,6 +65,7 @@ pub fn embeddable_component_configs() -> Vec<EmbeddableComponentConfig> {
         configs::audio::config(),
         configs::model::config(),
         configs::logic::config(),
+        configs::table::config(),
         configs::line_plot::config(),
         configs::scatter_plot::config(),
         configs::bar_chart::config(),

@@ -31,6 +31,7 @@ lazy_static! {
         map.insert(EmbeddableComponentName::Audio, EmbeddableComponentId::Audio);
         map.insert(EmbeddableComponentName::Model, EmbeddableComponentId::Model);
         map.insert(EmbeddableComponentName::Logic, EmbeddableComponentId::Logic);
+        map.insert(EmbeddableComponentName::Table, EmbeddableComponentId::Table);
         map.insert(EmbeddableComponentName::Plot, EmbeddableComponentId::LinePlot);
         map.insert(EmbeddableComponentName::FigRef, EmbeddableComponentId::FigRef);
         map.insert(EmbeddableComponentName::LinePlot, EmbeddableComponentId::LinePlot);

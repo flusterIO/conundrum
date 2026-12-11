@@ -88,6 +88,9 @@ pub enum EmbeddableComponentName {
     #[serde(rename = "Logic")]
     #[strum(to_string = "Logic")]
     Logic,
+    #[serde(rename = "Table")]
+    #[strum(to_string = "Table")]
+    Table,
     #[serde(rename = "Plot")]
     #[strum(to_string = "Plot")]
     /// The original name of `LinePlot`.
@@ -155,6 +158,7 @@ impl EmbeddableComponentName {
             EmbeddableComponentName::Audio => EmbeddableComponentId::Audio,
             EmbeddableComponentName::Model => EmbeddableComponentId::Model,
             EmbeddableComponentName::Logic => EmbeddableComponentId::Logic,
+            EmbeddableComponentName::Table => EmbeddableComponentId::Table,
             EmbeddableComponentName::Plot => EmbeddableComponentId::LinePlot,
             EmbeddableComponentName::FigRef => EmbeddableComponentId::FigRef,
             EmbeddableComponentName::LinePlot => EmbeddableComponentId::LinePlot,

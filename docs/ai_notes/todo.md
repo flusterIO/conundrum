@@ -6,11 +6,19 @@ monorepo list; this one is separate.)
 
 ## Next Version Critical
 
-- [ ] A safari extension that exports websites as conundrum to the application. This should parse html to markdown, but maybe withsome additional component mappings for specific websites like wikipedia or medium, if that improves the results.
+- [ ] Improve table parser, significantly. Write a ton of tests to get verify this.
 
 ## TVOS
 
 - [ ] Template out complete TVOS application, important for classroom and other research support.
+
+## iPad
+
+- [ ] Page to view all paper sheets in a gallery view and re-order them
+
+## MacOS
+
+- [ ] Page to view all paper sheets in a gallery view and re-order them
 
 ## iPhone
 

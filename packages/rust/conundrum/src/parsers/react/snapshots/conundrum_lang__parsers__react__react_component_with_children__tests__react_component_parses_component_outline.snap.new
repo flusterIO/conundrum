@@ -1,0 +1,12 @@
+---
+source: packages/rust/conundrum/src/parsers/react/react_component_with_children.rs
+assertion_line: 164
+expression: mdx_component
+---
+<Card title=
+This is my children markdown test content 
+ subtitle=My card's description! >
+
+This is my children markdown test content 
+
+</Card>

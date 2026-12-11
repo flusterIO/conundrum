@@ -12,6 +12,12 @@ import { onDictionaryEntryClick } from "./event_handlers/on_dictionary_entry_cli
 import { onTocItemClick } from "./event_handlers/on_toc_item_click";
 import { handleTagClick } from "./event_handlers/on_tag_click";
 export { attachConundrumWasm } from "./conundrum_web";
+export {
+    ConundrumTable,
+    defineConundrumTable,
+    defineConundrumWebComponents,
+} from "./web_components";
+import { defineConundrumWebComponents } from "./web_components";
 import { type ConundrumWebClient } from "./conundrum_web";
 
 declare global {
@@ -65,6 +71,8 @@ export const initializeConundrumWeb = () => {
         subtree: true,
     });
 
+    // Custom elements (`<cdrm-table>`, …) upgrade wherever they appear, whenever they appear.
+    defineConundrumWebComponents();
     window.addEventListener("cdrm-manual-resize", onResize);
     observePlotTheme();
 };

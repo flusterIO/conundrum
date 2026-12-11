@@ -1825,6 +1825,12 @@
   .border-destructive {
     border-color: hsl(var(--destructive));
   }
+  .border-destructive\/40 {
+    border-color: hsl(var(--destructive));
+    @supports (color: color-mix(in lab, red, red)) {
+      border-color: color-mix(in oklab, hsl(var(--destructive)) 40%, transparent);
+    }
+  }
   .border-emphasis-error {
     border-color: hsl(var(--emphasis-error));
   }

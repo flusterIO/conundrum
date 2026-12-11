@@ -6,7 +6,7 @@ use typeshare::typeshare;
 use crate::{
     lang::{
         elements::parsed_elements::ParsedElement,
-        lib::ui::components::component_trait::ConundrumComponent,
+        lib::ui::{components::component_trait::ConundrumComponent, ui_types::children::Children},
         runtime::{
             state::{
                 conundrum_error::{ConundrumError, ConundrumErrorPurpose},
@@ -158,6 +158,15 @@ impl LogicComponent {
             return format!(r#"<code class="cdrm-logic-inline-code">{}</code>"#, escape_html(&self.code));
         }
         let outcome = self.evaluate(res);
+        // `cdrm(…)`: rendered in place by Conundrum.
+        if let (None, Some(source)) = (&outcome.error, &outcome.value_conundrum) {
+            return match Children::inline_from_with_state(source.trim(), Arc::clone(res))
+                .and_then(|children| children.render(Arc::clone(res)))
+            {
+                Ok(html) => format!(r#"<span class="cdrm-logic-rendered">{}</span>"#, html),
+                Err(e) => self.html_error(&format!("Couldn't render the cdrm(…) output: {:?}", e)),
+            };
+        }
         match (&outcome.error, &outcome.value) {
             (Some(e), _) => self.html_error(e),
             (None, Some(v)) => match outcome.value_latex.as_deref().and_then(|l| math_html(l, false, res)) {
@@ -175,7 +184,13 @@ impl LogicComponent {
         }
         // A symbolic result is shown as display math below any printed lines.
         let math = outcome.value_latex.as_deref().and_then(|l| math_html(l, true, res));
-        if let (Some(value), None) = (&outcome.value, &math) {
+        // `cdrm(…)` is rendered by Conundrum as part of the note, not shown as text.
+        let rendered = outcome.value_conundrum.as_deref().map(|source| {
+            ConundrumString(source.to_string()).to_children(Arc::clone(res))
+                                                .and_then(|children| children.render(Arc::clone(res)))
+                                                .map_err(|e| format!("Couldn't render the cdrm(…) output: {:?}", e))
+        });
+        if let (Some(value), None, None) = (&outcome.value, &math, &rendered) {
             lines.push(value.clone());
         }
         let mut html = String::new();
@@ -188,6 +203,16 @@ impl LogicComponent {
         }
         if let Some(math) = math {
             html += &format!(r#"<div class="cdrm-logic-math cdrm-math cdrm-math-block mt-2 overflow-x-auto">{}</div>"#, math);
+        }
+        match rendered {
+            Some(Ok(content)) => html += &format!(r#"<div class="cdrm-logic-rendered mt-2">{}</div>"#, content),
+            Some(Err(problem)) => {
+                html += &format!(
+                    r#"<div class="cdrm-logic-error font-mono text-sm rounded-md border border-destructive text-destructive px-4 py-3 mt-2 whitespace-pre-wrap">{}</div>"#,
+                    escape_html(&problem)
+                )
+            }
+            None => {}
         }
         if let Some(error) = &outcome.error {
             html += &format!(
@@ -262,6 +287,9 @@ impl MarkdownComponentResult for LogicComponent {
             if let (Some(latex), false, None) = (&outcome.value_latex, for_ai, &outcome.error) {
                 return Ok(format!("${}$", latex));
             }
+            if let (Some(source), false, None) = (&outcome.value_conundrum, for_ai, &outcome.error) {
+                return Ok(source.trim().to_string());
+            }
             return Ok(Self::text_output(&outcome, LogicRenderMode::Last));
         }
         let mut parts: Vec<String> = Vec::new();
@@ -276,11 +304,17 @@ impl MarkdownComponentResult for LogicComponent {
                 (Some(latex), false) => outcome.value.take().map(|_| format!("$$\n{}\n$$", latex)),
                 _ => None,
             };
+            // `cdrm(…)` is written into the document as it is.
+            let rendered = match (&outcome.value_conundrum, for_ai) {
+                (Some(source), false) => outcome.value.take().map(|_| source.trim().to_string()),
+                _ => None,
+            };
             let output = Self::text_output(&outcome, mode);
             if !output.is_empty() {
                 parts.push(if for_ai { format!("Output:\n```\n{}\n```", output) } else { output });
             }
             parts.extend(math);
+            parts.extend(rendered);
         }
         Ok(format!("\n{}\n", parts.join("\n\n")))
     }
@@ -390,6 +424,19 @@ mod tests {
         elements.iter()
                 .map(|e| e.to_html_js_component(Arc::clone(&input.state)).expect("Renders"))
                 .collect()
+    }
+
+    #[test]
+    fn cdrm_output_is_rendered_by_conundrum() {
+        let html = render("<Logic>\nlet x = sym(\"x\");\nlet f = x ** 2;\ncdrm(`$$\nf(x) = ${f.latex()}\n$$`)\n</Logic>\n");
+        assert!(html.contains("cdrm-logic-rendered") && html.contains("katex"), "{}", html);
+        assert!(!html.contains("$$") && !html.contains("${"), "Not shown as source: {}", html);
+    }
+
+    #[test]
+    fn cdrm_text_is_parsed_as_conundrum() {
+        let html = render("<Logic>\nlet n = 3;\ncdrm(`There are **${n}** cases.`)\n</Logic>\n");
+        assert!(html.contains("<strong>3</strong>") || html.contains(">3</strong>"), "{}", html);
     }
 
     #[test]

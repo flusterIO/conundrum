@@ -78,6 +78,9 @@ pub enum EmbeddableComponentId {
     #[serde(rename = "logic")]
     #[strum(to_string = "logic")]
     Logic,
+    #[serde(rename = "table")]
+    #[strum(to_string = "table")]
+    Table,
     #[serde(rename = "figure-reference")]
     #[strum(to_string = "figure-reference")]
     FigRef,
@@ -125,9 +128,9 @@ impl FromStr for EmbeddableComponentId {
 
 impl EmbeddableComponentId {
     /// Components whose children are taken as written instead of parsed as Conundrum, like the
-    /// Rhai code in a `<Logic>` block. They get their children as a single `Text` element.
+    /// Rhai code in a `<Logic>` block, CSV in a `<Table>`. They get their children as a single `Text` element.
     pub fn takes_raw_children(&self) -> bool {
-        matches!(self, EmbeddableComponentId::Logic)
+        matches!(self, EmbeddableComponentId::Logic | EmbeddableComponentId::Table)
     }
 
     // Must match the file in the embedded directory.

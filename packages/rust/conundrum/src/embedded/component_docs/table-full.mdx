@@ -1,0 +1,27 @@
+## Table
+
+An interactive table from CSV. Click a column heading to sort by it, and type in the filter box to narrow the rows.
+
+### Properties
+
+- `caption`: a caption above the table.
+- `data`: the name of a dataset to show instead of the CSV between the tags.
+- `delimiter`: a one-character delimiter. Detected from the content when omitted.
+- `noHeader`: the first row is data, not column names.
+- `noFilter`: hides the filter box.
+
+Columns whose cells are all numbers sort numerically and are right-aligned.
+
+### Examples
+
+````tsx -- title="table.cdrm"
+<Table caption="Trials">
+trial,speed (m/s)
+1,3.2
+2,4.1
+</Table>
+````
+
+````tsx -- title="table-data.cdrm"
+<Table data="experiment_1" />
+````

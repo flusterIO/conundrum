@@ -1,0 +1,22 @@
+use askama::Template;
+
+/// Template (HTML). Askama escapes every value, so the CSV is safe inside the attribute;
+/// the web component reads it back unescaped.
+///
+/// ```askama
+/// {% if let Some(e) = error %}
+/// <div class="my-6 rounded-md border border-destructive/40 px-3 py-2 text-sm text-destructive">{{ e }}</div>
+/// {% else %}
+/// <cdrm-table class="block my-6" csv="{{ csv }}"{% if let Some(c) = caption %} caption="{{ c }}"{% endif %}{% if let Some(d) = delimiter %} delimiter="{{ d }}"{% endif %}{% if no_header %} no-header{% endif %}{% if no_filter %} no-filter{% endif %}></cdrm-table>
+/// {% endif %}
+/// ```
+#[derive(Template)]
+#[template(ext = "html", in_doc = true)]
+pub struct TableHtmlTemplate {
+    pub csv: String,
+    pub caption: Option<String>,
+    pub delimiter: Option<String>,
+    pub no_header: bool,
+    pub no_filter: bool,
+    pub error: Option<String>,
+}

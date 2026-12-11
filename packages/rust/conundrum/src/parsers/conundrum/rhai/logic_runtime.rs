@@ -30,6 +30,9 @@ pub struct LogicOutcome {
     /// LaTeX for the final value when it's a symbolic expression (`cdrm_math::Expr`), so it can
     /// be shown as math. `value` still holds its plain-text form.
     pub value_latex: Option<String>,
+    /// Conundrum source when the final value is `cdrm(…)`, rendered as part of the note. `value`
+    /// holds the same source as text.
+    pub value_conundrum: Option<String>,
     /// A compile or runtime error, formatted with its position.
     pub error: Option<String>,
 }
@@ -108,15 +111,18 @@ impl LogicRuntime {
                 let merged = library.merge(&ast);
                 let mut scope = Scope::new();
                 match engine.eval_ast_with_scope::<Dynamic>(&mut scope, &merged) {
-                    Ok(value) => LogicOutcome { printed: printed.lock().clone(),
-                                                value: format_dynamic(&value),
-                                                value_latex: value.clone()
-                                                                  .try_cast::<cdrm_math::Expr>()
-                                                                  .map(|e| e.latex()),
-                                                error: None },
+                    Ok(value) => {
+                        let conundrum = value.clone().try_cast::<ConundrumSource>().map(|s| s.0);
+                        LogicOutcome { printed: printed.lock().clone(),
+                                       value: conundrum.clone().or_else(|| format_dynamic(&value)),
+                                       value_latex: value.clone().try_cast::<cdrm_math::Expr>().map(|e| e.latex()),
+                                       value_conundrum: conundrum,
+                                       error: None }
+                    }
                     Err(e) => LogicOutcome { printed: printed.lock().clone(),
                                              value: None,
                                              value_latex: None,
+                                             value_conundrum: None,
                                              error: Some(format!("{}", e)) },
                 }
             }
@@ -214,6 +220,11 @@ impl LogicRuntime {
         library
     }
 }
+
+/// Conundrum source a block returns with `cdrm(…)`, which the `Logic` component renders as part
+/// of the note instead of showing it as a value.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ConundrumSource(pub String);
 
 /// Functions compiled against a document's library, ready to call many times (plot sampling).
 pub struct CompiledFunctions {
@@ -382,6 +393,12 @@ fn register_array_math(engine: &mut Engine) {
 /// The first pieces of a numpy-like API, with elementwise array math.
 fn register_helpers(engine: &mut Engine) {
     register_array_math(engine);
+    // `cdrm(text)`: Conundrum for the note to render, built with Rhai's own `${…}` interpolation:
+    // cdrm(`$$ \gamma = ${gamma.latex()} $$`).
+    engine.register_type_with_name::<ConundrumSource>("Conundrum")
+          .register_fn("cdrm", |source: &str| ConundrumSource(source.to_string()))
+          .register_fn("to_string", |s: &mut ConundrumSource| s.0.clone())
+          .register_fn("to_debug", |s: &mut ConundrumSource| format!("cdrm({:?})", s.0));
     engine.register_fn("arange", |start: FLOAT, end: FLOAT, step: FLOAT| -> Array {
         if step == 0.0 || (end - start) / step < 0.0 {
             return Array::new();

@@ -1,0 +1,171 @@
+/**
+ * The data behind `<cdrm-table>`: CSV parsing (PapaParse), column typing, sorting and filtering.
+ * Kept free of the DOM so it can be tested on its own.
+ */
+import Papa from "papaparse";
+
+export interface CsvTable {
+    /** One label per column. Generated (`Column 1`, …) when the CSV has no header row. */
+    headers: string[];
+    /** Every row padded to `headers.length` cells. */
+    rows: string[][];
+    /** Whether every non-empty cell in each column is a number. */
+    numericColumns: boolean[];
+    /** Problems PapaParse reported, as readable messages. The rows it could read are kept. */
+    errors: string[];
+}
+
+export interface ParseCsvOptions {
+    /** A one-character delimiter. Detected from the content when omitted. */
+    delimiter?: string;
+    /** Whether the first row is a header row. Defaults to true. */
+    hasHeader?: boolean;
+}
+
+export type SortDirection = "ascending" | "descending";
+
+export interface SortState {
+    column: number;
+    direction: SortDirection;
+}
+
+/** `1,234.5`-style thousands separators, which a quoted CSV cell can hold. */
+const THOUSANDS = /^[-+]?\d{1,3}(,\d{3})+(\.\d+)?$/;
+const NUMBER = /^[-+]?(\d+(\.\d*)?|\.\d+)(e[-+]?\d+)?$/i;
+
+/** The cell as a number (`12`, `-3.5`, `1e6`, `1,234`, `45%`), or null if it isn't one. */
+export function cellNumber(cell: string): number | null {
+    let text = cell.trim();
+    if (text === "") {
+        return null;
+    }
+    const percent = text.endsWith("%");
+    if (percent) {
+        text = text.slice(0, -1).trim();
+    }
+    if (THOUSANDS.test(text)) {
+        text = text.replace(/,/g, "");
+    }
+    if (!NUMBER.test(text)) {
+        return null;
+    }
+    const value = Number(text);
+    return Number.isFinite(value) ? value : null;
+}
+
+export function parseCsvTable(text: string, options: ParseCsvOptions = {}): CsvTable {
+    const hasHeader = options.hasHeader ?? true;
+    const result = Papa.parse<string[]>(text, {
+        delimiter: options.delimiter ?? "",
+        skipEmptyLines: "greedy",
+    });
+
+    const parsed = result.data.filter((row) => Array.isArray(row));
+    const width = parsed.reduce((max, row) => Math.max(max, row.length), 0);
+    const padded = parsed.map((row) =>
+        row.length === width ? row : [...row, ...Array<string>(width - row.length).fill("")],
+    );
+
+    const headerRow = hasHeader ? padded.shift() : undefined;
+    const headers = Array.from({ length: width }, (_, i) => {
+        const label = headerRow?.[i]?.trim();
+        return label ? label : `Column ${i + 1}`;
+    });
+
+    const numericColumns = headers.map((_, column) => {
+        let sawNumber = false;
+        for (const row of padded) {
+            const cell = row[column];
+            if (cell.trim() === "") {
+                continue;
+            }
+            if (cellNumber(cell) === null) {
+                return false;
+            }
+            sawNumber = true;
+        }
+        return sawNumber;
+    });
+
+    const errors = result.errors
+        // A single-column CSV has no delimiter to detect; that's not a problem.
+        .filter((error) => error.code !== "UndetectableDelimiter")
+        .map((error) =>
+            typeof error.row === "number" ? `Row ${error.row + 1}: ${error.message}` : error.message,
+        );
+
+    return { headers, rows: padded, numericColumns, errors };
+}
+
+const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "base" });
+
+/**
+ * The rows sorted by one column. Stable, so equal cells keep their order, and empty cells always
+ * go last whichever the direction.
+ */
+export function sortRows(rows: string[][], sort: SortState, numeric: boolean): string[][] {
+    const sign = sort.direction === "ascending" ? 1 : -1;
+    return rows
+        .map((row, index) => ({ row, index }))
+        .sort((a, b) => {
+            const left = a.row[sort.column] ?? "";
+            const right = b.row[sort.column] ?? "";
+            const leftEmpty = left.trim() === "";
+            const rightEmpty = right.trim() === "";
+            if (leftEmpty || rightEmpty) {
+                return leftEmpty === rightEmpty ? a.index - b.index : leftEmpty ? 1 : -1;
+            }
+            let order = 0;
+            if (numeric) {
+                order = (cellNumber(left) ?? 0) - (cellNumber(right) ?? 0);
+            } else {
+                order = collator.compare(left, right);
+            }
+            return order !== 0 ? order * sign : a.index - b.index;
+        })
+        .map(({ row }) => row);
+}
+
+/** The words of a filter query, lowercased. */
+export function queryTerms(query: string): string[] {
+    return query.toLowerCase().split(/\s+/).filter(Boolean);
+}
+
+/** The rows containing every term, each in any cell, ignoring case. */
+export function filterRows(rows: string[][], terms: string[]): string[][] {
+    if (terms.length === 0) {
+        return rows;
+    }
+    return rows.filter((row) => {
+        const text = row.join("\u0000").toLowerCase();
+        return terms.every((term) => text.includes(term));
+    });
+}
+
+/**
+ * `text` split into runs, marking the runs that match a term (ignoring case), for highlighting
+ * filter matches.
+ */
+export function matchRuns(text: string, terms: string[]): { text: string; match: boolean }[] {
+    if (terms.length === 0 || text === "") {
+        return [{ text, match: false }];
+    }
+    const lower = text.toLowerCase();
+    const marked = new Array<boolean>(text.length).fill(false);
+    for (const term of terms) {
+        let from = lower.indexOf(term);
+        while (from !== -1) {
+            marked.fill(true, from, from + term.length);
+            from = lower.indexOf(term, from + term.length);
+        }
+    }
+    const runs: { text: string; match: boolean }[] = [];
+    let start = 0;
+    for (let i = 1; i <= text.length; i++) {
+        if (i === text.length || marked[i] !== marked[start]) {
+            runs.push({ text: text.slice(start, i), match: marked[start] });
+            start = i;
+        }
+    }
+    return runs;
+}

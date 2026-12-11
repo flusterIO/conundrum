@@ -24,6 +24,7 @@ use crate::{
             },
             component_trait::ConundrumComponent,
             computation::logic::logic_component::LogicComponent,
+            layout::table::table_component::TableComponent,
             documentation::emoji::emoji_docs_demo::EmojiDocsDemo,
             layout::{
                 card::card::Card,
@@ -161,6 +162,10 @@ lazy_static! {
         m.insert(EmbeddableComponentId::Model.to_string(),
                  Box::new(|props, children, state| {
                      ModelComponent::from_props(props, children, state).map(ConundrumComponentType::Model)
+                 }));
+        m.insert(EmbeddableComponentId::Table.to_string(),
+                 Box::new(|props, children, state| {
+                     TableComponent::from_props(props, children, state).map(ConundrumComponentType::Table)
                  }));
         m.insert(EmbeddableComponentId::Logic.to_string(),
                  Box::new(|props, children, state| {

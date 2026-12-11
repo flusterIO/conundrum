@@ -55,6 +55,8 @@ module_inception = "allow"
 [profile.dev.package.lancedb]
 opt-level = 1
 
+[profile.dev.package."*"]
+debug = false
 
 [profile.release]
 lto = true
