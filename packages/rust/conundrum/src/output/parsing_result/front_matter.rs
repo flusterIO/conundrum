@@ -30,6 +30,9 @@ pub enum FrontMatterKey {
     #[serde(rename = "summary")]
     #[strum(to_string = "summary")]
     Summary,
+    #[serde(rename = "persentationMode")]
+    #[strum(to_string = "presentationMode")]
+    PresentationMode,
 }
 
 /// ## TODO
@@ -45,22 +48,26 @@ pub struct FrontMatterResult {
     pub topic: Option<String>,
     pub subject: Option<String>,
     pub summary: Option<String>,
+    pub presentation_mode: Option<bool>,
 }
 
 #[cfg(feature = "db")]
 impl DatabaseField for FrontMatterResult {
     fn field_definition(field_key: &'static str, nullable: bool) -> arrow_schema::Field {
-        Field::new(field_key.to_string(),
-                   arrow_schema::DataType::Struct(Fields::from(vec![<Vec<String>>::field_definition("ignored_parsers",
-                                                                                                    true),
-                                                                    String::field_definition("title", true),
-                                                                    String::field_definition("user_defined_id",
-                                                                                             true),
-                                                                    String::field_definition("file_path", true),
-                                                                    String::field_definition("topic", true),
-                                                                    String::field_definition("subject", true),
-                                                                    String::field_definition("summary", true),])),
-                   nullable)
+        Field::new(
+            field_key.to_string(),
+            arrow_schema::DataType::Struct(Fields::from(vec![
+                <Vec<String>>::field_definition("ignored_parsers", true),
+                String::field_definition("title", true),
+                String::field_definition("user_defined_id", true),
+                String::field_definition("file_path", true),
+                String::field_definition("topic", true),
+                String::field_definition("subject", true),
+                String::field_definition("summary", true),
+                bool::field_definition("presentation_mode", true),
+            ])),
+            nullable,
+        )
     }
 }
 
@@ -90,6 +97,13 @@ impl FrontMatterResult {
             }
         }
     }
+    fn get_optional_bool_by_key(data: &mut Pod, k: FrontMatterKey) -> Option<bool> {
+        let fp = &data.remove(k.to_string());
+        match fp.as_bool().is_ok_and(|x| x) {
+            true => Some(true),
+            false => None,
+        }
+    }
 }
 
 pub trait FrontMatterParser {
@@ -100,15 +114,27 @@ impl FrontMatterParser for FrontMatterResult {
     fn from_gray_matter(data: Pod) -> FrontMatterResult {
         let mut p = data.clone();
 
-        FrontMatterResult { ignored_parsers: FrontMatterResult::get_string_vector(&mut p,
-                                                                                  FrontMatterKey::IgnoreParsers),
-                            subject: FrontMatterResult::get_optional_string_by_key(&mut p, FrontMatterKey::Subject),
-                            topic: FrontMatterResult::get_optional_string_by_key(&mut p, FrontMatterKey::Topic),
-                            file_path: FrontMatterResult::get_optional_string_by_key(&mut p,
-                                                                                     FrontMatterKey::FilePath),
-                            title: FrontMatterResult::get_optional_string_by_key(&mut p, FrontMatterKey::Title),
-                            user_defined_id: FrontMatterResult::get_optional_string_by_key(&mut p,
-                                                                                           FrontMatterKey::Id),
-                            summary: FrontMatterResult::get_optional_string_by_key(&mut p, FrontMatterKey::Summary) }
+        FrontMatterResult {
+            ignored_parsers: FrontMatterResult::get_string_vector(
+                &mut p,
+                FrontMatterKey::IgnoreParsers,
+            ),
+            subject: FrontMatterResult::get_optional_string_by_key(&mut p, FrontMatterKey::Subject),
+            topic: FrontMatterResult::get_optional_string_by_key(&mut p, FrontMatterKey::Topic),
+            file_path: FrontMatterResult::get_optional_string_by_key(
+                &mut p,
+                FrontMatterKey::FilePath,
+            ),
+            title: FrontMatterResult::get_optional_string_by_key(&mut p, FrontMatterKey::Title),
+            user_defined_id: FrontMatterResult::get_optional_string_by_key(
+                &mut p,
+                FrontMatterKey::Id,
+            ),
+            summary: FrontMatterResult::get_optional_string_by_key(&mut p, FrontMatterKey::Summary),
+            presentation_mode: FrontMatterResult::get_optional_bool_by_key(
+                &mut p,
+                FrontMatterKey::PresentationMode,
+            ),
+        }
     }
 }

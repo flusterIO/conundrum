@@ -7,14 +7,18 @@ use syntect_assets::assets::HighlightingAssets;
 use typeshare::typeshare;
 
 use crate::{
-    lang::runtime::state::conundrum_error_variant::ConundrumModalResult,
-    lang::runtime::state::{
-        citation_list::CitationList, dom_data::DomData, footnote_manager::FootnoteManager, ui_params::UIParams,
+    lang::runtime::{
+        state::{
+            citation_list::CitationList, conundrum_error_variant::ConundrumModalResult,
+            dom_data::DomData, footnote_manager::FootnoteManager, ui_params::UIParams,
+        },
+        traits::conundrum_input::ConundrumInput,
     },
-    lang::runtime::traits::conundrum_input::ConundrumInput,
     output::{
         general::component_constants::parser_ids::ParserId,
+        html::dom::dom_id::DOMId,
         parsing_result::{
+            cdrmx_parse_state::CDRMXParseState,
             dictionary_result::{DictionaryEntryResult, DictionaryEntryResultUnCompiled},
             mdx_parsing_result::MdxParsingResult,
         },
@@ -31,7 +35,9 @@ use crate::{
 /// collection of other modifiers, or at least that's how they're intended to
 /// work.
 #[typeshare::typeshare]
-#[derive(Debug, PartialEq, Eq, Serialize, Deserialize, Clone, Copy, JsonSchema, specta::Type, Dummy)]
+#[derive(
+    Debug, PartialEq, Eq, Serialize, Deserialize, Clone, Copy, JsonSchema, specta::Type, Dummy,
+)]
 #[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
 pub enum ConundrumModifier {
     HideEmojis,
@@ -76,7 +82,19 @@ pub enum ConundrumModifier {
 }
 
 #[typeshare]
-#[derive(Serialize, Deserialize, Debug, Default, Clone, Eq, PartialEq, strum_macros::Display, specta::Type, Dummy, JsonSchema)]
+#[derive(
+    Serialize,
+    Deserialize,
+    Debug,
+    Default,
+    Clone,
+    Eq,
+    PartialEq,
+    strum_macros::Display,
+    specta::Type,
+    Dummy,
+    JsonSchema,
+)]
 #[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
 pub enum ConundrumCompileTarget {
     #[serde(rename = "jsx")]
@@ -89,7 +107,13 @@ pub enum ConundrumCompileTarget {
     #[strum(to_string = "markdown", serialize = "md", serialize = "Markdown")]
     #[serde(rename = "markdown")]
     Markdown,
-    #[strum(to_string = "text", serialize = "plaintext", serialize = "txt", serialize = "plain", serialize = "text")]
+    #[strum(
+        to_string = "text",
+        serialize = "plaintext",
+        serialize = "txt",
+        serialize = "plain",
+        serialize = "text"
+    )]
     #[serde(rename = "text")]
     PlainText,
     #[strum(to_string = "mdx", serialize = "mdx", serialize = "Mdx")]
@@ -100,7 +124,12 @@ pub enum ConundrumCompileTarget {
     MathModeSvg,
     /// Text styled with ANSI escape codes, for printing in a terminal. Math stays as LaTeX, and
     /// plots and diagrams are drawn with text.
-    #[strum(to_string = "terminal", serialize = "term", serialize = "ansi", serialize = "cli")]
+    #[strum(
+        to_string = "terminal",
+        serialize = "term",
+        serialize = "ansi",
+        serialize = "cli"
+    )]
     #[serde(rename = "terminal")]
     Terminal,
 }
@@ -161,29 +190,33 @@ pub struct ParseState {
     /// that wrote it can't recurse forever.
     #[serde(skip)]
     pub terminal_markdown_depth: u8,
+    pub cdrmx: Option<CDRMXParseState>,
 }
 
 impl Default for ParseState {
     fn default() -> Self {
-        Self { data: Default::default(),
-               bib: Default::default(),
-               modifiers: Default::default(),
-               eq_count: Default::default(),
-               slugger: Default::default(),
-               last_heading_depth: Default::default(),
-               last_heading_tab_depth: Default::default(),
-               valid_footnote_indices: Default::default(),
-               ui_params: Default::default(),
-               dom: Default::default(),
-               footnotes: FootnoteManager::new(HashMap::new()),
-               uncompiled_dictionary_entries: Vec::new(),
-               compile_target: Default::default(),
-               trusted: Default::default(),
-               logic: LogicRuntime::default(),
-               terminal_graphics: None,
-               terminal_width: None,
-               terminal_markdown_depth: 0,
-               highlight_assets: Arc::new(Mutex::new(HighlightingAssets::from_binary())) }
+        Self {
+            data: Default::default(),
+            bib: Default::default(),
+            modifiers: Default::default(),
+            eq_count: Default::default(),
+            slugger: Default::default(),
+            last_heading_depth: Default::default(),
+            last_heading_tab_depth: Default::default(),
+            valid_footnote_indices: Default::default(),
+            ui_params: Default::default(),
+            dom: Default::default(),
+            footnotes: FootnoteManager::new(HashMap::new()),
+            uncompiled_dictionary_entries: Vec::new(),
+            compile_target: Default::default(),
+            trusted: Default::default(),
+            logic: LogicRuntime::default(),
+            terminal_graphics: None,
+            terminal_width: None,
+            terminal_markdown_depth: 0,
+            highlight_assets: Arc::new(Mutex::new(HighlightingAssets::from_binary())),
+            cdrmx: None,
+        }
     }
 }
 
@@ -191,8 +224,15 @@ impl ParseState {
     /// Records a problem that didn't stop the note from rendering, for the app's error list
     /// (`MdxParsingResult::warnings`). A problem reported again (a block rendered for more than
     /// one output) is kept once.
-    pub fn push_warning(&mut self, warning: crate::lang::runtime::state::conundrum_error::ConundrumError) {
-        let seen = self.data.warnings.iter().any(|w| w.msg == warning.msg && w.details == warning.details);
+    pub fn push_warning(
+        &mut self,
+        warning: crate::lang::runtime::state::conundrum_error::ConundrumError,
+    ) {
+        let seen = self
+            .data
+            .warnings
+            .iter()
+            .any(|w| w.msg == warning.msg && w.details == warning.details);
         if !seen {
             self.data.warnings.push(warning);
         }
@@ -201,32 +241,43 @@ impl ParseState {
     /// [`ParseState::push_warning`] from code that only has the shared state, without ever waiting
     /// forever: if the state stays locked (something up the call stack holding it while this
     /// renders), the warning is logged and dropped instead of hanging the render.
-    pub fn report_warning(res: &crate::lang::runtime::traits::conundrum_input::ArcState,
-                          warning: crate::lang::runtime::state::conundrum_error::ConundrumError) {
+    pub fn report_warning(
+        res: &crate::lang::runtime::traits::conundrum_input::ArcState,
+        warning: crate::lang::runtime::state::conundrum_error::ConundrumError,
+    ) {
         match res.try_write_arc_for(std::time::Duration::from_millis(500)) {
             Some(mut state) => state.push_warning(warning),
-            None => eprintln!("Conundrum: couldn't record a warning, the parse state stayed locked: {}", warning.msg),
+            None => eprintln!(
+                "Conundrum: couldn't record a warning, the parse state stayed locked: {}",
+                warning.msg
+            ),
         }
     }
 
     /// Applies the nested state found within a child element to the parent
     /// state.
     pub fn apply_nested_state(&mut self, s: Self) {
-        s.data.tags.iter().for_each(|tag| self.data.tags.push(tag.clone()));
+        s.data
+            .tags
+            .iter()
+            .for_each(|tag| self.data.tags.push(tag.clone()));
 
-        s.data.outgoing_links.iter().for_each(|ol| self.data.outgoing_links.push(ol.clone()));
+        s.data
+            .outgoing_links
+            .iter()
+            .for_each(|ol| self.data.outgoing_links.push(ol.clone()));
 
         if s.data.ignore_all_parsers {
             self.data.ignore_all_parsers = true;
         }
 
         s.data.ai_secondary_parse_requests.iter().for_each(|pr| {
-                                                     self.data.ai_secondary_parse_requests.push(pr.clone());
-                                                 });
+            self.data.ai_secondary_parse_requests.push(pr.clone());
+        });
 
         s.data.dictionary_entries.iter().for_each(|dict| {
-                                            self.data.dictionary_entries.push(dict.clone());
-                                        });
+            self.data.dictionary_entries.push(dict.clone());
+        });
 
         self.logic.absorb(&s.logic);
     }
@@ -258,12 +309,14 @@ impl ParseState {
     /// True for the targets that produce text rather than a page: Markdown, plain text, the
     /// terminal, and MDX/JSX. These skip the HTML document template.
     pub fn targets_text(&self) -> bool {
-        matches!(self.compile_target,
-                 ConundrumCompileTarget::Markdown
-                 | ConundrumCompileTarget::PlainText
-                 | ConundrumCompileTarget::Terminal
-                 | ConundrumCompileTarget::Mdx
-                 | ConundrumCompileTarget::Jsx)
+        matches!(
+            self.compile_target,
+            ConundrumCompileTarget::Markdown
+                | ConundrumCompileTarget::PlainText
+                | ConundrumCompileTarget::Terminal
+                | ConundrumCompileTarget::Mdx
+                | ConundrumCompileTarget::Jsx
+        )
     }
 
     pub fn targets_html_js(&self) -> bool {
@@ -286,9 +339,11 @@ impl ParseState {
         if self.targets_markdown() {
             true
         } else {
-            self.contains_one_of_modifiers(vec![ConundrumModifier::PreferInlineMarkdownSyntax,
-                                                ConundrumModifier::ForAIInput,
-                                                ConundrumModifier::ForSearchInput])
+            self.contains_one_of_modifiers(vec![
+                ConundrumModifier::PreferInlineMarkdownSyntax,
+                ConundrumModifier::ForAIInput,
+                ConundrumModifier::ForSearchInput,
+            ])
         }
     }
 
@@ -298,7 +353,10 @@ impl ParseState {
         if self.targets_markdown() {
             true
         } else {
-            self.targets_one_of(vec![ConundrumCompileTarget::Markdown, ConundrumCompileTarget::PlainText])
+            self.targets_one_of(vec![
+                ConundrumCompileTarget::Markdown,
+                ConundrumCompileTarget::PlainText,
+            ])
         }
     }
 
@@ -316,10 +374,11 @@ impl ParseState {
         self.modifiers.iter().any(|x| x == modifier)
     }
 
-    pub fn contains_modifier_or_matches_target(&self,
-                                               modifiers: Vec<ConundrumModifier>,
-                                               targets: Vec<ConundrumCompileTarget>)
-                                               -> bool {
+    pub fn contains_modifier_or_matches_target(
+        &self,
+        modifiers: Vec<ConundrumModifier>,
+        targets: Vec<ConundrumCompileTarget>,
+    ) -> bool {
         if self.contains_one_of_modifiers(modifiers) {
             return true;
         } else {
@@ -333,18 +392,56 @@ impl ParseState {
     }
 
     pub fn append_uncompiled_dictionary_entry(&mut self, entry: DictionaryEntryResultUnCompiled) {
-        let can_append = !self.uncompiled_dictionary_entries.iter().any(|x| x.label_string == entry.label_string);
+        let can_append = !self
+            .uncompiled_dictionary_entries
+            .iter()
+            .any(|x| x.label_string == entry.label_string);
         if can_append {
             self.uncompiled_dictionary_entries.push(entry);
         }
     }
 
     pub fn should_ignore_parser(&self, id: &ParserId) -> bool {
-        self.data.front_matter.as_ref().is_some_and(|fm| fm.ignored_parsers.iter().any(|x| x == &id.to_string()))
+        self.data
+            .front_matter
+            .as_ref()
+            .is_some_and(|fm| fm.ignored_parsers.iter().any(|x| x == &id.to_string()))
     }
 
     pub fn log_state(&self) {
         let json_state = serde_json::to_string_pretty(&self);
-        println!("State: {}", json_state.expect("Compiles to json successfully."));
+        println!(
+            "State: {}",
+            json_state.expect("Compiles to json successfully.")
+        );
+    }
+
+    pub fn cdrmx_get_state(&self) -> CDRMXParseState {
+        if let Some(cdrmx) = &self.cdrmx {
+            cdrmx.clone()
+        } else {
+            CDRMXParseState {
+                presentation_id: self.dom.clone().new_id(),
+                is_presentation_mode: self
+                    .data
+                    .front_matter
+                    .as_ref()
+                    .cloned()
+                    .is_some_and(|x| x.presentation_mode.is_some_and(|x| x)),
+                ordered_slide_ids: Vec::new(),
+            }
+        }
+    }
+
+    pub fn cdrmx_append_slide_id(&mut self, id: DOMId) {
+        let mut cdrmx = self.cdrmx_get_state();
+        cdrmx.ordered_slide_ids.push(id);
+        self.cdrmx = Some(cdrmx);
+    }
+
+    pub fn cdrmx_set_container_id(&mut self, id: DOMId) {
+        let mut cdrmx = self.cdrmx_get_state();
+        cdrmx.presentation_id = id;
+        self.cdrmx = Some(cdrmx);
     }
 }

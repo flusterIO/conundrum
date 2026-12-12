@@ -4,7 +4,9 @@ use std::collections::HashMap;
 use typeshare::typeshare;
 
 use crate::{
-    lang::runtime::state::{conundrum_error::ConundrumError, conundrum_error_variant::ConundrumErrorVariant},
+    lang::runtime::state::{
+        conundrum_error::ConundrumError, conundrum_error_variant::ConundrumErrorVariant,
+    },
     output::{
         html::glue::component_glue_manager::AnyComponentKey,
         parsing_result::{
@@ -15,12 +17,9 @@ use crate::{
             tag_result::TagResult,
         },
     },
-    parsers::{
-        conundrum::logic::number::conundrum_int::ConundrumInt,
-        markdown::{
-            heading::heading_model::MarkdownHeadingStringifiedResult,
-            markdown_extensions::footnote::footnote_result::RenderedFootnoteResult,
-        },
+    parsers::markdown::{
+        heading::heading_model::MarkdownHeadingStringifiedResult,
+        markdown_extensions::footnote::footnote_result::RenderedFootnoteResult,
     },
 };
 
@@ -57,21 +56,23 @@ pub struct MdxParsingResult {
 
 impl Default for MdxParsingResult {
     fn default() -> Self {
-        Self { note_id: None,
-               content: "".to_string(),
-               tags: Vec::new(),
-               front_matter: Default::default(),
-               ordered_citation_keys: Vec::new(),
-               dictionary_entries: Vec::new(),
-               toc: Vec::new(),
-               footnotes: HashMap::new(),
-               outgoing_links: Vec::new(),
-               ignore_all_parsers: false,
-               eq_ref_map: HashMap::new(),
-               fig_ref_map: HashMap::new(),
-               warnings: Vec::new(),
-               included_components: Vec::new(),
-               ai_secondary_parse_requests: Vec::new() }
+        Self {
+            note_id: None,
+            content: "".to_string(),
+            tags: Vec::new(),
+            front_matter: Default::default(),
+            ordered_citation_keys: Vec::new(),
+            dictionary_entries: Vec::new(),
+            toc: Vec::new(),
+            footnotes: HashMap::new(),
+            outgoing_links: Vec::new(),
+            ignore_all_parsers: false,
+            eq_ref_map: HashMap::new(),
+            fig_ref_map: HashMap::new(),
+            warnings: Vec::new(),
+            included_components: Vec::new(),
+            ai_secondary_parse_requests: Vec::new(),
+        }
     }
 }
 
@@ -89,7 +90,9 @@ impl MdxParsingResult {
     }
 
     pub fn contains_outgoing_link(&self, link_note_id: &str) -> bool {
-        self.outgoing_links.iter().any(|x| x.link_to_note_id == link_note_id)
+        self.outgoing_links
+            .iter()
+            .any(|x| x.link_to_note_id == link_note_id)
     }
 
     pub fn get_included_components(&self) -> Vec<AnyComponentKey> {
@@ -109,34 +112,40 @@ impl MdxParsingResult {
     /// properties and changes.
     pub fn from_initial_mdx_content(content: &str) -> MdxParsingResult {
         let matter = Matter::<YAML>::new();
-        let data = matter.parse(content)
-                         .map_err(|e| {
-                             println!("Front Matter Error: {}", e);
-                             ConundrumErrorVariant::FrontMatterError
-                         })
-                         .ok();
-        MdxParsingResult { note_id: None,
-                           content: match &data {
-                               Some(d) => d.content.clone(),
-                               None => "".to_string(),
-                           },
-                           tags: Vec::new(),
-                           outgoing_links: Vec::new(),
-                           toc: Vec::new(),
-                           ordered_citation_keys: Vec::new(),
-                           dictionary_entries: Vec::new(),
-                           footnotes: HashMap::new(),
-                           front_matter: match data {
-                               Some(front_matter_data) => {
-                                   front_matter_data.data.map(FrontMatterResult::from_gray_matter)
-                               }
-                               None => None,
-                           },
-                           ignore_all_parsers: false,
-                           eq_ref_map: HashMap::new(),
-                           fig_ref_map: HashMap::new(),
-                           warnings: Vec::new(),
-                           included_components: Vec::new(),
-                           ai_secondary_parse_requests: Vec::new() }
+        let data = matter
+            .parse(content)
+            .map_err(|e| {
+                println!("Front Matter Error: {}", e);
+                ConundrumErrorVariant::FrontMatterError
+            })
+            .ok();
+        let front_matter = match &data {
+            Some(front_matter_data) => front_matter_data
+                .data
+                .as_ref()
+                .cloned()
+                .map(FrontMatterResult::from_gray_matter),
+            None => None,
+        };
+        MdxParsingResult {
+            note_id: None,
+            content: match &data {
+                Some(d) => d.content.clone(),
+                None => "".to_string(),
+            },
+            tags: Vec::new(),
+            outgoing_links: Vec::new(),
+            toc: Vec::new(),
+            ordered_citation_keys: Vec::new(),
+            dictionary_entries: Vec::new(),
+            footnotes: HashMap::new(),
+            front_matter: front_matter.clone(),
+            ignore_all_parsers: false,
+            eq_ref_map: HashMap::new(),
+            fig_ref_map: HashMap::new(),
+            warnings: Vec::new(),
+            included_components: Vec::new(),
+            ai_secondary_parse_requests: Vec::new(),
+        }
     }
 }

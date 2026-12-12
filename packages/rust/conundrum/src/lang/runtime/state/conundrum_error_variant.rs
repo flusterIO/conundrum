@@ -107,6 +107,13 @@ pub enum ConundrumErrorVariant {
     SerializationError { entity_name: String },
     #[error("Conundrum failed to generate a table with the following error: {0}")]
     TableError(String),
+    #[error(
+        "Conundrum failed to to render the {component_name} component with the following error:\n{error_string}"
+    )]
+    GeneralRenderError {
+        component_name: AnyComponentName,
+        error_string: String,
+    },
 }
 
 impl From<ErrMode<ConundrumErrorVariant>> for ConundrumErrorVariant {

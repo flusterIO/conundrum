@@ -21,12 +21,6 @@ impl FromStr for DOMId {
     }
 }
 
-impl Into<DOMId> for String {
-    fn into(self) -> DOMId {
-        DOMId::new(self.clone())
-    }
-}
-
 impl From<String> for DOMId {
     fn from(value: String) -> Self {
         Self::new(value.clone())

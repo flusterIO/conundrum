@@ -1,15 +1,34 @@
 use std::sync::Arc;
 
+use askama::Template;
+
 use crate::{
     cdrmx::cdrmx_slide_options::CDRMXSlideOptions,
     lang::{
         elements::parsed_elements::ParsedElement,
-        lib::ui::{components::component_trait::ConundrumComponent, ui_types::children::Children},
+        lib::ui::{
+            components::{
+                cdrmx::cdrmx_slide_template::CDRMXSlideHTMLTemplate,
+                component_trait::ConundrumComponent,
+            },
+            ui_types::children::Children,
+        },
         runtime::{
             state::{
-                conundrum_error::ConundrumError, conundrum_error_variant::ConundrumModalResult,
+                conundrum_error::ConundrumError,
+                conundrum_error_variant::{ConundrumErrorVariant, ConundrumModalResult},
             },
-            traits::conundrum_input::ArcState,
+            traits::{
+                conundrum_input::ArcState,
+                conundrum_template::{
+                    CDRMTemplatePossiblyRepresentable, CDRMTemplateRepresentableWithParam,
+                    HTMLTemplateRepresentable,
+                },
+                fluster_component_result::ConundrumComponentResult,
+                html_js_component_result::HtmlJsComponentResult,
+                markdown_component_result::MarkdownComponentResult,
+                plain_text_component_result::PlainTextComponentResult,
+            },
         },
     },
     output::{
@@ -31,13 +50,64 @@ pub struct CDRMXSlideComponent {
     pub children: Children,
 }
 
-// AGENT-TO-DO: Implement the missing traits. This component will need to render in all
-// environments, despit the fact that it's primarily an interactive output. Use a boxed output in
-// the CLI ennvironment if possible to indicate the separation of slides. Use an **existing**
-// library for the boxed output, don't re-invent the wheel.
-//
-// RESUME: Pick back up here and implement missing traits, half-assed until the agent can dedicate
-// time to the tedious stuff.
+// AGENT-TO-DO: Implement the missing or incomplete traits marked with a "todo" macro. This component will need to render in all
+// environments, despite the fact that it's primarily an interactive output. Use a boxed output in
+// the CLI environment using the boxy_cli package.
+
+impl MarkdownComponentResult for CDRMXSlideComponent {
+    fn to_markdown(&self, res: ArcState) -> ConundrumModalResult<String> {
+        todo!()
+    }
+}
+
+impl PlainTextComponentResult for CDRMXSlideComponent {
+    fn to_plain_text(&self, res: ArcState) -> ConundrumModalResult<String> {
+        todo!()
+    }
+}
+
+impl HtmlJsComponentResult for CDRMXSlideComponent {
+    fn to_html_js_component(&self, state: ArcState) -> ConundrumModalResult<String> {
+        let templ = self.to_cdrm_template(Arc::clone(&state))?;
+        templ.render().map_err(|e| {
+            log::error!(
+                "Error rendering CDRMX Slide: {:?}\nSlide id: {:?}",
+                e,
+                self.id.clone()
+            );
+            winnow::error::ErrMode::Cut(ConundrumErrorVariant::GeneralRenderError {
+                component_name: AnyComponentName::UserEmbedded(EmbeddableComponentName::CDRMXSlide),
+                error_string: format!("{:?}", e),
+            })
+        })
+    }
+}
+
+impl CDRMTemplatePossiblyRepresentable<CDRMXSlideHTMLTemplate> for CDRMXSlideComponent {
+    fn to_cdrm_template(&self, state: ArcState) -> ConundrumModalResult<CDRMXSlideHTMLTemplate> {
+        Ok(CDRMXSlideHTMLTemplate {
+            id: self.id.clone(),
+            options: self.options.clone(),
+            children: self.children.render(Arc::clone(&state))?,
+        })
+    }
+}
+
+impl ConundrumComponentResult for CDRMXSlideComponent {
+    fn to_conundrum_component(&self, res: ArcState) -> ConundrumModalResult<String> {
+        let s = res.read_arc();
+        if s.is_plain_text() {
+            drop(s);
+            self.to_plain_text(Arc::clone(&res))
+        } else if s.is_markdown_or_search_or_ai() {
+            drop(s);
+            self.to_markdown(Arc::clone(&res))
+        } else {
+            drop(s);
+            self.to_html_js_component(Arc::clone(&res))
+        }
+    }
+}
 
 impl ConundrumComponent for CDRMXSlideComponent {
     fn get_component_id()
@@ -78,6 +148,7 @@ impl ConundrumComponent for CDRMXSlideComponent {
             let s = Arc::clone(&state);
             id = s.write_arc().dom.new_id();
         }
+        let options = CDRMXSlideOptions::from(props.clone());
         Ok(CDRMXSlideComponent {
             id,
             options,

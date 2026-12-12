@@ -56,9 +56,21 @@ impl From<ConundrumObject> for CDRMXSlideOptions {
 }
 
 impl CDRMXSlideOptions {
+    pub fn to_html_data_attrs(&self) -> CDRMXSlideClasses {
+        let mut section_attrs: Vec<String> = Vec::new();
+        // let container_attrs: Vec<String> = Vec::new();
+        if let Some(d) = self.duration {
+            section_attrs.push(format!("data-duration=\"{:?}\"", d));
+        }
+        CDRMXSlideClasses {
+            section: section_attrs.join(" "),
+            container: String::new(),
+        }
+    }
+
     pub fn to_css_classes(&self) -> CDRMXSlideClasses {
-        let mut section_classes: Vec<&str> = Vec::new();
-        let mut container_classes: Vec<&str> = Vec::new();
+        let mut section_classes: Vec<&str> = vec!["w-full", "h-full"];
+        let mut container_classes: Vec<&str> = vec!["w-full", "h-full"];
         if self.allow_overflow_x.0 {
             section_classes.push("overflow-x-auto");
             if !self.allow_overflow_y.0 {
