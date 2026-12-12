@@ -1064,6 +1064,7 @@ uniffi::setup_scaffolding!();
 #[cfg(feature = "db")]
 pub mod ai;
 pub mod bibliography;
+pub mod cdrmx;
 pub mod ecosystem;
 pub mod embedded;
 pub mod lang;
@@ -1072,3 +1073,4 @@ pub mod macros;
 pub mod output;
 pub mod parsers;
 pub mod testing;
+pub mod utils;

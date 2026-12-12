@@ -7,6 +7,7 @@ monorepo list; this one is separate.)
 ## Next Version Critical
 
 - [ ] Improve table parser, significantly. Write a ton of tests to get verify this.
+- [ ] Create robust Polars Rhai API for working with tabular data directly in your note.
 
 ## TVOS
 

@@ -88,12 +88,21 @@ fn dataset_csv(name: &str) -> Result<String, String> {
                                       })?;
     let columns = &registered.dataset.columns;
     let rows = registered.dataset.row_count();
-    let mut lines = vec![columns.iter().map(|c| csv_cell(&c.name)).collect::<Vec<_>>().join(",")];
+    let mut lines = vec![
+        columns
+            .iter()
+            .map(|c| csv_cell(&c.name))
+            .collect::<Vec<_>>()
+            .join(","),
+    ];
     for row in 0..rows {
-        lines.push(columns.iter()
-                          .map(|c| csv_cell(c.values.get(row).map(String::as_str).unwrap_or("")))
-                          .collect::<Vec<_>>()
-                          .join(","));
+        lines.push(
+            columns
+                .iter()
+                .map(|c| csv_cell(c.values.get(row).map(String::as_str).unwrap_or("")))
+                .collect::<Vec<_>>()
+                .join(","),
+        );
     }
     Ok(lines.join("\n"))
 }
@@ -101,50 +110,72 @@ fn dataset_csv(name: &str) -> Result<String, String> {
 /// Removes the indentation every non-blank line shares, and blank lines at either end.
 fn dedent(text: &str) -> String {
     let lines: Vec<&str> = text.lines().collect();
-    let indent = lines.iter()
-                      .filter(|l| !l.trim().is_empty())
-                      .map(|l| l.len() - l.trim_start().len())
-                      .min()
-                      .unwrap_or(0);
-    lines.iter()
-         .map(|l| if l.len() >= indent { &l[indent..] } else { l.trim_start() })
-         .collect::<Vec<_>>()
-         .join("\n")
-         .trim_matches('\n')
-         .to_string()
+    let indent = lines
+        .iter()
+        .filter(|l| !l.trim().is_empty())
+        .map(|l| l.len() - l.trim_start().len())
+        .min()
+        .unwrap_or(0);
+    lines
+        .iter()
+        .map(|l| {
+            if l.len() >= indent {
+                &l[indent..]
+            } else {
+                l.trim_start()
+            }
+        })
+        .collect::<Vec<_>>()
+        .join("\n")
+        .trim_matches('\n')
+        .to_string()
 }
 
 impl TableComponent {
     /// The rows, split naively, for Markdown and plain text output.
     fn rows(&self) -> Vec<Vec<String>> {
-        let delimiter = self.delimiter.as_deref().and_then(|d| d.chars().next()).unwrap_or(',');
+        let delimiter = self
+            .delimiter
+            .as_deref()
+            .and_then(|d| d.chars().next())
+            .unwrap_or(',');
         self.csv
             .lines()
             .filter(|l| !l.trim().is_empty())
-            .map(|l| l.split(delimiter).map(|c| c.trim().trim_matches('"').to_string()).collect())
+            .map(|l| {
+                l.split(delimiter)
+                    .map(|c| c.trim().trim_matches('"').to_string())
+                    .collect()
+            })
             .collect()
     }
 }
 
 impl HtmlJsComponentResult for TableComponent {
     fn to_html_js_component(&self, _res: ArcState) -> ConundrumModalResult<String> {
-        let templ = TableHtmlTemplate { csv: self.csv.clone(),
-                                        caption: self.caption.clone(),
-                                        delimiter: self.delimiter.clone(),
-                                        no_header: self.no_header,
-                                        no_filter: self.no_filter,
-                                        error: self.prop_error.clone() };
+        let templ = TableHtmlTemplate {
+            csv: self.csv.clone(),
+            caption: self.caption.clone(),
+            delimiter: self.delimiter.clone(),
+            no_header: self.no_header,
+            no_filter: self.no_filter,
+            error: self.prop_error.clone(),
+        };
         templ.render().map_err(|e| {
-                          eprintln!("Error: {:#?}", e);
-                          ErrMode::Cut(ConundrumErrorVariant::InternalParserError(ConundrumError::general_render_error()))
-                      })
+            eprintln!("Error: {:#?}", e);
+            ErrMode::Cut(ConundrumErrorVariant::InternalParserError(
+                ConundrumError::general_render_error(),
+            ))
+        })
     }
 }
 
 impl MarkdownComponentResult for TableComponent {
     fn to_markdown(&self, _res: ArcState) -> ConundrumModalResult<String> {
         let rows = self.rows();
-        let Some(first) = rows.first() else { return Ok(String::new()) };
+        let Some(first) = rows.first() else {
+            return Ok(String::new());
+        };
         let width = rows.iter().map(Vec::len).max().unwrap_or(0);
         let line = |cells: &Vec<String>| {
             let mut padded = cells.clone();
@@ -152,7 +183,12 @@ impl MarkdownComponentResult for TableComponent {
             format!("| {} |", padded.join(" | "))
         };
         let (header, body) = if self.no_header {
-            ((1..=width).map(|i| format!("Column {}", i)).collect::<Vec<_>>(), &rows[..])
+            (
+                (1..=width)
+                    .map(|i| format!("Column {}", i))
+                    .collect::<Vec<_>>(),
+                &rows[..],
+            )
         } else {
             (first.clone(), &rows[1..])
         };
@@ -169,7 +205,12 @@ impl MarkdownComponentResult for TableComponent {
 
 impl PlainTextComponentResult for TableComponent {
     fn to_plain_text(&self, _res: ArcState) -> ConundrumModalResult<String> {
-        Ok(self.rows().iter().map(|r| r.join("\t")).collect::<Vec<_>>().join("\n"))
+        Ok(self
+            .rows()
+            .iter()
+            .map(|r| r.join("\t"))
+            .collect::<Vec<_>>()
+            .join("\n"))
     }
 }
 
@@ -193,7 +234,11 @@ impl ConundrumComponentResult for TableComponent {
                 if self.no_filter {
                     props.push_str(" noFilter");
                 }
-                Ok(format!("<{name}{props}>\n{}\n</{name}>", self.csv, name = EmbeddableComponentName::Table))
+                Ok(format!(
+                    "<{name}{props}>\n{}\n</{name}>",
+                    self.csv,
+                    name = EmbeddableComponentName::Table
+                ))
             }
         }
     }
@@ -204,12 +249,23 @@ impl ConundrumComponent for TableComponent {
         AnyComponentName::UserEmbedded(EmbeddableComponentName::Table)
     }
 
-    fn from_props(props: ConundrumObject,
-                  children: Option<Vec<ParsedElement>>,
-                  _state: ArcState)
-                  -> ConundrumModalResult<Self>
-        where Self: Sized {
-        let string = |key: &str| props.get_string(key, None).ok().map(|s| s.0.trim().to_string());
+    /// ## Features
+    /// - [?] From Fluster Dataset.
+    /// - [ ] From Rhai block output in same note.
+    fn from_props(
+        props: ConundrumObject,
+        children: Option<Vec<ParsedElement>>,
+        _state: ArcState,
+    ) -> ConundrumModalResult<Self>
+    where
+        Self: Sized,
+    {
+        let string = |key: &str| {
+            props
+                .get_string(key, None)
+                .ok()
+                .map(|s| s.0.trim().to_string())
+        };
         let flag = |key: &str| props.get_boolean(key, None).map(|b| b.0).unwrap_or(false);
         let raw = match children.as_deref() {
             Some([ParsedElement::Text(t)]) => dedent(t),
@@ -218,19 +274,21 @@ impl ConundrumComponent for TableComponent {
         let mut prop_error = None;
         let csv = match string("data") {
             Some(name) if !name.is_empty() => dataset_csv(&name).unwrap_or_else(|e| {
-                                                                    prop_error = Some(e);
-                                                                    String::new()
-                                                                }),
+                prop_error = Some(e);
+                String::new()
+            }),
             _ => raw,
         };
         if prop_error.is_none() && csv.trim().is_empty() {
             prop_error = Some("This `<Table>` has no rows. Put CSV between `<Table>` and `</Table>`, or name a dataset with `data=\"…\"`.".to_string());
         }
-        Ok(TableComponent { csv,
-                            caption: string("caption").filter(|s| !s.is_empty()),
-                            delimiter: string("delimiter").filter(|s| s.chars().count() == 1),
-                            no_header: flag("noHeader"),
-                            no_filter: flag("noFilter"),
-                            prop_error })
+        Ok(TableComponent {
+            csv,
+            caption: string("caption").filter(|s| !s.is_empty()),
+            delimiter: string("delimiter").filter(|s| s.chars().count() == 1),
+            no_header: flag("noHeader"),
+            no_filter: flag("noFilter"),
+            prop_error,
+        })
     }
 }

@@ -37,14 +37,17 @@ use crate::{
         },
     },
     output::{
-        general::component_constants::{auto_inserted_component_name::AutoInsertedComponentName, parser_ids::ParserId},
+        general::component_constants::{
+            auto_inserted_component_name::AutoInsertedComponentName, parser_ids::ParserId,
+        },
         html::{dom::dom_id::DOMId, glue::component_glue_manager::AnyComponentKey},
         output_components::{
             ai_parsing_request_phase_1::get_ai_parsing_request_phase_1_content::get_ai_parsing_request_phase_1_content,
             dictionary_entry::get_dictionary_entry_content::get_dictionary_content,
         },
         parsing_result::{
-            ai_serialization_request::AiSerializationRequestPhase1, dictionary_result::DictionaryEntryResultUnCompiled,
+            ai_serialization_request::AiSerializationRequestPhase1,
+            dictionary_result::DictionaryEntryResultUnCompiled,
         },
     },
     parsers::{
@@ -88,7 +91,12 @@ impl ConundrumStateModifier<GeneralCodeBlock> for GeneralCodeBlock {
         let cb = data.unwrap();
         if cb.language == SupportedCodeBlockSyntax::ConundrumAi {
             let mut state = res.write_arc();
-            state.data.ai_secondary_parse_requests.push(AiSerializationRequestPhase1 { parsing_result: cb.clone() });
+            state
+                .data
+                .ai_secondary_parse_requests
+                .push(AiSerializationRequestPhase1 {
+                    parsing_result: cb.clone(),
+                });
         }
         drop(state);
     }
@@ -97,8 +105,10 @@ impl ConundrumStateModifier<GeneralCodeBlock> for GeneralCodeBlock {
 impl GeneralCodeBlock {
     pub fn get_meta_data(&self) -> Option<ConundrumObject> {
         if let Some(meta) = &self.meta_data {
-            let input = &mut ConundrumInput { input: meta.as_str(),
-                                              state: Arc::new(RwLock::new(ParseState::default())) };
+            let input = &mut ConundrumInput {
+                input: meta.as_str(),
+                state: Arc::new(RwLock::new(ParseState::default())),
+            };
             ConundrumObject::from_single_line_property_string_parser(input).ok()
         } else {
             None
@@ -123,20 +133,20 @@ impl GeneralCodeBlock {
         None
     }
 
-    pub fn get_highlighted_content(&self,
-                                   theme: SupportedCodeBlockTheme,
-                                   hl: Arc<Mutex<HighlightingAssets>>)
-                                   -> ConundrumModalResult<String> {
-        render_general_codeblock_to_html(RenderCodeToHtmlReq { code: GeneralPresentationCodeBlock { content:
-                                                                                                        self.content
-                                                                                                            .clone(),
-                                                                                                    lang:
-                                                                                                        self.language
-                                                                                                            .clone(),
-                                                                                                    theme:
-                                                                                                        Some(theme),
-                                                                                                    inline: false,
-                                                                                                    assets: hl } })
+    pub fn get_highlighted_content(
+        &self,
+        theme: SupportedCodeBlockTheme,
+        hl: Arc<Mutex<HighlightingAssets>>,
+    ) -> ConundrumModalResult<String> {
+        render_general_codeblock_to_html(RenderCodeToHtmlReq {
+            code: GeneralPresentationCodeBlock {
+                content: self.content.clone(),
+                lang: self.language.clone(),
+                theme: Some(theme),
+                inline: false,
+                assets: hl,
+            },
+        })
     }
 }
 
@@ -153,13 +163,13 @@ impl MarkdownComponentResult for GeneralCodeBlock {
             tick_string += "`";
         }
         Ok(format!(
-                   "{}{}
+            "{}{}
 {}
 {}",
-                   tick_string,
-                   self.language.markdown_representation(),
-                   self.content,
-                   tick_string
+            tick_string,
+            self.language.markdown_representation(),
+            self.content,
+            tick_string
         ))
     }
 }
@@ -169,17 +179,27 @@ impl HtmlJsComponentResult for GeneralCodeBlock {
     fn to_html_js_component(&self, res: ArcState) -> ConundrumModalResult<String> {
         let read_state = res.read_arc();
         let assets = Arc::clone(&read_state.highlight_assets);
-        let code_string =
-            self.get_highlighted_content(read_state.ui_params.syntax_theme.clone().unwrap_or_default(), assets)?;
-        let template = CodeBlockHTMLTemplate::new(code_string,
-                                                  self.get_title(),
-                                                  self.id.clone(),
-                                                  &self.language,
-                                                  &read_state.ui_params.dark_mode);
+        let code_string = self.get_highlighted_content(
+            read_state
+                .ui_params
+                .syntax_theme
+                .clone()
+                .unwrap_or_default(),
+            assets,
+        )?;
+        let template = CodeBlockHTMLTemplate::new(
+            code_string,
+            self.get_title(),
+            self.id.clone(),
+            &self.language,
+            &read_state.ui_params.dark_mode,
+        );
         template.render().map_err(|e| {
-                             eprintln!("Error: {:#?}", e);
-                             ErrMode::Cut(ConundrumErrorVariant::InternalParserError(ConundrumError::from_message("")))
-                         })
+            eprintln!("Error: {:#?}", e);
+            ErrMode::Cut(ConundrumErrorVariant::InternalParserError(
+                ConundrumError::from_message(""),
+            ))
+        })
     }
 }
 
@@ -207,26 +227,36 @@ impl ConundrumComponentResult for GeneralCodeBlock {
                 // displayed to the user.
                 drop(state);
                 let mermaid_props = match self.meta_data.as_ref().cloned() {
-                                        Some(s) => {
-                                            let mut new_conundrum_input =
-                                                ConundrumInput { input: s.as_str(),
-                                                                 state: Arc::new(RwLock::new(ParseState::default())) };
-                                            jsx_properties_string.parse_next(&mut new_conundrum_input).ok().flatten()
-                                        }
-                                        None => None,
-                                    }.unwrap_or_default();
+                    Some(s) => {
+                        let mut new_conundrum_input = ConundrumInput {
+                            input: s.as_str(),
+                            state: Arc::new(RwLock::new(ParseState::default())),
+                        };
+                        jsx_properties_string
+                            .parse_next(&mut new_conundrum_input)
+                            .ok()
+                            .flatten()
+                    }
+                    None => None,
+                }
+                .unwrap_or_default();
                 let route_style = MermaidRouteStyle::Orthogonal;
-                let r = MermaidCodeBlock { content: self.content.clone(),
-                                           scale: mermaid_props.get_number("scale", None).ok(),
-                                           padding: mermaid_props.get_number("padding", None).ok(),
-                                           node_padding_y: mermaid_props.get_number("nodePaddingY", None).ok(),
-                                           node_padding_x: mermaid_props.get_number("nodePaddingX", None).ok(),
-                                           route_style: Some(route_style),
-                                           layout: None,
-                                           theme: MermaidTheme::Dracula }.to_conundrum_component(Arc::clone(&res))?;
+                let r = MermaidCodeBlock {
+                    content: self.content.clone(),
+                    scale: mermaid_props.get_number("scale", None).ok(),
+                    padding: mermaid_props.get_number("padding", None).ok(),
+                    node_padding_y: mermaid_props.get_number("nodePaddingY", None).ok(),
+                    node_padding_x: mermaid_props.get_number("nodePaddingX", None).ok(),
+                    route_style: Some(route_style),
+                    layout: None,
+                    theme: MermaidTheme::Dracula,
+                }
+                .to_conundrum_component(Arc::clone(&res))?;
                 Ok(r)
             }
-            SupportedCodeBlockSyntax::ConundrumAi => Ok(get_ai_parsing_request_phase_1_content(self)),
+            SupportedCodeBlockSyntax::ConundrumAi => {
+                Ok(get_ai_parsing_request_phase_1_content(self))
+            }
             _ => {
                 if state.data.ignore_all_parsers {
                     drop(state);
@@ -262,7 +292,9 @@ impl MdxComponentResult for GeneralCodeBlock {
                 // Extract the metadata or provide a fallback
                 Ok(get_dictionary_content(self, Arc::clone(&res)))
             }
-            SupportedCodeBlockSyntax::ConundrumAi => Ok(get_ai_parsing_request_phase_1_content(self)),
+            SupportedCodeBlockSyntax::ConundrumAi => {
+                Ok(get_ai_parsing_request_phase_1_content(self))
+            }
             _ => {
                 drop(state);
                 self.to_html_js_component(res)
@@ -272,98 +304,145 @@ impl MdxComponentResult for GeneralCodeBlock {
 }
 
 impl ConundrumParser<ParsedCodeBlockVariant> for GeneralCodeBlock {
-    fn parse_input_string<'a>(input: &mut ConundrumInput<'a>) -> ConundrumModalResult<ParsedCodeBlockVariant> {
+    fn parse_input_string<'a>(
+        input: &mut ConundrumInput<'a>,
+    ) -> ConundrumModalResult<ParsedCodeBlockVariant> {
         let ((language, meta_opt, raw_content, tick_length), full_match) =
             (|input: &mut ConundrumInput<'a>| {
                 let cp = input.input.checkpoint();
-                let ticks = take_while(3.., |c: char| c == '`').parse_next(input).inspect_err(|_| {
-                                                                                      input.input.reset(&cp);
-                                                                                  })?;
+                let ticks = take_while(3.., |c: char| c == '`')
+                    .parse_next(input)
+                    .inspect_err(|_| {
+                        input.input.reset(&cp);
+                    })?;
 
-                let language =
-                    take_while(1.., |c: char| c != ' ' && c != '\t' && c != '\n' && c != '\r').verify_map(|s: &'a str| {
-                        let _s = SupportedCodeBlockSyntax::format_string_for_key(s);
-                        SupportedCodeBlockSyntax::from_str(_s.as_str()).ok()
-                    })
-                    .parse_next(input).unwrap_or_else(|_: ContextError| {
-                        SupportedCodeBlockSyntax::inline_default()
-                    });
+                let language = take_while(1.., |c: char| {
+                    c != ' ' && c != '\t' && c != '\n' && c != '\r'
+                })
+                .verify_map(|s: &'a str| {
+                    let _s = SupportedCodeBlockSyntax::format_string_for_key(s);
+                    SupportedCodeBlockSyntax::from_str(_s.as_str()).ok()
+                })
+                .parse_next(input)
+                .unwrap_or_else(|_: ContextError| SupportedCodeBlockSyntax::inline_default());
 
                 let meta_opt = combinator::opt(|input: &mut ConundrumInput<'a>| {
-                                   let _ = space1.parse_next(input)?;
-                                   let _ = literal("--").parse_next(input)?;
-                                   let _ = space0.parse_next(input)?;
-                                   take_till(0.., AsChar::is_newline).parse_next(input)
-                               }).parse_next(input)
-                                 .inspect_err(|_| {
-                                     input.input.reset(&cp);
-                                 })?;
+                    let _ = space1.parse_next(input)?;
+                    let _ = literal("--").parse_next(input)?;
+                    let _ = space0.parse_next(input)?;
+                    take_till(0.., AsChar::is_newline).parse_next(input)
+                })
+                .parse_next(input)
+                .inspect_err(|_| {
+                    input.input.reset(&cp);
+                })?;
 
                 let _ = space0.parse_next(input).inspect_err(|_| {
-                                                     input.input.reset(&cp);
-                                                 })?;
+                    input.input.reset(&cp);
+                })?;
                 let _ = line_ending(input).inspect_err(|_| {
-                                              input.input.reset(&cp);
-                                          })?;
+                    input.input.reset(&cp);
+                })?;
 
                 let raw_content = take_until(0.., ticks).parse_next(input).map_err(|e| {
-                                                                               println!("Error: {:#?}", e);
-                                                                               input.input.reset(&cp);
-                                                                               e
-                                                                           })?;
+                    println!("Error: {:#?}", e);
+                    input.input.reset(&cp);
+                    e
+                })?;
                 let _ = literal(ticks).parse_next(input).map_err(|e| {
-                                                             println!("Error: {:#?}", e);
-                                                             input.input.reset(&cp);
-                                                             e
-                                                         })?;
+                    println!("Error: {:#?}", e);
+                    input.input.reset(&cp);
+                    e
+                })?;
 
                 Ok((language, meta_opt, raw_content, ticks.len()))
-            }).with_taken()
-              .parse_next(input)?;
+            })
+            .with_taken()
+            .parse_next(input)?;
 
-        let meta_data = meta_opt.map(|s| s.trim().to_string()).filter(|s| !s.is_empty());
-        let _term = meta_opt.ok_or_else(|| {
+        let meta_data = meta_opt
+            .map(|s| s.trim().to_string())
+            .filter(|s| !s.is_empty());
+
+        let props = meta_data
+            .clone()
+            .and_then(|d| {
+                let mut nested_input = ConundrumInput {
+                    input: d.as_str(),
+                    state: Arc::clone(&input.state),
+                };
+                ConundrumObject::parse_single_line_string(&mut nested_input).ok()
+            });
+        let mut state = input.state.write_arc();
+        let id: DOMId;
+        if let Some(_id) = props.as_ref().and_then(|p| {
+                p.get_string("id", None).ok()
+        }) {
+            id = DOMId(_id.0.clone());
+        } else {
+            id = state.dom.new_id();
+        };
+        state
+            .data
+            .append_embeddable_component(&AnyComponentKey::AutoInserted(
+                AutoInsertedComponentName::AutoInsertedCodeBlock,
+            ));
+        drop(state);
+        match &language {
+            SupportedCodeBlockSyntax::ConundrumAi => {
+                Ok(ParsedCodeBlockVariant::AI(GeneralCodeBlock {
+                    language,
+                    meta_data,
+                    id,
+                    depth: tick_length as u8,
+                    content: raw_content.to_string(),
+                    full_match: full_match.to_string(),
+                }))
+            }
+            SupportedCodeBlockSyntax::Dictionary => {
+                let mut nested_input = ConundrumInput {
+                    input: raw_content,
+                    state: Arc::clone(&input.state),
+                };
+                let child_ems = parse_elements(&mut nested_input)?;
+
+                let _term = props
+            .ok_or_else(|| {
+                ErrMode::Cut(
+                    ConundrumErrorVariant::InvalidComponentProperty { 
+                        component: crate::output::general::component_constants::any_component_id::AnyComponentName::AutoInserted(AutoInsertedComponentName::AutoInsertedCodeBlock),
+                    key: "term".to_string(), expected: "String".to_string(), received: "Nothing".to_string() }
+                )
+            })
+            .map_err(|_| {
                         ErrMode::Cut(ConundrumErrorVariant::InternalParserError(ConundrumError::from_msg_and_details(
                 "Invalid dictionary entry",
-                r#"Each dictionary entry requires a 'term', defined after two `--` characters:
+                r#"Each dictionary entry requires a 'term' property, defined after two `--` characters:
 
 ````txt 
-```dictionary -- Derivative
+```dictionary -- term="Derivative"
 A derivative is...
 ```
 ````"#,
             )))
-                    });
-        let mut state = input.state.write_arc();
-        let id = state.dom.new_id();
-        state.data.append_embeddable_component(&AnyComponentKey::AutoInserted(AutoInsertedComponentName::AutoInsertedCodeBlock));
-        drop(state);
-        match &language {
-            SupportedCodeBlockSyntax::ConundrumAi => {
-                Ok(ParsedCodeBlockVariant::AI(GeneralCodeBlock { language,
-                                                                 meta_data,
-                                                                 id,
-                                                                 depth: tick_length as u8,
-                                                                 content: raw_content.to_string(),
-                                                                 full_match: full_match.to_string() }))
-            }
-            SupportedCodeBlockSyntax::Dictionary => {
-                let mut nested_input = ConundrumInput { input: raw_content,
-                                                        state: Arc::clone(&input.state) };
-                let child_ems = parse_elements(&mut nested_input)?;
+                    })?
+            .get_string("term", Some("Failed to gather 'term' property required for all dictionary entries.")).map_err(ErrMode::Cut)?;
 
-                let term = _term?;
 
-                let mut title_input = ConundrumInput { input: term,
-                                                       state: Arc::clone(&input.state) };
+                let mut title_input = ConundrumInput {
+                    input: &_term.0,
+                    state: Arc::clone(&input.state),
+                };
 
                 let title = parse_elements(&mut title_input)?;
 
                 let mut state = input.state.write_arc();
 
-                state.append_uncompiled_dictionary_entry(DictionaryEntryResultUnCompiled { label: Children(title.clone()),
-            label_string: term.to_string(),
-                                                                       body: Children(child_ems.clone()) });
+                state.append_uncompiled_dictionary_entry(DictionaryEntryResultUnCompiled {
+                    label: Children(title.clone()),
+                    label_string: _term.to_string(),
+                    body: Children(child_ems.clone()),
+                });
                 drop(state);
 
                 Ok(
@@ -386,8 +465,12 @@ A derivative is...
             SupportedCodeBlockSyntax::Mermaid => {
                 let read_state = input.state.read_arc();
                 let dark_mode = read_state.ui_params.dark_mode;
-                let mut mermaid_theme =
-                    read_state.ui_params.syntax_theme.as_ref().cloned().map(|theme| theme.to_mermaid_theme(dark_mode));
+                let mermaid_theme = read_state
+                    .ui_params
+                    .syntax_theme
+                    .as_ref()
+                    .cloned()
+                    .map(|theme| theme.to_mermaid_theme(dark_mode));
                 let meta_data = match meta_opt {
                     Some(s) => CodeBlockMetaData::from_str(s).ok(),
                     None => None,
@@ -395,7 +478,9 @@ A derivative is...
                 let mermaid_theme_override_light = match meta_data.as_ref().cloned() {
                     Some(md) => {
                         if let Ok(r) = md.0.get_string("themeLight", None) {
-                            if let Ok(supported_theme) = TryInto::<SupportedCodeBlockTheme>::try_into(r) {
+                            if let Ok(supported_theme) =
+                                TryInto::<SupportedCodeBlockTheme>::try_into(r)
+                            {
                                 Some(supported_theme)
                             } else {
                                 None
@@ -409,7 +494,9 @@ A derivative is...
                 let mermaid_theme_override_dark = match meta_data.as_ref().cloned() {
                     Some(md) => {
                         if let Ok(r) = md.0.get_string("themeDark", None) {
-                            if let Ok(supported_theme) = TryInto::<SupportedCodeBlockTheme>::try_into(r) {
+                            if let Ok(supported_theme) =
+                                TryInto::<SupportedCodeBlockTheme>::try_into(r)
+                            {
                                 Some(supported_theme)
                             } else {
                                 None
@@ -498,12 +585,14 @@ false => {
                                                                       }
                 }))
             }
-            _ => Ok(ParsedCodeBlockVariant::General(GeneralCodeBlock { language,
-                                                                       meta_data,
-                                                                       id,
-                                                                       depth: tick_length as u8,
-                                                                       content: raw_content.to_string(),
-                                                                       full_match: full_match.to_string() })),
+            _ => Ok(ParsedCodeBlockVariant::General(GeneralCodeBlock {
+                language,
+                meta_data,
+                id,
+                depth: tick_length as u8,
+                content: raw_content.to_string(),
+                full_match: full_match.to_string(),
+            })),
         }
     }
 
@@ -527,19 +616,21 @@ mod tests {
 // MY_COMMENT: My comment here
 ```"#;
         let mut test_data = wrap_test_conundrum_content(test_content);
-        let res =
-            GeneralCodeBlock::parse_input_string(&mut test_data).expect("Parses code block without throwing an error.");
+        let res = GeneralCodeBlock::parse_input_string(&mut test_data)
+            .expect("Parses code block without throwing an error.");
 
         let x = match &res {
-                    ParsedCodeBlockVariant::Dictionary(d) => d.content.render(Arc::clone(&test_data.state)),
-                    ParsedCodeBlockVariant::General(g) => Ok(g.content.clone()),
-                    ParsedCodeBlockVariant::AI(a) => Ok(a.content.clone()),
-                    ParsedCodeBlockVariant::Mermaid(a) => Ok(a.content.clone()),
-                }.expect("Gets match content successfully.");
+            ParsedCodeBlockVariant::Dictionary(d) => d.content.render(Arc::clone(&test_data.state)),
+            ParsedCodeBlockVariant::General(g) => Ok(g.content.clone()),
+            ParsedCodeBlockVariant::AI(a) => Ok(a.content.clone()),
+            ParsedCodeBlockVariant::Mermaid(a) => Ok(a.content.clone()),
+        }
+        .expect("Gets match content successfully.");
         assert_snapshot!(x);
 
-        let mdx_content = res.to_html_js_component(Arc::clone(&test_data.state))
-                             .expect("Compiles code block to mdx without throwing an error.");
+        let mdx_content = res
+            .to_html_js_component(Arc::clone(&test_data.state))
+            .expect("Compiles code block to mdx without throwing an error.");
 
         assert_snapshot!(mdx_content);
         // assert_eq!(result, 4)w

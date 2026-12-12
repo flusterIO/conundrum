@@ -2779,7 +2779,8 @@ export type ConundrumErrorVariant =
 	| { tag: "InvalidSettingKey", content: string }
 	| { tag: "SerializationError", content: {
 	entity_name: string;
-}};
+}}
+	| { tag: "TableError", content: string };
 
 export type ConundrumFSError = 
 	| { tag: "GeneralFSError", content?: undefined }

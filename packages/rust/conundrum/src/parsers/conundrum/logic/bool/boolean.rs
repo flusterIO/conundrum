@@ -34,6 +34,14 @@ pub struct ConundrumBoolean(pub bool);
 #[cfg(feature = "uniffi")]
 uniffi::custom_newtype!(ConundrumBoolean, bool);
 
+impl std::ops::Not for ConundrumBoolean {
+    type Output = ConundrumBoolean;
+
+    fn not(self) -> Self::Output {
+        ConundrumBoolean(!self.0)
+    }
+}
+
 impl Default for ConundrumBoolean {
     fn default() -> Self {
         Self(false)
@@ -50,7 +58,9 @@ impl Deref for ConundrumBoolean {
 
 impl ConundrumMacroProperty for ConundrumBoolean {
     fn as_cdrm_property(&self, property_key: &str) -> Option<String>
-        where Self: Sized {
+    where
+        Self: Sized,
+    {
         if self.0 {
             Some(property_key.to_string())
         } else {
@@ -76,24 +86,52 @@ impl PrimitiveType for ConundrumBoolean {
 
 impl FromJsxPropsOptional for ConundrumBoolean {
     fn from_jsx_props(props: &ConundrumObject, key: &str) -> ConundrumModalResult<Self>
-        where Self: Sized {
-        let res = props.data.get(key).ok_or_else(|| ErrMode::Backtrack(ConundrumErrorVariant::InternalParserError(ConundrumError::from_message(format!("Conundrum failed to find a boolean value for the {} key.", key).as_str()))))?;
+    where
+        Self: Sized,
+    {
+        let res = props.data.get(key).ok_or_else(|| {
+            ErrMode::Backtrack(ConundrumErrorVariant::InternalParserError(
+                ConundrumError::from_message(
+                    format!(
+                        "Conundrum failed to find a boolean value for the {} key.",
+                        key
+                    )
+                    .as_str(),
+                ),
+            ))
+        })?;
         match res.value() {
             ParsedElement::Logic(em) => match em {
                 ConundrumLogicToken::Bool(b) => Some(b),
-                _ => None
+                _ => None,
             },
-            _ => None
-        }.map(|c| *c).ok_or_else(|| ErrMode::Backtrack(ConundrumErrorVariant::InternalParserError(ConundrumError::from_message(format!("Conundrum failed to find a boolean value for the {} key.", key).as_str()))))
+            _ => None,
+        }
+        .map(|c| *c)
+        .ok_or_else(|| {
+            ErrMode::Backtrack(ConundrumErrorVariant::InternalParserError(
+                ConundrumError::from_message(
+                    format!(
+                        "Conundrum failed to find a boolean value for the {} key.",
+                        key
+                    )
+                    .as_str(),
+                ),
+            ))
+        })
     }
 }
 
 impl JsxPropRepresentable for ConundrumBoolean {
     fn to_jsx_prop(&self, key: &str) -> String {
-        format!("{}={{{}}}", key, match self.0 {
-            true => "true",
-            false => "false",
-        })
+        format!(
+            "{}={{{}}}",
+            key,
+            match self.0 {
+                true => "true",
+                false => "false",
+            }
+        )
     }
 }
 

@@ -3,7 +3,9 @@ use std::sync::Arc;
 use crate::{
     lang::{
         lib::ui::ui_types::children::Children,
-        runtime::{state::conundrum_error_variant::ConundrumModalResult, traits::conundrum_input::ArcState},
+        runtime::{
+            state::conundrum_error_variant::ConundrumModalResult, traits::conundrum_input::ArcState,
+        },
     },
     parsers::conundrum::logic::number::conundrum_number::ConundrumNumber,
 };
@@ -26,6 +28,28 @@ impl TableCellData {
             TableCellData::Numeric(n) => Ok(n.to_string()),
             TableCellData::Conundrum(c) => c.render(Arc::clone(&state)),
             TableCellData::Heading(h) => h.render(Arc::clone(&state)),
+        }
+    }
+
+    pub fn to_polars_value(
+        &self,
+        state: ArcState,
+    ) -> ConundrumModalResult<polars::prelude::AnyValue> {
+        match self {
+            Self::Heading(h) => {
+                let _state = Arc::clone(&state);
+                let s = h.render(_state)?;
+                Ok(polars::prelude::AnyValue::StringOwned(s.into()))
+            }
+            Self::Conundrum(c) => {
+                let _state = Arc::clone(&state);
+                let s = c.render(_state)?;
+                Ok(polars::prelude::AnyValue::StringOwned(s.into()))
+            }
+            Self::Numeric(n) => match n {
+                ConundrumNumber::Float(f) => Ok(polars::prelude::AnyValue::Float64(f.0)),
+                ConundrumNumber::Int(n) => Ok(polars::prelude::AnyValue::Int64(n.0)),
+            },
         }
     }
 }

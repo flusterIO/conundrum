@@ -225,7 +225,7 @@ version = "1.1.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "40c48f72fd53cd289104fc64099abca73db4166ad86ea0b4341abe65af83dadc"
 dependencies = [
- "windows-sys 0.61.2",
+ "windows-sys 0.60.2",
 ]
 
 [[package]]
@@ -236,7 +236,7 @@ checksum = "291e6a250ff86cd4a820112fb8898808a366d8f9f58ce16d1f538353ad55747d"
 dependencies = [
  "anstyle",
  "once_cell_polyfill",
- "windows-sys 0.61.2",
+ "windows-sys 0.60.2",
 ]
 
 [[package]]
@@ -429,7 +429,7 @@ dependencies = [
  "arrow-data",
  "arrow-schema",
  "chrono",
- "chrono-tz 0.10.4",
+ "chrono-tz",
  "half",
  "hashbrown 0.17.2",
  "num-complex",
@@ -1156,12 +1156,6 @@ checksum = "f28d99ec8bfea296261ca1af174f24225171fea9664ba9003cbebee704810528"
 dependencies = [
  "num-traits",
 ]
-
-[[package]]
-name = "atoi_simd"
-version = "0.15.6"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9ae037714f313c1353189ead58ef9eec30a8e8dc101b2622d461418fd59e28a9"
 
 [[package]]
 name = "atoi_simd"
@@ -2121,7 +2115,7 @@ dependencies = [
  "cfg-if",
  "constant_time_eq",
  "cpufeatures 0.3.1",
- "memmap2 0.9.12",
+ "memmap2",
  "rayon-core",
  "serde",
 ]
@@ -2443,7 +2437,7 @@ version = "0.36.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "5fa68281b1a76b54a62156474adb06bb380a67e07dd60656e3217152b42183f3"
 dependencies = [
- "atoi_simd 0.18.1",
+ "atoi_simd",
  "byteorder",
  "chrono",
  "codepage",
@@ -2728,34 +2722,12 @@ dependencies = [
 
 [[package]]
 name = "chrono-tz"
-version = "0.8.6"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "d59ae0466b83e838b81a54256c39d5d7c20b9d7daa10510a242d9b75abd5936e"
-dependencies = [
- "chrono",
- "chrono-tz-build",
- "phf 0.11.3",
-]
-
-[[package]]
-name = "chrono-tz"
 version = "0.10.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a6139a8597ed92cf816dfb33f5dd6cf0bb93a6adc938f11039f371bc5bcd26c3"
 dependencies = [
  "chrono",
  "phf 0.12.1",
-]
-
-[[package]]
-name = "chrono-tz-build"
-version = "0.2.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "433e39f13c9a060046954e0592a8d0a4bcb1040125cbf91cb8ee58964cfb350f"
-dependencies = [
- "parse-zoneinfo",
- "phf 0.11.3",
- "phf_codegen 0.11.3",
 ]
 
 [[package]]
@@ -2902,7 +2874,7 @@ version = "4.6.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b4c174f11f949b9ca8c60580925e282b9cbd5454750e506f08648b2038080cd7"
 dependencies = [
- "heck 0.5.0",
+ "heck",
  "proc-macro2",
  "quote",
  "syn 3.0.10",
@@ -3055,7 +3027,7 @@ version = "3.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "faf9468729b8cbcea668e36183cb69d317348c2e08e994829fb56ebfdfbaac34"
 dependencies = [
- "windows-sys 0.61.2",
+ "windows-sys 0.60.2",
 ]
 
 [[package]]
@@ -3591,7 +3563,7 @@ dependencies = [
  "parking_lot 0.12.5",
  "plotters",
  "plotters-backend",
- "polars 0.39.2",
+ "polars",
  "pretty_assertions",
  "prettyplease 0.2.37",
  "qrcode",
@@ -3703,7 +3675,7 @@ dependencies = [
  "conundrum_db",
  "conundrum_lang",
  "conundrum_server_rs",
- "polars 0.55.2",
+ "polars",
  "pyo3",
  "pyo3-polars",
 ]
@@ -4199,7 +4171,7 @@ dependencies = [
  "cssparser-macros 0.6.1",
  "dtoa-short",
  "itoa",
- "phf 0.11.3",
+ "phf 0.8.0",
  "smallvec",
 ]
 
@@ -4920,7 +4892,7 @@ dependencies = [
  "blake2",
  "blake3",
  "chrono",
- "chrono-tz 0.10.4",
+ "chrono-tz",
  "datafusion-common",
  "datafusion-doc",
  "datafusion-execution",
@@ -5419,7 +5391,7 @@ version = "0.6.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3f6efc4e922a436e0468168c9f5f2013ca599b7d6d0a0456b771413637319725"
 dependencies = [
- "heck 0.5.0",
+ "heck",
  "proc-macro2",
  "quote",
  "syn 2.0.119",
@@ -5553,7 +5525,7 @@ dependencies = [
  "libc",
  "option-ext",
  "redox_users 0.5.3",
- "windows-sys 0.61.2",
+ "windows-sys 0.60.2",
 ]
 
 [[package]]
@@ -5913,18 +5885,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "enum_dispatch"
-version = "0.3.13"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "aa18ce2bc66555b3218614519ac839ddb759a7d6720732f979ef8d13be147ecd"
-dependencies = [
- "once_cell",
- "proc-macro2",
- "quote",
- "syn 2.0.119",
-]
-
-[[package]]
 name = "enumflags2"
 version = "0.7.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6035,7 +5995,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e35d6e78f4cebb90e51d543db8fe41528851d6deeef6ef21ebd4bfdc1e784776"
 dependencies = [
  "libc",
- "windows-sys 0.61.2",
+ "windows-sys 0.60.2",
 ]
 
 [[package]]
@@ -6117,7 +6077,7 @@ dependencies = [
  "half",
  "lebe",
  "miniz_oxide 0.8.9",
- "multiversion 0.8.1",
+ "multiversion",
  "rayon-core",
  "smallvec",
  "zune-inflate",
@@ -6204,12 +6164,6 @@ dependencies = [
  "regex-automata",
  "regex-syntax 0.8.12",
 ]
-
-[[package]]
-name = "fast-float"
-version = "0.2.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "95765f67b4b18863968b4a1bd5bb576f732b29a4a28c7cd84c09fa3e2875f33c"
 
 [[package]]
 name = "fast-float2"
@@ -6452,6 +6406,15 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "98de4bbd547a563b716d8dfa9aad1cb19bfab00f4fa09a6a4ed21dbcf44ce9c4"
 
 [[package]]
+name = "float-cmp"
+version = "0.10.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "b09cf3155332e944990140d967ff5eceb70df778b34f77d8075db46e4704e6d8"
+dependencies = [
+ "num-traits",
+]
+
+[[package]]
 name = "fluent-uri"
 version = "0.1.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -6540,7 +6503,7 @@ checksum = "457e789b3d1202543297a350643cf459f836cade38934e7a4cf6a39e7cde2905"
 dependencies = [
  "fontconfig-parser",
  "log",
- "memmap2 0.9.12",
+ "memmap2",
  "slotmap",
  "tinyvec",
  "ttf-parser",
@@ -6554,7 +6517,7 @@ checksum = "2660c5e9157bf76d2db1294e4a9feba604ef610819a3b591088d0d8392a3290f"
 dependencies = [
  "fontconfig-parser",
  "log",
- "memmap2 0.9.12",
+ "memmap2",
  "slotmap",
  "tinyvec",
 ]
@@ -6600,12 +6563,6 @@ name = "foreign-types-shared"
 version = "0.3.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "aa9a19cbb55df58761df49b23516a86d432839add4af60fc256da840f66ed35b"
-
-[[package]]
-name = "foreign_vec"
-version = "0.1.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ee1b05cbd864bcaecbd3455d6d967862d446e4ebfc3c2e5e5b9841e53cba6673"
 
 [[package]]
 name = "form_urlencoded"
@@ -7043,7 +7000,7 @@ dependencies = [
  "gobject-sys",
  "libc",
  "system-deps 9.0.1",
- "windows-sys 0.61.2",
+ "windows-sys 0.60.2",
 ]
 
 [[package]]
@@ -7337,7 +7294,7 @@ dependencies = [
  "gix-chunk 0.4.12",
  "gix-features 0.38.2",
  "gix-hash 0.14.2",
- "memmap2 0.9.12",
+ "memmap2",
  "serde",
  "thiserror 1.0.69",
 ]
@@ -7352,7 +7309,7 @@ dependencies = [
  "gix-chunk 0.8.0",
  "gix-error",
  "gix-hash 0.26.2",
- "memmap2 0.9.12",
+ "memmap2",
  "nonempty",
  "serde",
 ]
@@ -7776,7 +7733,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1c91d8cffac8849493a82233811bd02b2b183b8cf39bf704de0fa0841b737595"
 dependencies = [
  "bstr",
- "hashbrown 0.17.2",
+ "hashbrown 0.16.1",
 ]
 
 [[package]]
@@ -7801,7 +7758,7 @@ dependencies = [
  "hashbrown 0.14.5",
  "itoa",
  "libc",
- "memmap2 0.9.12",
+ "memmap2",
  "rustix 0.38.44",
  "serde",
  "smallvec",
@@ -7830,7 +7787,7 @@ dependencies = [
  "hashbrown 0.17.2",
  "itoa",
  "libc",
- "memmap2 0.9.12",
+ "memmap2",
  "rustix 1.1.6",
  "serde",
  "smallvec",
@@ -8027,7 +7984,7 @@ dependencies = [
  "gix-path 0.12.6",
  "gix-quote 0.8.0",
  "gix-zlib",
- "memmap2 0.9.12",
+ "memmap2",
  "parking_lot 0.12.5",
  "serde",
  "tempfile",
@@ -8047,7 +8004,7 @@ dependencies = [
  "gix-hashtable 0.5.2",
  "gix-object 0.44.0",
  "gix-path 0.10.22",
- "memmap2 0.9.12",
+ "memmap2",
  "serde",
  "smallvec",
  "thiserror 1.0.69",
@@ -8069,7 +8026,7 @@ dependencies = [
  "gix-object 0.64.1",
  "gix-path 0.12.6",
  "gix-zlib",
- "memmap2 0.9.12",
+ "memmap2",
  "serde",
  "smallvec",
  "thiserror 2.0.21",
@@ -8242,7 +8199,7 @@ dependencies = [
  "gix-tempfile 14.0.2",
  "gix-utils 0.1.14",
  "gix-validate 0.9.4",
- "memmap2 0.9.12",
+ "memmap2",
  "serde",
  "thiserror 1.0.69",
  "winnow 0.6.26",
@@ -8264,7 +8221,7 @@ dependencies = [
  "gix-tempfile 24.0.0",
  "gix-utils 0.3.6",
  "gix-validate 0.11.4",
- "memmap2 0.9.12",
+ "memmap2",
  "serde",
  "thiserror 2.0.21",
 ]
@@ -8740,7 +8697,7 @@ version = "0.22.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d4014e54e2049108c93cf278b64e89f490849402e09b455a25dfa2098cc35093"
 dependencies = [
- "heck 0.5.0",
+ "heck",
  "proc-macro2",
  "quote",
  "syn 3.0.10",
@@ -9218,6 +9175,16 @@ dependencies = [
 ]
 
 [[package]]
+name = "halfbrown"
+version = "0.4.0"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "0c7ed2f2edad8a14c8186b847909a41fbb9c3eafa44f88bd891114ed5019da09"
+dependencies = [
+ "hashbrown 0.16.1",
+ "serde",
+]
+
+[[package]]
 name = "harfrust"
 version = "0.13.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -9265,7 +9232,6 @@ checksum = "e5274423e17b7c9fc20b6e7e208532f9b19825d82dfd615708b70edd83df41f1"
 dependencies = [
  "ahash 0.8.15",
  "allocator-api2",
- "rayon",
 ]
 
 [[package]]
@@ -9490,12 +9456,6 @@ dependencies = [
  "hash32 0.3.1",
  "stable_deref_trait",
 ]
-
-[[package]]
-name = "heck"
-version = "0.4.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "95505c38b4572b2d910cecb0281560f54b440a19336cbbcb27bf6ce6adc6f5a8"
 
 [[package]]
 name = "heck"
@@ -9900,7 +9860,7 @@ dependencies = [
  "js-sys",
  "log",
  "wasm-bindgen",
- "windows-core 0.62.2",
+ "windows-core 0.58.0",
 ]
 
 [[package]]
@@ -10930,7 +10890,7 @@ checksum = "3640c1c38b8e4e43584d8df18be5fc6b0aa314ce6ebf51b53313d4306cca8e46"
 dependencies = [
  "hermit-abi",
  "libc",
- "windows-sys 0.61.2",
+ "windows-sys 0.60.2",
 ]
 
 [[package]]
@@ -10955,7 +10915,7 @@ version = "1.0.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "82cb6a9f675da968c63b6208c641b9dca58fc0133ae53375736b1767b0cab8bd"
 dependencies = [
- "windows-sys 0.61.2",
+ "windows-sys 0.60.2",
 ]
 
 [[package]]
@@ -11023,12 +10983,6 @@ name = "itoa"
 version = "1.0.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4"
-
-[[package]]
-name = "itoap"
-version = "1.0.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "9028f49264629065d057f340a86acb84867925865f73bbf8d47b4d149a7e88b8"
 
 [[package]]
 name = "ixdtf"
@@ -11356,6 +11310,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "jsonpath_lib_polars_vendor"
+version = "0.0.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "f4bd9354947622f7471ff713eacaabdb683ccb13bba4edccaab9860abf480b7d"
+dependencies = [
+ "log",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "jsonptr"
 version = "0.8.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -11415,7 +11380,7 @@ dependencies = [
  "digest-io",
  "dirs 7.0.0",
  "dotenvy",
- "heck 0.5.0",
+ "heck",
  "hex",
  "is_executable",
  "libc",
@@ -12482,7 +12447,7 @@ dependencies = [
  "encoding_rs_io",
  "glob",
  "log",
- "memmap2 0.9.12",
+ "memmap2",
  "num_cpus",
  "once_cell",
  "regex",
@@ -13183,15 +13148,6 @@ checksum = "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98"
 
 [[package]]
 name = "memmap2"
-version = "0.7.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f49388d20533534cd19360ad3d6a7dadc885944aa802ba3995040c5ec11288c6"
-dependencies = [
- "libc",
-]
-
-[[package]]
-name = "memmap2"
 version = "0.9.12"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6b0ca1155a9ecc25aa12e8313a119f32edf0255fea2f44839c4ac0a12b2ac157"
@@ -13475,7 +13431,7 @@ dependencies = [
  "png 0.18.1",
  "serde",
  "thiserror 2.0.21",
- "windows-sys 0.61.2",
+ "windows-sys 0.60.2",
 ]
 
 [[package]]
@@ -13492,33 +13448,11 @@ checksum = "1d87ecb2933e8aeadb3e3a02b828fed80a7528047e68b4f424523a0981a3a084"
 
 [[package]]
 name = "multiversion"
-version = "0.7.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c4851161a11d3ad0bf9402d90ffc3967bf231768bfd7aeb61755ad06dbf1a142"
-dependencies = [
- "multiversion-macros 0.7.4",
- "target-features",
-]
-
-[[package]]
-name = "multiversion"
 version = "0.8.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "eb8a68be21d0755f83bfe47e79b896cc732687cf1903f0e50585e8d6ecc53076"
 dependencies = [
- "multiversion-macros 0.8.1",
- "target-features",
-]
-
-[[package]]
-name = "multiversion-macros"
-version = "0.7.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "79a74ddee9e0c27d2578323c13905793e91622148f138ba29738f9dddb835e90"
-dependencies = [
- "proc-macro2",
- "quote",
- "syn 1.0.109",
+ "multiversion-macros",
  "target-features",
 ]
 
@@ -13970,7 +13904,7 @@ version = "0.50.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7957b9740744892f114936ab4a57b3f487491bbeafaf8083688b16841a4240e5"
 dependencies = [
- "windows-sys 0.61.2",
+ "windows-sys 0.60.2",
 ]
 
 [[package]]
@@ -14094,7 +14028,7 @@ version = "0.7.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "680998035259dcfcafe653688bf2aa6d3e2dc05e98be6ab46afb089dc84f1df8"
 dependencies = [
- "proc-macro-crate 3.5.0",
+ "proc-macro-crate 1.3.1",
  "proc-macro2",
  "quote",
  "syn 2.0.119",
@@ -14399,7 +14333,7 @@ version = "0.1.17"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d1985d384db629099807a236b6aa07f7cc8f7d0b4e821e02b8aea7175de4e164"
 dependencies = [
- "atoi_simd 0.18.1",
+ "atoi_simd",
  "encoding_rs",
  "fast-float2",
  "flate2",
@@ -14872,21 +14806,6 @@ dependencies = [
  "redox_syscall 0.9.5",
  "smallvec",
  "windows-link",
-]
-
-[[package]]
-name = "parquet-format-safe"
-version = "0.2.4"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1131c54b167dd4e4799ce762e1ab01549ebb94d5bdd13e6ec1b467491c378e1f"
-
-[[package]]
-name = "parse-zoneinfo"
-version = "0.3.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1f2a05b18d44e2957b88f96ba460715e295bc1d7510468a2f3d3b44535d26c24"
-dependencies = [
- "regex",
 ]
 
 [[package]]
@@ -15507,15 +15426,6 @@ checksum = "b4596b6d070b27117e987119b4dac604f3c58cfb0b191112e24771b2faeac1a6"
 
 [[package]]
 name = "planus"
-version = "0.3.1"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fc1691dd09e82f428ce8d6310bd6d5da2557c82ff17694d2a32cad7242aea89f"
-dependencies = [
- "array-init-cursor",
-]
-
-[[package]]
-name = "planus"
 version = "1.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3daf8e3d4b712abe1d690838f6e29fb76b76ea19589c4afa39ec30e12f62af71"
@@ -15601,80 +15511,25 @@ checksum = "c135f38778ad324d9e9ee68690bac2c1a51f340fdf96ca13e2ab3914eb2e51d8"
 
 [[package]]
 name = "polars"
-version = "0.39.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0ea21b858b16b9c0e17a12db2800d11aa5b4bd182be6b3022eb537bbfc1f2db5"
-dependencies = [
- "getrandom 0.2.17",
- "polars-arrow 0.39.2",
- "polars-core 0.39.2",
- "polars-error 0.39.2",
- "polars-io 0.39.2",
- "polars-lazy 0.39.2",
- "polars-ops 0.39.2",
- "polars-parquet 0.39.2",
- "polars-sql 0.39.2",
- "polars-time 0.39.2",
- "polars-utils 0.39.2",
- "version_check",
-]
-
-[[package]]
-name = "polars"
 version = "0.55.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d52d3ed4e6b3917427f6d3c43edbd2740babe228bb4ccfa3431eac105844045d"
 dependencies = [
  "getrandom 0.2.17",
  "getrandom 0.4.3",
- "polars-arrow 0.55.2",
+ "polars-arrow",
  "polars-buffer",
- "polars-compute 0.55.2",
- "polars-core 0.55.2",
- "polars-error 0.55.2",
- "polars-io 0.55.2",
- "polars-lazy 0.55.2",
- "polars-ops 0.55.2",
- "polars-parquet 0.55.2",
- "polars-sql 0.55.2",
- "polars-time 0.55.2",
- "polars-utils 0.55.2",
+ "polars-compute",
+ "polars-core",
+ "polars-error",
+ "polars-io",
+ "polars-lazy",
+ "polars-ops",
+ "polars-parquet",
+ "polars-sql",
+ "polars-time",
+ "polars-utils",
  "version_check",
-]
-
-[[package]]
-name = "polars-arrow"
-version = "0.39.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "725b09f2b5ef31279b66e27bbab63c58d49d8f6696b66b1f46c7eaab95e80f75"
-dependencies = [
- "ahash 0.8.15",
- "atoi",
- "atoi_simd 0.15.6",
- "bytemuck",
- "chrono",
- "chrono-tz 0.8.6",
- "dyn-clone",
- "either",
- "ethnum",
- "fast-float",
- "foreign_vec",
- "getrandom 0.2.17",
- "hashbrown 0.14.5",
- "itoa",
- "itoap",
- "lz4",
- "multiversion 0.7.4",
- "num-traits",
- "polars-arrow-format 0.1.0",
- "polars-error 0.39.2",
- "polars-utils 0.39.2",
- "ryu",
- "simdutf8",
- "streaming-iterator",
- "strength_reduce",
- "version_check",
- "zstd",
 ]
 
 [[package]]
@@ -15683,12 +15538,12 @@ version = "0.55.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c5ab55460ca2553d1a2bbaf2046998cfbbb685bc18d1e168b4367b63301eb271"
 dependencies = [
- "atoi_simd 0.18.1",
+ "atoi_simd",
  "bitflags 2.13.2",
  "bytemuck",
  "bytes",
  "chrono",
- "chrono-tz 0.10.4",
+ "chrono-tz",
  "dyn-clone",
  "either",
  "ethnum",
@@ -15699,11 +15554,11 @@ dependencies = [
  "itoa",
  "lz4",
  "num-traits",
- "polars-arrow-format 0.2.1",
+ "polars-arrow-format",
  "polars-buffer",
- "polars-error 0.55.2",
+ "polars-error",
  "polars-schema",
- "polars-utils 0.55.2",
+ "polars-utils",
  "serde",
  "simdutf8",
  "streaming-iterator",
@@ -15714,21 +15569,11 @@ dependencies = [
 
 [[package]]
 name = "polars-arrow-format"
-version = "0.1.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "19b0ef2474af9396b19025b189d96e992311e6a47f90c53cd998b36c4c64b84c"
-dependencies = [
- "planus 0.3.1",
- "serde",
-]
-
-[[package]]
-name = "polars-arrow-format"
 version = "0.2.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a556ac0ee744e61e167f34c1eb0013ce740e0ee6cd8c158b2ec0b518f10e6675"
 dependencies = [
- "planus 1.1.1",
+ "planus",
  "serde",
 ]
 
@@ -15745,8 +15590,8 @@ dependencies = [
  "parking_lot 0.12.5",
  "pin-project-lite",
  "polars-config",
- "polars-error 0.55.2",
- "polars-utils 0.55.2",
+ "polars-error",
+ "polars-utils",
  "rand 0.10.4",
  "slotmap",
  "tokio",
@@ -15760,24 +15605,8 @@ checksum = "485320cdb93ad4b4725fea30e5d4e59c32c8ad62420dbda7830eb96080e47363"
 dependencies = [
  "bytemuck",
  "either",
- "polars-utils 0.55.2",
+ "polars-utils",
  "serde",
- "version_check",
-]
-
-[[package]]
-name = "polars-compute"
-version = "0.39.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a796945b14b14fbb79b91ef0406e6fddca2be636e889f81ea5d6ee7d36efb4fe"
-dependencies = [
- "bytemuck",
- "either",
- "num-traits",
- "polars-arrow 0.39.2",
- "polars-error 0.39.2",
- "polars-utils 0.39.2",
- "strength_reduce",
  "version_check",
 ]
 
@@ -15787,7 +15616,7 @@ version = "0.55.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0b54be44ceacf1028fd8219b34c791ed4e1db852950f3eb7e10ba9bf63bbdb50"
 dependencies = [
- "atoi_simd 0.18.1",
+ "atoi_simd",
  "bytemuck",
  "chrono",
  "either",
@@ -15795,10 +15624,10 @@ dependencies = [
  "hashbrown 0.17.2",
  "itoa",
  "num-traits",
- "polars-arrow 0.55.2",
+ "polars-arrow",
  "polars-buffer",
- "polars-error 0.55.2",
- "polars-utils 0.55.2",
+ "polars-error",
+ "polars-utils",
  "rand 0.10.4",
  "serde",
  "strength_reduce",
@@ -15813,40 +15642,8 @@ version = "0.55.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "13dcd35a686654570d9642ed4f3c55eccad75911024c95d6b1459663cfb83bc1"
 dependencies = [
- "polars-error 0.55.2",
+ "polars-error",
  "serde",
-]
-
-[[package]]
-name = "polars-core"
-version = "0.39.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "465f70d3e96b6d0b1a43c358ba451286b8c8bd56696feff020d65702aa33e35c"
-dependencies = [
- "ahash 0.8.15",
- "bitflags 2.13.2",
- "bytemuck",
- "chrono",
- "chrono-tz 0.8.6",
- "comfy-table",
- "either",
- "hashbrown 0.14.5",
- "indexmap 2.14.2",
- "num-traits",
- "once_cell",
- "polars-arrow 0.39.2",
- "polars-compute 0.39.2",
- "polars-error 0.39.2",
- "polars-row 0.39.2",
- "polars-utils 0.39.2",
- "rand 0.8.8",
- "rand_distr 0.4.3",
- "rayon",
- "regex",
- "smartstring",
- "thiserror 1.0.69",
- "version_check",
- "xxhash-rust",
 ]
 
 [[package]]
@@ -15859,7 +15656,7 @@ dependencies = [
  "boxcar",
  "bytemuck",
  "chrono",
- "chrono-tz 0.10.4",
+ "chrono-tz",
  "comfy-table",
  "either",
  "getrandom 0.4.3",
@@ -15867,16 +15664,16 @@ dependencies = [
  "indexmap 2.14.2",
  "itoa",
  "num-traits",
- "polars-arrow 0.55.2",
+ "polars-arrow",
  "polars-async",
  "polars-buffer",
- "polars-compute 0.55.2",
+ "polars-compute",
  "polars-config",
  "polars-dtype",
- "polars-error 0.55.2",
- "polars-row 0.55.2",
+ "polars-error",
+ "polars-row",
  "polars-schema",
- "polars-utils 0.55.2",
+ "polars-utils",
  "rand 0.10.4",
  "rand_distr 0.6.0",
  "rayon",
@@ -15898,23 +15695,11 @@ checksum = "768f9d1f996eebc7f9b0d7686d9147cf4b4f217fd907c4b90f4448dcee01ea05"
 dependencies = [
  "boxcar",
  "hashbrown 0.17.2",
- "polars-arrow 0.55.2",
- "polars-error 0.55.2",
- "polars-utils 0.55.2",
+ "polars-arrow",
+ "polars-error",
+ "polars-utils",
  "serde",
  "uuid",
-]
-
-[[package]]
-name = "polars-error"
-version = "0.39.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5224d5d05e6b8a6f78b75951ae1b5f82c8ab1979e11ffaf5fd41941e3d5b0757"
-dependencies = [
- "polars-arrow-format 0.1.0",
- "regex",
- "simdutf8",
- "thiserror 1.0.69",
 ]
 
 [[package]]
@@ -15925,7 +15710,7 @@ checksum = "8f6995c2121c31687704fae5281517e29bbd34838fcf8dd15c8e8ae526bb6624"
 dependencies = [
  "object_store",
  "parking_lot 0.12.5",
- "polars-arrow-format 0.2.1",
+ "polars-arrow-format",
  "pyo3",
  "regex",
  "signal-hook 0.4.6",
@@ -15941,16 +15726,17 @@ dependencies = [
  "bitflags 2.13.2",
  "hashbrown 0.17.2",
  "num-traits",
- "polars-arrow 0.55.2",
+ "polars-arrow",
  "polars-buffer",
- "polars-compute 0.55.2",
- "polars-core 0.55.2",
- "polars-io 0.55.2",
- "polars-ops 0.55.2",
- "polars-plan 0.55.2",
- "polars-row 0.55.2",
- "polars-time 0.55.2",
- "polars-utils 0.55.2",
+ "polars-compute",
+ "polars-core",
+ "polars-io",
+ "polars-json",
+ "polars-ops",
+ "polars-plan",
+ "polars-row",
+ "polars-time",
+ "polars-utils",
  "rand 0.10.4",
  "rayon",
  "recursive",
@@ -15964,38 +15750,8 @@ version = "0.55.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "12b0201688b03f1647685c504c43784daeed5b2d42c6312e7b79fc13686f32c8"
 dependencies = [
- "polars-arrow 0.55.2",
- "polars-core 0.55.2",
-]
-
-[[package]]
-name = "polars-io"
-version = "0.39.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b2c8589e418cbe4a48228d64b2a8a40284a82ec3c98817c0c2bcc0267701338b"
-dependencies = [
- "ahash 0.8.15",
- "atoi_simd 0.15.6",
- "bytes",
- "chrono",
- "fast-float",
- "home",
- "itoa",
- "memchr",
- "memmap2 0.7.1",
- "num-traits",
- "once_cell",
- "percent-encoding",
- "polars-arrow 0.39.2",
- "polars-core 0.39.2",
- "polars-error 0.39.2",
- "polars-time 0.39.2",
- "polars-utils 0.39.2",
- "rayon",
- "regex",
- "ryu",
- "simdutf8",
- "smartstring",
+ "polars-arrow",
+ "polars-core",
 ]
 
 [[package]]
@@ -16005,7 +15761,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3ba705af75665c6c6f6822bdc20a0b162846dd9d23573221096945b45210c2db"
 dependencies = [
  "async-trait",
- "atoi_simd 0.18.1",
+ "atoi_simd",
  "blake3",
  "bytes",
  "chrono",
@@ -16019,53 +15775,53 @@ dependencies = [
  "home",
  "itoa",
  "memchr",
- "memmap2 0.9.12",
+ "memmap2",
  "num-traits",
  "object_store",
  "parking_lot 0.12.5",
  "percent-encoding",
- "polars-arrow 0.55.2",
+ "polars-arrow",
  "polars-buffer",
- "polars-compute 0.55.2",
+ "polars-compute",
  "polars-config",
- "polars-core 0.55.2",
- "polars-error 0.55.2",
- "polars-parquet 0.55.2",
+ "polars-core",
+ "polars-error",
+ "polars-json",
+ "polars-parquet",
  "polars-schema",
- "polars-time 0.55.2",
- "polars-utils 0.55.2",
+ "polars-time",
+ "polars-utils",
  "rand 0.10.4",
  "rayon",
  "regex",
  "reqwest 0.12.28",
  "serde",
  "serde_json",
+ "simd-json",
  "simdutf8",
  "tokio",
  "zmij",
 ]
 
 [[package]]
-name = "polars-lazy"
-version = "0.39.2"
+name = "polars-json"
+version = "0.55.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "89b2632b1af668e2058d5f8f916d8fbde3cac63d03ae29a705f598e41dcfeb7f"
+checksum = "495117c99362a05d4ea744c21f54d570991fd8ae3ec9dfb1f0e01f055747553f"
 dependencies = [
- "ahash 0.8.15",
- "bitflags 2.13.2",
- "glob",
- "once_cell",
- "polars-arrow 0.39.2",
- "polars-core 0.39.2",
- "polars-io 0.39.2",
- "polars-ops 0.39.2",
- "polars-pipe",
- "polars-plan 0.39.2",
- "polars-time 0.39.2",
- "polars-utils 0.39.2",
- "rayon",
- "smartstring",
- "version_check",
+ "chrono",
+ "fallible-streaming-iterator",
+ "hashbrown 0.17.2",
+ "indexmap 2.14.2",
+ "itoa",
+ "num-traits",
+ "polars-arrow",
+ "polars-compute",
+ "polars-error",
+ "polars-utils",
+ "simd-json",
+ "streaming-iterator",
+ "zmij",
 ]
 
 [[package]]
@@ -16078,19 +15834,20 @@ dependencies = [
  "chrono",
  "either",
  "memchr",
- "polars-arrow 0.55.2",
+ "polars-arrow",
  "polars-buffer",
- "polars-compute 0.55.2",
+ "polars-compute",
  "polars-config",
- "polars-core 0.55.2",
+ "polars-core",
  "polars-expr",
- "polars-io 0.55.2",
+ "polars-io",
+ "polars-json",
  "polars-mem-engine",
- "polars-ops 0.55.2",
- "polars-plan 0.55.2",
+ "polars-ops",
+ "polars-plan",
  "polars-stream",
- "polars-time 0.55.2",
- "polars-utils 0.55.2",
+ "polars-time",
+ "polars-utils",
  "rayon",
  "version_check",
 ]
@@ -16101,16 +15858,17 @@ version = "0.55.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "843e77a0987bea00063c227cbb889f30e754942b42851043cd9f90403e516ca2"
 dependencies = [
- "memmap2 0.9.12",
- "polars-arrow 0.55.2",
- "polars-core 0.55.2",
- "polars-error 0.55.2",
+ "memmap2",
+ "polars-arrow",
+ "polars-core",
+ "polars-error",
  "polars-expr",
- "polars-io 0.55.2",
- "polars-ops 0.55.2",
- "polars-plan 0.55.2",
- "polars-time 0.55.2",
- "polars-utils 0.55.2",
+ "polars-io",
+ "polars-json",
+ "polars-ops",
+ "polars-plan",
+ "polars-time",
+ "polars-utils",
  "rayon",
  "recursive",
 ]
@@ -16126,45 +15884,15 @@ dependencies = [
  "libc",
  "polars-async",
  "polars-config",
- "polars-core 0.55.2",
- "polars-error 0.55.2",
- "polars-io 0.55.2",
- "polars-utils 0.55.2",
+ "polars-core",
+ "polars-error",
+ "polars-io",
+ "polars-utils",
  "rand 0.10.4",
  "rand_distr 0.6.0",
  "thread_local",
  "tokio",
  "uuid",
-]
-
-[[package]]
-name = "polars-ops"
-version = "0.39.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "efdbdb4d9a92109bc2e0ce8e17af5ae8ab643bb5b7ee9d1d74f0aeffd1fbc95f"
-dependencies = [
- "ahash 0.8.15",
- "argminmax",
- "base64 0.21.7",
- "bytemuck",
- "chrono",
- "chrono-tz 0.8.6",
- "either",
- "hashbrown 0.14.5",
- "hex",
- "indexmap 2.14.2",
- "memchr",
- "num-traits",
- "polars-arrow 0.39.2",
- "polars-compute 0.39.2",
- "polars-core 0.39.2",
- "polars-error 0.39.2",
- "polars-utils 0.39.2",
- "rayon",
- "regex",
- "smartstring",
- "unicode-reverse",
- "version_check",
 ]
 
 [[package]]
@@ -16177,47 +15905,31 @@ dependencies = [
  "base64 0.22.1",
  "bytemuck",
  "chrono",
- "chrono-tz 0.10.4",
+ "chrono-tz",
  "either",
  "hashbrown 0.17.2",
  "hex",
  "indexmap 2.14.2",
+ "jsonpath_lib_polars_vendor",
  "libm",
  "memchr",
  "num-traits",
- "polars-arrow 0.55.2",
+ "polars-arrow",
  "polars-buffer",
- "polars-compute 0.55.2",
- "polars-core 0.55.2",
- "polars-error 0.55.2",
+ "polars-compute",
+ "polars-core",
+ "polars-error",
+ "polars-json",
  "polars-schema",
- "polars-utils 0.55.2",
+ "polars-utils",
  "rayon",
  "regex",
  "regex-syntax 0.8.12",
+ "serde_json",
  "strum_macros 0.28.0",
  "unicode-normalization",
  "unicode-reverse",
  "version_check",
-]
-
-[[package]]
-name = "polars-parquet"
-version = "0.39.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b421d2196f786fdfe162db614c8485f8308fe41575d4de634a39bbe460d1eb6a"
-dependencies = [
- "ahash 0.8.15",
- "base64 0.21.7",
- "ethnum",
- "num-traits",
- "parquet-format-safe",
- "polars-arrow 0.39.2",
- "polars-error 0.39.2",
- "polars-utils 0.39.2",
- "seq-macro",
- "simdutf8",
- "streaming-decompression",
 ]
 
 [[package]]
@@ -16233,13 +15945,13 @@ dependencies = [
  "futures",
  "hashbrown 0.17.2",
  "num-traits",
- "polars-arrow 0.55.2",
+ "polars-arrow",
  "polars-buffer",
- "polars-compute 0.55.2",
+ "polars-compute",
  "polars-config",
- "polars-error 0.55.2",
+ "polars-error",
  "polars-parquet-format",
- "polars-utils 0.55.2",
+ "polars-utils",
  "regex",
  "serde",
  "simdutf8",
@@ -16257,57 +15969,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "polars-pipe"
-version = "0.39.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "48700f1d5bd56a15451e581f465c09541492750360f18637b196f995470a015c"
-dependencies = [
- "crossbeam-channel",
- "crossbeam-queue",
- "enum_dispatch",
- "hashbrown 0.14.5",
- "num-traits",
- "polars-arrow 0.39.2",
- "polars-compute 0.39.2",
- "polars-core 0.39.2",
- "polars-io 0.39.2",
- "polars-ops 0.39.2",
- "polars-plan 0.39.2",
- "polars-row 0.39.2",
- "polars-utils 0.39.2",
- "rayon",
- "smartstring",
- "uuid",
- "version_check",
-]
-
-[[package]]
-name = "polars-plan"
-version = "0.39.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2fb8e2302e20c44defd5be8cad9c96e75face63c3a5f609aced8c4ec3b3ac97d"
-dependencies = [
- "ahash 0.8.15",
- "bytemuck",
- "chrono-tz 0.8.6",
- "hashbrown 0.14.5",
- "once_cell",
- "percent-encoding",
- "polars-arrow 0.39.2",
- "polars-core 0.39.2",
- "polars-io 0.39.2",
- "polars-ops 0.39.2",
- "polars-time 0.39.2",
- "polars-utils 0.39.2",
- "rayon",
- "recursive",
- "regex",
- "smartstring",
- "strum_macros 0.25.3",
- "version_check",
-]
-
-[[package]]
 name = "polars-plan"
 version = "0.55.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -16318,26 +15979,27 @@ dependencies = [
  "bytemuck",
  "bytes",
  "chrono",
- "chrono-tz 0.10.4",
+ "chrono-tz",
  "digest-io",
  "either",
  "futures",
  "hashbrown 0.17.2",
  "hex",
  "indexmap 2.14.2",
- "memmap2 0.9.12",
+ "memmap2",
  "num-traits",
  "percent-encoding",
- "polars-arrow 0.55.2",
+ "polars-arrow",
  "polars-buffer",
- "polars-compute 0.55.2",
+ "polars-compute",
  "polars-config",
- "polars-core 0.55.2",
- "polars-error 0.55.2",
- "polars-io 0.55.2",
- "polars-ops 0.55.2",
- "polars-time 0.55.2",
- "polars-utils 0.55.2",
+ "polars-core",
+ "polars-error",
+ "polars-io",
+ "polars-json",
+ "polars-ops",
+ "polars-time",
+ "polars-utils",
  "rayon",
  "recursive",
  "regex",
@@ -16350,30 +16012,18 @@ dependencies = [
 
 [[package]]
 name = "polars-row"
-version = "0.39.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a515bdc68c2ae3702e3de70d89601f3b71ca8137e282a226dddb53ee4bacfa2e"
-dependencies = [
- "bytemuck",
- "polars-arrow 0.39.2",
- "polars-error 0.39.2",
- "polars-utils 0.39.2",
-]
-
-[[package]]
-name = "polars-row"
 version = "0.55.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "71ac05187ac33abcfe9b7c997f0cd2ea9bfe8e04e9018d343e16fb2b64e2f5bb"
 dependencies = [
  "bitflags 2.13.2",
  "bytemuck",
- "polars-arrow 0.55.2",
+ "polars-arrow",
  "polars-buffer",
- "polars-compute 0.55.2",
+ "polars-compute",
  "polars-dtype",
- "polars-error 0.55.2",
- "polars-utils 0.55.2",
+ "polars-error",
+ "polars-utils",
 ]
 
 [[package]]
@@ -16383,28 +16033,10 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "dacc161d9b647e4b936836a07d731cec06e2ed2c7d51a7f7565b5ce7767dcf40"
 dependencies = [
  "indexmap 2.14.2",
- "polars-error 0.55.2",
- "polars-utils 0.55.2",
+ "polars-error",
+ "polars-utils",
  "serde",
  "version_check",
-]
-
-[[package]]
-name = "polars-sql"
-version = "0.39.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7b4bb7cc1c04c3023d1953b2f1dec50515e8fd8169a5a2bf4967b3b082232db7"
-dependencies = [
- "hex",
- "polars-arrow 0.39.2",
- "polars-core 0.39.2",
- "polars-error 0.39.2",
- "polars-lazy 0.39.2",
- "polars-plan 0.39.2",
- "rand 0.8.8",
- "serde",
- "serde_json",
- "sqlparser 0.39.0",
 ]
 
 [[package]]
@@ -16415,13 +16047,13 @@ checksum = "ae4b287917a1c50b9fab9618c32d3ac8c4b18ef1c61aded55d065c97c921c793"
 dependencies = [
  "bitflags 2.13.2",
  "hex",
- "polars-core 0.55.2",
- "polars-error 0.55.2",
- "polars-lazy 0.55.2",
- "polars-ops 0.55.2",
- "polars-plan 0.55.2",
- "polars-time 0.55.2",
- "polars-utils 0.55.2",
+ "polars-core",
+ "polars-error",
+ "polars-lazy",
+ "polars-ops",
+ "polars-plan",
+ "polars-time",
+ "polars-utils",
  "regex",
  "serde",
  "sqlparser 0.62.0",
@@ -16438,7 +16070,7 @@ dependencies = [
  "bitflags 2.13.2",
  "bytes",
  "chrono",
- "chrono-tz 0.10.4",
+ "chrono-tz",
  "crossbeam-channel",
  "crossbeam-queue",
  "futures",
@@ -16446,22 +16078,23 @@ dependencies = [
  "num-traits",
  "parking_lot 0.12.5",
  "percent-encoding",
- "polars-arrow 0.55.2",
+ "polars-arrow",
  "polars-async",
  "polars-buffer",
- "polars-compute 0.55.2",
+ "polars-compute",
  "polars-config",
- "polars-core 0.55.2",
- "polars-error 0.55.2",
+ "polars-core",
+ "polars-error",
  "polars-expr",
- "polars-io 0.55.2",
+ "polars-io",
+ "polars-json",
  "polars-mem-engine",
  "polars-ooc",
- "polars-ops 0.55.2",
- "polars-parquet 0.55.2",
- "polars-plan 0.55.2",
- "polars-time 0.55.2",
- "polars-utils 0.55.2",
+ "polars-ops",
+ "polars-parquet",
+ "polars-plan",
+ "polars-time",
+ "polars-utils",
  "rayon",
  "recursive",
  "slotmap",
@@ -16472,66 +16105,25 @@ dependencies = [
 
 [[package]]
 name = "polars-time"
-version = "0.39.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "efc18e3ad92eec55db89d88f16c22d436559ba7030cf76f86f6ed7a754b673f1"
-dependencies = [
- "atoi",
- "chrono",
- "chrono-tz 0.8.6",
- "now",
- "once_cell",
- "polars-arrow 0.39.2",
- "polars-core 0.39.2",
- "polars-error 0.39.2",
- "polars-ops 0.39.2",
- "polars-utils 0.39.2",
- "regex",
- "smartstring",
-]
-
-[[package]]
-name = "polars-time"
 version = "0.55.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "bff76883a07b033d9191e6d6ff86ee696770bcc462241666a8ccdddff1afdbc2"
 dependencies = [
- "atoi_simd 0.18.1",
+ "atoi_simd",
  "bytemuck",
  "chrono",
- "chrono-tz 0.10.4",
+ "chrono-tz",
  "now",
  "num-traits",
- "polars-arrow 0.55.2",
- "polars-compute 0.55.2",
- "polars-core 0.55.2",
- "polars-error 0.55.2",
- "polars-ops 0.55.2",
- "polars-utils 0.55.2",
+ "polars-arrow",
+ "polars-compute",
+ "polars-core",
+ "polars-error",
+ "polars-ops",
+ "polars-utils",
  "rayon",
  "regex",
  "strum_macros 0.28.0",
-]
-
-[[package]]
-name = "polars-utils"
-version = "0.39.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c760b6c698cfe2fbbbd93d6cfb408db14ececfe1d92445dae2229ce1b5b21ae8"
-dependencies = [
- "ahash 0.8.15",
- "bytemuck",
- "hashbrown 0.14.5",
- "indexmap 2.14.2",
- "num-traits",
- "once_cell",
- "polars-error 0.39.2",
- "raw-cpuid",
- "rayon",
- "smartstring",
- "stacker",
- "sysinfo 0.30.13",
- "version_check",
 ]
 
 [[package]]
@@ -16553,11 +16145,11 @@ dependencies = [
  "hashbrown 0.17.2",
  "indexmap 2.14.2",
  "libc",
- "memmap2 0.9.12",
+ "memmap2",
  "num-derive",
  "num-traits",
  "polars-config",
- "polars-error 0.55.2",
+ "polars-error",
  "rand 0.10.4",
  "raw-cpuid",
  "rayon",
@@ -16568,7 +16160,7 @@ dependencies = [
  "serde_stacker",
  "slotmap",
  "stacker",
- "sysinfo 0.39.6",
+ "sysinfo",
  "tokio",
  "uuid",
  "version_check",
@@ -16934,7 +16526,7 @@ version = "0.14.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b6e4d69d0fa3e7f6f9cf6b53a0e83e4fc99ba3586f65ce166cff30bd13bb4ad2"
 dependencies = [
- "heck 0.5.0",
+ "heck",
  "itertools 0.15.0",
  "log",
  "multimap",
@@ -17094,10 +16686,10 @@ dependencies = [
  "bigdecimal",
  "bytes",
  "chrono",
- "chrono-tz 0.10.4",
+ "chrono-tz",
  "either",
  "eyre",
- "hashbrown 0.17.2",
+ "hashbrown 0.16.1",
  "iana-time-zone",
  "indexmap 2.14.2",
  "jiff 0.2.46",
@@ -17158,7 +16750,7 @@ version = "0.29.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6143877a16e82b5a727b7127ff4cd86858a24a28d745d72f43e6f227c7b1bdb3"
 dependencies = [
- "heck 0.5.0",
+ "heck",
  "proc-macro2",
  "quote",
  "syn 2.0.119",
@@ -17172,11 +16764,11 @@ checksum = "edbd5831456c88d2ba153608fd9cca4baf3dbc6364ed4628d1e12ca6122b7ddb"
 dependencies = [
  "libc",
  "once_cell",
- "polars 0.55.2",
- "polars-arrow 0.55.2",
+ "polars",
+ "polars-arrow",
  "polars-config",
- "polars-core 0.55.2",
- "polars-error 0.55.2",
+ "polars-core",
+ "polars-error",
  "polars-ffi",
  "pyo3",
  "thiserror 2.0.21",
@@ -17292,7 +16884,7 @@ dependencies = [
  "quinn-udp",
  "rustc-hash 2.1.3",
  "rustls",
- "socket2 0.6.5",
+ "socket2 0.5.10",
  "thiserror 2.0.21",
  "tokio",
  "tracing",
@@ -17331,9 +16923,9 @@ dependencies = [
  "cfg_aliases 0.2.2",
  "libc",
  "once_cell",
- "socket2 0.6.5",
+ "socket2 0.5.10",
  "tracing",
- "windows-sys 0.61.2",
+ "windows-sys 0.60.2",
 ]
 
 [[package]]
@@ -19354,7 +18946,7 @@ dependencies = [
  "errno",
  "libc",
  "linux-raw-sys 0.12.1",
- "windows-sys 0.61.2",
+ "windows-sys 0.60.2",
 ]
 
 [[package]]
@@ -19422,7 +19014,7 @@ dependencies = [
  "security-framework",
  "security-framework-sys",
  "webpki-root-certs",
- "windows-sys 0.61.2",
+ "windows-sys 0.60.2",
 ]
 
 [[package]]
@@ -20283,6 +19875,21 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3a219298ac11a56ea9a6d2120044824d6f01aeb034955e7af7bc16858527deea"
 
 [[package]]
+name = "simd-json"
+version = "0.17.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e32d7ab2678282d21e53374fbead7119b7eacbede73685dcaac472870a29a11c"
+dependencies = [
+ "ahash 0.8.15",
+ "halfbrown",
+ "ref-cast",
+ "serde",
+ "serde_json",
+ "simdutf8",
+ "value-trait",
+]
+
+[[package]]
 name = "simd_cesu8"
 version = "1.2.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -20439,7 +20046,7 @@ version = "0.8.9"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c1c97747dbf44bb1ca44a561ece23508e99cb592e862f22222dcf42f51d1e451"
 dependencies = [
- "heck 0.5.0",
+ "heck",
  "proc-macro2",
  "quote",
  "syn 2.0.119",
@@ -20451,7 +20058,7 @@ version = "0.9.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "287f59010008f0d7cf5e3b03196d666c1acc46c8d3e9cf34c28a1a7157601e72"
 dependencies = [
- "heck 0.5.0",
+ "heck",
  "proc-macro2",
  "quote",
  "syn 2.0.119",
@@ -20474,7 +20081,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c3d1e2c7f27f8d4cb10542a02c49005dbd6e93095799d6f3be745fae9f8fedd4"
 dependencies = [
  "libc",
- "windows-sys 0.61.2",
+ "windows-sys 0.60.2",
 ]
 
 [[package]]
@@ -20637,15 +20244,6 @@ dependencies = [
 
 [[package]]
 name = "sqlparser"
-version = "0.39.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "743b4dc2cbde11890ccb254a8fc9d537fa41b36da00de2a1c5e9848c9bc42bd7"
-dependencies = [
- "log",
-]
-
-[[package]]
-name = "sqlparser"
 version = "0.61.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "dbf5ea8d4d7c808e1af1cbabebca9a2abe603bcefc22294c5b95018d53200cb7"
@@ -20705,7 +20303,7 @@ dependencies = [
  "cfg-if",
  "libc",
  "psm",
- "windows-sys 0.61.2",
+ "windows-sys 0.60.2",
 ]
 
 [[package]]
@@ -20781,7 +20379,7 @@ version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "6637bab7722d379c8b41ba849228d680cc12d0a45ba1fa2b48f2a30577a06731"
 dependencies = [
- "float-cmp",
+ "float-cmp 0.9.0",
 ]
 
 [[package]]
@@ -20934,24 +20532,11 @@ dependencies = [
 
 [[package]]
 name = "strum_macros"
-version = "0.25.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "23dc1fa9ac9c169a78ba62f0b841814b7abae11bdd047b9c58f893439e309ea0"
-dependencies = [
- "heck 0.4.1",
- "proc-macro2",
- "quote",
- "rustversion",
- "syn 2.0.119",
-]
-
-[[package]]
-name = "strum_macros"
 version = "0.26.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4c6bee85a5a24955dc440386795aa378cd9cf82acd5f764469152d2270e581be"
 dependencies = [
- "heck 0.5.0",
+ "heck",
  "proc-macro2",
  "quote",
  "rustversion",
@@ -20964,7 +20549,7 @@ version = "0.27.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7695ce3845ea4b33927c055a39dc438a45b059f7c1b3d91d38d10355fb8cbca7"
 dependencies = [
- "heck 0.5.0",
+ "heck",
  "proc-macro2",
  "quote",
  "syn 2.0.119",
@@ -20976,7 +20561,7 @@ version = "0.28.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ab85eea0270ee17587ed4156089e10b9e6880ee688791d45a905f5b1ca36f664"
 dependencies = [
- "heck 0.5.0",
+ "heck",
  "proc-macro2",
  "quote",
  "syn 2.0.119",
@@ -21197,20 +20782,6 @@ dependencies = [
 
 [[package]]
 name = "sysinfo"
-version = "0.30.13"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0a5b4ddaee55fb2bea2bf0e5000747e5f5c0de765e5a5ff87f4cd106439f4bb3"
-dependencies = [
- "cfg-if",
- "core-foundation-sys",
- "libc",
- "ntapi",
- "once_cell",
- "windows 0.52.0",
-]
-
-[[package]]
-name = "sysinfo"
 version = "0.39.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d2071df9448915b71c4fe6d25deaf1c22f12bd234f01540b77312bb8e41361e6"
@@ -21272,7 +20843,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "396a35feb67335377e0251fcbc1092fc85c484bd4e3a7a54319399da127796e7"
 dependencies = [
  "cfg-expr",
- "heck 0.5.0",
+ "heck",
  "pkg-config",
  "toml 1.2.3+spec-1.1.0",
  "version-compare",
@@ -21285,7 +20856,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "db551ad38aac61d5e0343e0eeeb0163be3115c4e23b6a025959570ee0c03c67d"
 dependencies = [
  "cfg-expr",
- "heck 0.5.0",
+ "heck",
  "pkg-config",
  "toml 1.2.3+spec-1.1.0",
  "version-compare",
@@ -21319,7 +20890,7 @@ version = "0.11.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0ea5d1b13ca6cff1f9231ffd62f15eefd72543dab5e468735f1a456728a02846"
 dependencies = [
- "heck 0.5.0",
+ "heck",
  "proc-macro-error2",
  "proc-macro2",
  "quote",
@@ -21457,7 +21028,7 @@ dependencies = [
  "getrandom 0.3.4",
  "glob",
  "gtk",
- "heck 0.5.0",
+ "heck",
  "http 1.5.0",
  "jni 0.21.1",
  "libc",
@@ -21543,7 +21114,7 @@ version = "2.8.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "564854181dbca954a49e852140be2d810c4fc3e882538e8f530bb197bd69cfec"
 dependencies = [
- "heck 0.5.0",
+ "heck",
  "proc-macro2",
  "quote",
  "syn 2.0.119",
@@ -21709,7 +21280,7 @@ dependencies = [
  "getrandom 0.4.3",
  "once_cell",
  "rustix 1.1.6",
- "windows-sys 0.61.2",
+ "windows-sys 0.60.2",
 ]
 
 [[package]]
@@ -21751,7 +21322,7 @@ dependencies = [
  "parking_lot 0.12.5",
  "rustix 1.1.6",
  "signal-hook 0.3.18",
- "windows-sys 0.61.2",
+ "windows-sys 0.60.2",
 ]
 
 [[package]]
@@ -21761,7 +21332,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "230a1b821ccbd75b185820a1f1ff7b14d21da1e442e22c0863ea5f08771a8874"
 dependencies = [
  "rustix 1.1.6",
- "windows-sys 0.61.2",
+ "windows-sys 0.60.2",
 ]
 
 [[package]]
@@ -22257,7 +21828,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1f50e41f200fd8ed426489bd356910ede4f053e30cebfbd59ef0f856f0d7432a"
 dependencies = [
  "chrono",
- "chrono-tz 0.10.4",
+ "chrono-tz",
  "croner",
  "num-derive",
  "num-traits",
@@ -22892,7 +22463,7 @@ dependencies = [
  "bytes",
  "derive-new",
  "log",
- "memmap2 0.9.12",
+ "memmap2",
  "num-integer",
  "prost 0.11.9",
  "smallvec",
@@ -22943,7 +22514,7 @@ dependencies = [
  "png 0.18.1",
  "serde",
  "thiserror 2.0.21",
- "windows-sys 0.61.2",
+ "windows-sys 0.60.2",
 ]
 
 [[package]]
@@ -23492,7 +23063,7 @@ version = "0.14.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "141cbd1027129fbf6bda1013f52a264df7befc7388cc8f47767d65e803fd3a59"
 dependencies = [
- "heck 0.5.0",
+ "heck",
  "proc-macro2",
  "quote",
  "syn 2.0.119",
@@ -23599,7 +23170,7 @@ checksum = "f2f6fb2847f6742cd76af783a2a2c49e9375d0a111c7bef6f71cd9e738c72d6e"
 dependencies = [
  "memoffset",
  "tempfile",
- "windows-sys 0.61.2",
+ "windows-sys 0.60.2",
 ]
 
 [[package]]
@@ -23849,7 +23420,7 @@ dependencies = [
  "fs-err 2.11.0",
  "glob",
  "goblin",
- "heck 0.5.0",
+ "heck",
  "indexmap 2.14.2",
  "once_cell",
  "serde",
@@ -23924,7 +23495,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "dd76b3ac8a2d964ca9fce7df21c755afb4c77b054a85ad7a029ad179cc5abb8a"
 dependencies = [
  "anyhow",
- "heck 0.5.0",
+ "heck",
  "indexmap 2.14.2",
  "tempfile",
  "uniffi_internal_macros",
@@ -24177,6 +23748,18 @@ name = "valuable"
 version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ba73ea9cf16a25df0c8caa16c51acb937d5712a8429db78a3ee29d5dcacd3a65"
+
+[[package]]
+name = "value-trait"
+version = "0.12.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "545a3d7089f11f1741d12963c057adf9443fc24325110a6a6daf582e825fd51b"
+dependencies = [
+ "float-cmp 0.10.0",
+ "halfbrown",
+ "itoa",
+ "ryu",
+]
 
 [[package]]
 name = "vcpkg"
@@ -24940,7 +24523,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.61.2",
+ "windows-sys 0.60.2",
 ]
 
 [[package]]
@@ -24961,18 +24544,8 @@ dependencies = [
  "objc2-foundation",
  "objc2-quartz-core",
  "raw-window-handle",
- "windows-sys 0.61.2",
+ "windows-sys 0.60.2",
  "windows-version",
-]
-
-[[package]]
-name = "windows"
-version = "0.52.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e48a53791691ab099e5e2ad123536d0fff50652600abaf43bbf952894110d0be"
-dependencies = [
- "windows-core 0.52.0",
- "windows-targets 0.52.6",
 ]
 
 [[package]]
@@ -25004,15 +24577,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "23b2d95af1a8a14a3c7367e1ed4fc9c20e0a26e79551b1454d72583c97cc6610"
 dependencies = [
  "windows-core 0.62.2",
-]
-
-[[package]]
-name = "windows-core"
-version = "0.52.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "33ab640c8d7e35bf8ba19b884ba838ceb4fba93a4e8c65a9059d08afcfc683d9"
-dependencies = [
- "windows-targets 0.52.6",
 ]
 
 [[package]]
@@ -25537,7 +25101,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7d6f32a0ff4a9f6f01231eb2059cc85479330739333e0e58cadf03b6af2cca10"
 dependencies = [
  "cfg-if",
- "windows-sys 0.61.2",
+ "windows-sys 0.60.2",
 ]
 
 [[package]]
@@ -26143,7 +25707,7 @@ dependencies = [
  "memchr",
  "nix 0.32.0",
  "typed-path 0.13.0",
- "windows-sys 0.61.2",
+ "windows-sys 0.60.2",
  "zeroize",
  "zopfli",
 ]

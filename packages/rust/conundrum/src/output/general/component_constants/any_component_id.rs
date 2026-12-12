@@ -10,7 +10,8 @@ use crate::{
     },
     output::{
         general::component_constants::{
-            auto_inserted_component_name::AutoInsertedComponentName, component_names::EmbeddableComponentName,
+            auto_inserted_component_name::AutoInsertedComponentName,
+            component_names::EmbeddableComponentName,
             documentation_component_name::DocumentationComponentName,
         },
         html::glue::component_glue_manager::AnyComponentKey,
@@ -53,10 +54,14 @@ impl AnyComponentName {
 
 impl Display for AnyComponentName {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{}", match self {
-            AnyComponentName::UserEmbedded(u) => u.to_string(),
-            AnyComponentName::Docs(u) => u.to_string(),
-            AnyComponentName::AutoInserted(u) => u.to_string(),
-        })
+        write!(
+            f,
+            "{}",
+            match self {
+                AnyComponentName::UserEmbedded(u) => u.to_string(),
+                AnyComponentName::Docs(u) => u.to_string(),
+                AnyComponentName::AutoInserted(u) => u.to_string(),
+            }
+        )
     }
 }

@@ -8,12 +8,27 @@ use strum_macros::{Display, EnumIter};
 use typeshare::typeshare;
 
 use crate::{
-    lang::runtime::state::{conundrum_error::ConundrumError, conundrum_error_variant::ConundrumErrorVariant},
+    lang::runtime::state::{
+        conundrum_error::ConundrumError, conundrum_error_variant::ConundrumErrorVariant,
+    },
     output::general::component_constants::component_ids::EmbeddableComponentId,
 };
 
 #[typeshare]
-#[derive(Display, Debug, Clone, EnumIter, Hash, PartialEq, Eq, Serialize, Deserialize, JsonSchema, Dummy, specta::Type)]
+#[derive(
+    Display,
+    Debug,
+    Clone,
+    EnumIter,
+    Hash,
+    PartialEq,
+    Eq,
+    Serialize,
+    Deserialize,
+    JsonSchema,
+    Dummy,
+    specta::Type,
+)]
 #[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
 pub enum EmbeddableComponentName {
     #[serde(rename = "Toc")]
@@ -119,6 +134,12 @@ pub enum EmbeddableComponentName {
     #[serde(rename = "SurfacePlot")]
     #[strum(to_string = "SurfacePlot")]
     SurfacePlot,
+    #[serde(rename = "CDRMX")]
+    #[strum(to_string = "CDRMX")]
+    CDRMX,
+    #[serde(rename = "CDRMXSlide")]
+    #[strum(to_string = "CDRMXSlide")]
+    CDRMXSlide,
 }
 
 impl FromStr for EmbeddableComponentName {
@@ -168,6 +189,8 @@ impl EmbeddableComponentName {
             EmbeddableComponentName::LinePlot3D => EmbeddableComponentId::LinePlot3D,
             EmbeddableComponentName::ScatterPlot3D => EmbeddableComponentId::ScatterPlot3D,
             EmbeddableComponentName::SurfacePlot => EmbeddableComponentId::SurfacePlot,
+            EmbeddableComponentName::CDRMX => EmbeddableComponentId::CDRMX,
+            EmbeddableComponentName::CDRMXSlide => EmbeddableComponentId::CDRMXSlide,
         }
     }
 }

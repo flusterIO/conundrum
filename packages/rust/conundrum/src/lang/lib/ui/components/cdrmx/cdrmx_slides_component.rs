@@ -1,0 +1,14 @@
+use crate::{
+    cdrmx::cdrmx_options::CDRMXOptions,
+    lang::lib::ui::components::cdrmx::cdrmx_slide_component::CDRMXSlideComponent,
+    utils::serde_utils::SerdeDefaults,
+};
+
+#[typeshare::typeshare]
+#[derive(Debug, serde::Serialize, serde::Deserialize, Clone)]
+pub struct CDRMXSlidesComponent {
+    #[serde(default = "Default::default")]
+    pub options: CDRMXOptions,
+    #[serde(default = "SerdeDefaults::default_empty_vec")]
+    pub slides: Vec<CDRMXSlideComponent>,
+}

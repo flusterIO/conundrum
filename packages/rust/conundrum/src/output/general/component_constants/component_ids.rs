@@ -6,12 +6,27 @@ use typeshare::typeshare;
 
 use crate::{
     embedded::in_content_documentation_id::InContentDocumentationFormat,
-    lang::runtime::state::{conundrum_error::ConundrumError, conundrum_error_variant::ConundrumErrorVariant},
+    lang::runtime::state::{
+        conundrum_error::ConundrumError, conundrum_error_variant::ConundrumErrorVariant,
+    },
 };
 
 /// From typescript to swift.
 #[typeshare]
-#[derive(strum_macros::Display, Debug, PartialEq, Eq, Hash, Clone, Copy, EnumIter, Serialize, Default, Deserialize, specta::Type)]
+#[derive(
+    strum_macros::Display,
+    Debug,
+    PartialEq,
+    Eq,
+    Hash,
+    Clone,
+    Copy,
+    EnumIter,
+    Serialize,
+    Default,
+    Deserialize,
+    specta::Type,
+)]
 #[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
 pub enum EmbeddableComponentId {
     #[serde(rename = "toc")]
@@ -105,24 +120,27 @@ pub enum EmbeddableComponentId {
     #[serde(rename = "surface-plot")]
     #[strum(to_string = "surface-plot")]
     SurfacePlot,
-    // #[serde(rename = "ai-note-summary")]
-    // #[strum(to_string = "ai-note-summary")]
-    // AINoteSummary,
-    // #[serde(rename = "ai-research-suggestions")]
-    // #[strum(to_string = "ai-research-suggestions")]
-    // AIResearchSuggestions,
-    // #[serde(rename = "ai-generated-image")]
-    // #[strum(to_string = "ai-generated-image")]
-    // AIGeneratedImage,
+    // AGENT-TO-DO: Document both of these comonents, and generate the component configs.
+    #[serde(rename = "cdrmx-presentation")]
+    #[strum(to_string = "cdrmx-presentation")]
+    CDRMX,
+    #[serde(rename = "cdrmx-slide")]
+    #[strum(to_string = "cdrmx-slide")]
+    CDRMXSlide,
 }
 
 impl FromStr for EmbeddableComponentId {
     type Err = ConundrumErrorVariant;
 
     fn from_str(s: &str) -> Result<Self, Self::Err> {
-        EmbeddableComponentId::iter().find(|f| {
-            f.to_string() == s
-        }).ok_or(ConundrumErrorVariant::InternalParserError(ConundrumError::from_msg_and_details("Conundrum tried to convert an invalid string to a component name.", "This likely means that you tried to create a component that does not exist.")))
+        EmbeddableComponentId::iter()
+            .find(|f| f.to_string() == s)
+            .ok_or(ConundrumErrorVariant::InternalParserError(
+                ConundrumError::from_msg_and_details(
+                    "Conundrum tried to convert an invalid string to a component name.",
+                    "This likely means that you tried to create a component that does not exist.",
+                ),
+            ))
     }
 }
 
@@ -130,7 +148,10 @@ impl EmbeddableComponentId {
     /// Components whose children are taken as written instead of parsed as Conundrum, like the
     /// Rhai code in a `<Logic>` block, CSV in a `<Table>`. They get their children as a single `Text` element.
     pub fn takes_raw_children(&self) -> bool {
-        matches!(self, EmbeddableComponentId::Logic | EmbeddableComponentId::Table)
+        matches!(
+            self,
+            EmbeddableComponentId::Logic | EmbeddableComponentId::Table
+        )
     }
 
     // Must match the file in the embedded directory.
@@ -150,15 +171,18 @@ mod tests {
     #[test]
     fn all_in_content_documentation_exists() {
         // Where `EmbeddedComponentDocs` embeds them from, written by conundrum_docgen.
-        let p = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/embedded/component_pages");
-        let file_names =
-            get_file_names_in_dir(&p).expect("Reads the component_pages directory without throwing an error.");
+        let p =
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("src/embedded/component_pages");
+        let file_names = get_file_names_in_dir(&p)
+            .expect("Reads the component_pages directory without throwing an error.");
         for doc_format in InContentDocumentationFormat::iter() {
             for id in EmbeddableComponentId::iter() {
                 let file_name_should_exist = id.to_embedded_file_name(&doc_format.clone());
-                assert!(file_names.iter().any(|x| x == &file_name_should_exist),
-                        "The {} does not appear to exist.",
-                        file_name_should_exist)
+                assert!(
+                    file_names.iter().any(|x| x == &file_name_should_exist),
+                    "The {} does not appear to exist.",
+                    file_name_should_exist
+                )
             }
         }
 

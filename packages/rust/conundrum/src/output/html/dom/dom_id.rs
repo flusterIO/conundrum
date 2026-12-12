@@ -21,6 +21,18 @@ impl FromStr for DOMId {
     }
 }
 
+impl Into<DOMId> for String {
+    fn into(self) -> DOMId {
+        DOMId::new(self.clone())
+    }
+}
+
+impl From<String> for DOMId {
+    fn from(value: String) -> Self {
+        Self::new(value.clone())
+    }
+}
+
 impl DOMId {
     pub fn new(id: String) -> Self {
         DOMId(id)
@@ -42,10 +54,11 @@ impl Display for DOMId {
 }
 
 impl FastWritable for DOMId {
-    fn write_into<W: core::fmt::Write + ?Sized>(&self,
-                                                dest: &mut W,
-                                                values: &dyn askama::Values)
-                                                -> askama::Result<()> {
+    fn write_into<W: core::fmt::Write + ?Sized>(
+        &self,
+        dest: &mut W,
+        values: &dyn askama::Values,
+    ) -> askama::Result<()> {
         self.0.as_str().write_into(dest, values)
     }
 }

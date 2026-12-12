@@ -13,14 +13,19 @@ use crate::{
     lang::{
         elements::parsed_elements::ParsedElement,
         lib::ui::{
-            shared_props::sizable_option::SizableOption, ui_traits::jsx_prop_representable::FromJsxPropsOptional,
+            shared_props::sizable_option::SizableOption,
+            ui_traits::jsx_prop_representable::FromJsxPropsOptional,
         },
         runtime::{
             state::{
                 conundrum_error::ConundrumError,
-                conundrum_error_variant::{ConundrumErrorVariant, ConundrumModalResult, ConundrumResult},
+                conundrum_error_variant::{
+                    ConundrumErrorVariant, ConundrumModalResult, ConundrumResult,
+                },
             },
-            traits::{conundrum_input::ConundrumInput, fluster_component_result::ConundrumComponentResult},
+            traits::{
+                conundrum_input::ConundrumInput, fluster_component_result::ConundrumComponentResult,
+            },
         },
     },
     parsers::{
@@ -32,9 +37,11 @@ use crate::{
             },
         },
         javascript::{
-            javascript_parser_trait::JavascriptParser, object::javascript_key_value_pair::JavascriptObjectKeyValuePair,
+            javascript_parser_trait::JavascriptParser,
+            object::javascript_key_value_pair::JavascriptObjectKeyValuePair,
         },
         parser_components::white_space_delimited::white_space_delimited,
+        parsers_shared::space_or_new_line::space_or_newline0,
         react::parser_components::jsx_properties::any_jsx_property::any_jsx_property,
     },
 };
@@ -47,16 +54,24 @@ pub struct ConundrumObject {
 
 impl Default for ConundrumObject {
     fn default() -> Self {
-        Self { data: Default::default() }
+        Self {
+            data: Default::default(),
+        }
     }
 }
 
 impl ConundrumLogicParser for ConundrumObject {
     fn parse_conundrum(input: &mut ConundrumInput) -> ConundrumModalResult<ConundrumObject> {
-        let entries: Vec<JavascriptObjectKeyValuePair> =
-            delimited('{',
-                      separated(0.., white_space_delimited(JavascriptObjectKeyValuePair::parse_javascript), ','),
-                      '}').parse_next(input)?;
+        let entries: Vec<JavascriptObjectKeyValuePair> = delimited(
+            '{',
+            separated(
+                0..,
+                white_space_delimited(JavascriptObjectKeyValuePair::parse_javascript),
+                ',',
+            ),
+            '}',
+        )
+        .parse_next(input)?;
 
         let data: DashMap<String, ParsedElement> = DashMap::new();
 
@@ -71,16 +86,19 @@ impl ConundrumLogicParser for ConundrumObject {
 // This is completely broken and will need to be handled from scratch. No
 // objects will be able to be inserted into the output until this is handled.
 impl ConundrumComponentResult for ConundrumObject {
-    fn to_conundrum_component(&self,
-                              res: crate::lang::runtime::traits::conundrum_input::ArcState)
-                              -> ConundrumModalResult<String> {
+    fn to_conundrum_component(
+        &self,
+        res: crate::lang::runtime::traits::conundrum_input::ArcState,
+    ) -> ConundrumModalResult<String> {
         Ok(String::from(""))
     }
 }
 
 impl FromJsxPropsOptional for ConundrumObject {
     fn from_jsx_props(props: &ConundrumObject, key: &str) -> ConundrumModalResult<Self>
-        where Self: Sized {
+    where
+        Self: Sized,
+    {
         if let Some(s) = props.data.get(key) {
             if let Some(r) = match s.value() {
                 ParsedElement::Logic(l) => match l {
@@ -91,10 +109,18 @@ impl FromJsxPropsOptional for ConundrumObject {
             } {
                 return Ok(r.clone());
             } else {
-                Err(ErrMode::Backtrack(ConundrumErrorVariant::InternalParserError(ConundrumError::from_message("Not a valid conundrum object"))))
+                Err(ErrMode::Backtrack(
+                    ConundrumErrorVariant::InternalParserError(ConundrumError::from_message(
+                        "Not a valid conundrum object",
+                    )),
+                ))
             }
         } else {
-            Err(ErrMode::Backtrack(ConundrumErrorVariant::InternalParserError(ConundrumError::from_message("Not a valid conundrum object"))))
+            Err(ErrMode::Backtrack(
+                ConundrumErrorVariant::InternalParserError(ConundrumError::from_message(
+                    "Not a valid conundrum object",
+                )),
+            ))
         }
     }
 }
@@ -109,20 +135,39 @@ impl ConundrumObject {
     }
 
     /// This only parses property strings that **do not** accept line breaks.
-    pub fn from_single_line_property_string_parser(input: &mut ConundrumInput)
-                                                   -> ConundrumModalResult<ConundrumObject> {
+    pub fn from_single_line_property_string_parser(
+        input: &mut ConundrumInput,
+    ) -> ConundrumModalResult<ConundrumObject> {
         let entries: Vec<JavascriptObjectKeyValuePair> =
             repeat(0.., delimited(space0, any_jsx_property, space0)).parse_next(input)?;
         let s = ConundrumObject::from_kv_pair_vec(entries);
         Ok(s)
     }
 
+    // AGENT-TO-DO: Write a test that verifies this against inputs with and without leading
+    // white space. Test the accuracy of the object and object value types. After writing these
+    // tests replace the implementations of `from_single_line_property_string_parser` and with
+    // this method.
+    pub fn parse_single_line_string<'a>(
+        input: &mut ConundrumInput<'a>,
+    ) -> ConundrumModalResult<ConundrumObject> {
+        let props_kv: Vec<JavascriptObjectKeyValuePair> = delimited(
+            winnow::combinator::opt(space_or_newline0),
+            repeat(0.., white_space_delimited(any_jsx_property)),
+            winnow::combinator::opt(space_or_newline0),
+        )
+        .parse_next(input)?;
+        let obj = ConundrumObject::from_kv_pair_vec(props_kv);
+        Ok(obj)
+    }
+
     /// Same as `get_string`, but accepts an error callback instead of an error
     /// message.
-    pub fn get_string_with_err_cb(&self,
-                                  key: &str,
-                                  error_callback: impl Fn() -> ConundrumErrorVariant)
-                                  -> ConundrumResult<ConundrumString> {
+    pub fn get_string_with_err_cb(
+        &self,
+        key: &str,
+        error_callback: impl Fn() -> ConundrumErrorVariant,
+    ) -> ConundrumResult<ConundrumString> {
         if let Some(res) = self.data.get(key) {
             let item = res.value();
             match item {
@@ -134,10 +179,15 @@ impl ConundrumObject {
             }
         } else {
             None
-        }.ok_or_else(error_callback)
+        }
+        .ok_or_else(error_callback)
     }
 
-    pub fn get_string(&self, key: &str, error_msg: Option<&str>) -> ConundrumResult<ConundrumString> {
+    pub fn get_string(
+        &self,
+        key: &str,
+        error_msg: Option<&str>,
+    ) -> ConundrumResult<ConundrumString> {
         if let Some(res) = self.data.get(key) {
             let item = res.value();
             match item {
@@ -158,7 +208,23 @@ impl ConundrumObject {
          })
     }
 
-    pub fn get_number(&self, key: &str, error_msg: Option<&str>) -> ConundrumResult<ConundrumNumber> {
+    pub fn get_int<T: From<i64>>(&self, key: &str, error_msg: Option<&str>) -> ConundrumResult<T> {
+        let n = self.get_number(key, error_msg).and_then(|x| {
+            match x {
+                crate::parsers::conundrum::logic::number::conundrum_number::ConundrumNumber::Int(n) => {
+                    Ok( n.0 )
+                }
+                _ => Err(crate::lang::runtime::state::conundrum_error_variant::ConundrumErrorVariant::KeyNotFound)
+            }
+        })?;
+        Ok(T::from(n))
+    }
+
+    pub fn get_number(
+        &self,
+        key: &str,
+        error_msg: Option<&str>,
+    ) -> ConundrumResult<ConundrumNumber> {
         if let Some(res) = self.data.get(key) {
             let item = res.value();
             match item {
@@ -179,7 +245,11 @@ impl ConundrumObject {
          })
     }
 
-    pub fn get_boolean(&self, key: &str, error_msg: Option<&str>) -> ConundrumResult<ConundrumBoolean> {
+    pub fn get_boolean(
+        &self,
+        key: &str,
+        error_msg: Option<&str>,
+    ) -> ConundrumResult<ConundrumBoolean> {
         if let Some(res) = self.data.get(key) {
             let item = res.value();
             match item {
