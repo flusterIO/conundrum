@@ -31,6 +31,7 @@ impl TableCellData {
         }
     }
 
+    #[cfg(not(target_arch = "wasm32"))]
     pub fn to_polars_value(
         &self,
         state: ArcState,

@@ -8,7 +8,7 @@ use typeshare::typeshare;
 use winnow::{
     Parser,
     ascii::{line_ending, space0, space1},
-    combinator::{self},
+    combinator::{self, opt},
     error::{ContextError, ErrMode},
     stream::{AsChar, Stream},
     token::{literal, take_till, take_until, take_while},
@@ -327,9 +327,8 @@ impl ConundrumParser<ParsedCodeBlockVariant> for GeneralCodeBlock {
                 .unwrap_or_else(|_: ContextError| SupportedCodeBlockSyntax::inline_default());
 
                 let meta_opt = combinator::opt(|input: &mut ConundrumInput<'a>| {
-                    let _ = space1.parse_next(input)?;
+                    let _ = opt(space1).parse_next(input)?;
                     let _ = literal("--").parse_next(input)?;
-                    let _ = space0.parse_next(input)?;
                     take_till(0.., AsChar::is_newline).parse_next(input)
                 })
                 .parse_next(input)
@@ -406,8 +405,7 @@ impl ConundrumParser<ParsedCodeBlockVariant> for GeneralCodeBlock {
                 };
                 let child_ems = parse_elements(&mut nested_input)?;
 
-                let _term = props
-            .ok_or_else(|| {
+                let _term = props.ok_or_else(|| {
                 ErrMode::Cut(
                     ConundrumErrorVariant::InvalidComponentProperty { 
                         component: crate::output::general::component_constants::any_component_id::AnyComponentName::AutoInserted(AutoInsertedComponentName::AutoInsertedCodeBlock),
@@ -419,7 +417,7 @@ impl ConundrumParser<ParsedCodeBlockVariant> for GeneralCodeBlock {
                 "Invalid dictionary entry",
                 r#"Each dictionary entry requires a 'term' property, defined after two `--` characters:
 
-````txt 
+````md 
 ```dictionary -- term="Derivative"
 A derivative is...
 ```

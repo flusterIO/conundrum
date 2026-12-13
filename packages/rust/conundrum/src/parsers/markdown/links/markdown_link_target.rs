@@ -7,7 +7,10 @@ use crate::{
         traits::{conundrum_input::ArcState, html_js_component_result::HtmlJsComponentResult},
     },
     output::html::dom::dom_id::DOMId,
-    parsers::markdown::links::{audio_timestamp::AudioTimestampLink, video_timestamp::VideoTimestampLink},
+    parsers::markdown::links::{
+        audio_timestamp::AudioTimestampLink, cdrmx_slide_link::CDRMXSlideLinkElement,
+        video_timestamp::VideoTimestampLink,
+    },
 };
 
 #[typeshare]
@@ -20,6 +23,7 @@ pub enum MarkdownLinkTarget {
     /// This currently only supports linking to id's on the same page.
     DomId(DOMId),
     NoteId(String),
+    CDRMXSlide(CDRMXSlideLinkElement),
     /// `audio:<id>@<time>`: a moment in an audio recording, played by the host app.
     AudioTimestamp(AudioTimestampLink),
     /// `video:<id>@<time>`: a moment in a video, played in the note when it embeds the video,
@@ -34,6 +38,7 @@ impl HtmlJsComponentResult for MarkdownLinkTarget {
             Self::NoteId(n) => Ok(n.clone()),
             Self::VideoTimestamp(v) => Ok(v.to_string()),
             Self::AudioTimestamp(a) => Ok(a.to_string()),
+            Self::CDRMXSlide(x) => Ok(x.to_string()),
             Self::DomId(d) => {
                 if d.0.starts_with("#") {
                     Ok(d.0.clone())
@@ -64,6 +69,7 @@ impl PartialEq<&str> for MarkdownLinkTarget {
             Self::NoteId(i) => i.as_str() == *other,
             Self::AudioTimestamp(a) => a.to_string().as_str() == *other,
             Self::VideoTimestamp(v) => v.to_string().as_str() == *other,
+            Self::CDRMXSlide(x) => x.to_string().as_str() == *other,
         }
     }
 }

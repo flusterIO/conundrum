@@ -1,0 +1,31 @@
+.cdrmx-presentation[data-presentation-mode=true] {
+  width: 100vw;
+  height: 100vh;
+  min-height: 100vw;
+  min-height: 100vh;
+  max-height: 100vw;
+  max-height: 100vh;
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  right: 0;
+}
+.cdrmx-presentation:not([data-slide-buttons=true]) .cdrmx-slide-btn {
+  display: none;
+}
+.cdrmx-presentation[data-slide-buttons=true] .cdrmx-slide-btn {
+  position: absolute;
+}
+.cdrmx-presentation[data-slide-buttons=true] .cdrmx-slide-btn.increment-btn {
+  left: 0;
+  height: 100%;
+  width: min(10%, 100px);
+}
+.cdrmx-presentation[data-slide-buttons=true] .cdrmx-slide-btn.decrement-btn {
+  right: 0;
+  height: 100%;
+  width: min(10%, 100px);
+}
+
+/*# sourceMappingURL=presentation.css.map */

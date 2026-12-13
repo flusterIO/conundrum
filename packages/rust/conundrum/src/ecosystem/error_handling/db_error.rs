@@ -19,11 +19,15 @@ pub enum DatabaseError {
     NotImplemented,
     #[error("The database encountered a thread related error.")]
     ThreadError,
-    #[error("The data directory for your operating system could not be found. We don't know where to put your data.")]
+    #[error(
+        "The data directory for your operating system could not be found. We don't know where to put your data."
+    )]
     InvalidDataDirectory,
     #[error("Conundrum encountered a serialization error.")]
     SerializationError,
-    #[error("Fluster could not locate your operating system's data directory. We don't know where to store your database.")]
+    #[error(
+        "Fluster could not locate your operating system's data directory. We don't know where to store your database."
+    )]
     FailToFindDataDirectory,
     #[error("Conundrum could not connect to the database.")]
     FailToConnect,
@@ -52,7 +56,9 @@ pub enum DatabaseError {
     EmptySearchParams,
     #[error("Invalid pagination parameters.")]
     InvalidPagination,
-    #[error("The root to one of your workspaces could not be found. We attempted to look in `{0}`.")]
+    #[error(
+        "The root to one of your workspaces could not be found. We attempted to look in `{0}`."
+    )]
     InvalidWorkspacePath(String),
     #[error("Conundrum encountered an invalid date-time.")]
     InvalidDateTime,
@@ -65,6 +71,12 @@ pub enum DatabaseError {
 impl From<ConundrumFSError> for DatabaseError {
     fn from(value: ConundrumFSError) -> Self {
         Self::FileSystemError(value)
+    }
+}
+
+impl From<ConundrumErrorVariant> for DatabaseError {
+    fn from(value: ConundrumErrorVariant) -> Self {
+        Self::ConundrumError(value)
     }
 }
 

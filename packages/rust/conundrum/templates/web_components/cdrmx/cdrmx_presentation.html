@@ -1,0 +1,5 @@
+<cdrm-presentation id="{{self.id}}"
+    class="cdrmx-presentation {{self.options.get_css_classes(self.is_presentation_mode)}}"
+    {{self.options.get_html_data_attrs()}} data-cdrmx-presentation-mode="{{is_presentation_mode}}">
+    {{children}}
+</cdrm-presentation>

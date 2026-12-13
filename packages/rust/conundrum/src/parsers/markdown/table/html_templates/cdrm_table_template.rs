@@ -30,33 +30,36 @@ pub struct CDRMTableTemplate {
 }
 
 impl CDRMTableTemplate {
+    #[cfg(target_arch = "wasm32")]
+    fn get_csv_string(df: CDRMDataFrame, state: ArcState) -> String {
+        let _ = (df, state);
+        String::from("\"\"")
+    }
+
+    #[cfg(not(target_arch = "wasm32"))]
     fn get_csv_string(mut df: CDRMDataFrame, state: ArcState) -> String {
-        if cfg!(target_arch = "wasm32") {
-            String::from("\"\"")
-        } else {
-            let s = std::sync::Arc::clone(&state);
-            df.to_csv_string(s)
-                .and_then(|s| {
-                    s.to_quoted_string().map_err(|e| {
-                        let s = Arc::clone(&state);
-                        let mut sa = s.write_arc();
-                        sa.push_warning(ConundrumError::from_msg_and_details(
-                            "Table Error",
-                            format!(
-                                "Conundrum failed to parse a table with the following error: {:?}",
-                                e
-                            )
-                            .as_str(),
-                        ));
-                        drop(sa);
-                        winnow::error::ErrMode::Cut(ConundrumErrorVariant::TableError(format!(
-                            "{:?}",
+        let s = std::sync::Arc::clone(&state);
+        df.to_csv_string(s)
+            .and_then(|s| {
+                s.to_quoted_string().map_err(|e| {
+                    let s = Arc::clone(&state);
+                    let mut sa = s.write_arc();
+                    sa.push_warning(ConundrumError::from_msg_and_details(
+                        "Table Error",
+                        format!(
+                            "Conundrum failed to parse a table with the following error: {:?}",
                             e
-                        )))
-                    })
+                        )
+                        .as_str(),
+                    ));
+                    drop(sa);
+                    winnow::error::ErrMode::Cut(ConundrumErrorVariant::TableError(format!(
+                        "{:?}",
+                        e
+                    )))
                 })
-                .unwrap_or(String::from("\"\""))
-        }
+            })
+            .unwrap_or(String::from("\"\""))
     }
     fn render_caption(caption: Option<Children>, state: ArcState) -> Option<String> {
         caption.as_ref().cloned().and_then(|c| {

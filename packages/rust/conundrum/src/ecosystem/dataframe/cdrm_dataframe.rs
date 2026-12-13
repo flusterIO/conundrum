@@ -1,7 +1,10 @@
+#[cfg(not(target_arch = "wasm32"))]
 use std::sync::Arc;
 
+#[cfg(not(target_arch = "wasm32"))]
 use polars::io::{SerWriter, csv::write::CsvWriter};
 
+#[cfg(not(target_arch = "wasm32"))]
 use crate::lang::runtime::{
     state::{
         conundrum_error::ConundrumError,
@@ -10,8 +13,15 @@ use crate::lang::runtime::{
     traits::conundrum_input::ArcState,
 };
 
+#[cfg(not(target_arch = "wasm32"))]
 pub struct CDRMDataFrame(pub polars::frame::DataFrame);
 
+// The browser table renderer currently uses an empty CSV payload, so it does not
+// need to construct or serialize a Polars dataframe.
+#[cfg(target_arch = "wasm32")]
+pub struct CDRMDataFrame;
+
+#[cfg(not(target_arch = "wasm32"))]
 impl CDRMDataFrame {
     pub fn to_csv_string(&mut self, state: ArcState) -> ConundrumModalResult<String> {
         let mut buf = Vec::new();
@@ -44,5 +54,12 @@ impl CDRMDataFrame {
             winnow::error::ErrMode::Cut(ConundrumErrorVariant::TableError(format!("{:?}", e)))
         })?;
         Ok(csv_string)
+    }
+}
+
+#[cfg(target_arch = "wasm32")]
+impl CDRMDataFrame {
+    pub fn empty() -> Self {
+        Self
     }
 }

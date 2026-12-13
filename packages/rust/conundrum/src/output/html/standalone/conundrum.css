@@ -1400,6 +1400,9 @@
   .h-full {
     height: 100%;
   }
+  .h-screen {
+    height: 100vh;
+  }
   .max-h-0 {
     max-height: calc(var(--spacing) * 0);
   }
@@ -1435,6 +1438,9 @@
   }
   .max-h-full {
     max-height: 100%;
+  }
+  .max-h-screen {
+    max-height: 100vh;
   }
   .min-h-24 {
     min-height: calc(var(--spacing) * 24);
@@ -1502,6 +1508,9 @@
   .w-full {
     width: 100%;
   }
+  .w-screen {
+    width: 100vw;
+  }
   .max-w-\[32px\] {
     max-width: 32px;
   }
@@ -1549,6 +1558,9 @@
   }
   .max-w-full {
     max-width: 100%;
+  }
+  .max-w-screen {
+    max-width: 100vw;
   }
   .min-w-0 {
     min-width: calc(var(--spacing) * 0);

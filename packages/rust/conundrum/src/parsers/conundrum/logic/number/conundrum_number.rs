@@ -54,62 +54,79 @@ impl ConundrumLogicParser for ConundrumNumber {
     fn parse_conundrum(input: &mut ConundrumInput) -> ConundrumModalResult<ConundrumNumber> {
         let start = input.input.checkpoint();
         // A leading minus sign, e.g. `xMin={-2}`.
-        let negative = opt('-').parse_next(input).inspect_err(|_| {
-                                                     input.input.reset(&start);
-                                                 })?
-                                                 .is_some();
-        let res = take_till(1.., |c| !AsChar::is_dec_digit(c) && c != '.').verify_map(|s| {
-                      let mut nested_input = ConundrumInput {
-                input: s,
-                state: Arc::new(RwLock::new(ParseState {
-                    data: MdxParsingResult::from_initial_mdx_content(s),
-..Default::default()
-                }))
-            };
-                      let nested_checkpoint = nested_input.input.checkpoint();
-                      let n_int = conundrum_int.parse_next(&mut nested_input);
-                      if n_int.is_ok() && nested_input.input.is_empty() {
-                          return n_int.ok();
-                      } else {
-                          nested_input.input.reset(&nested_checkpoint);
-                      }
-                      let n_float = conundrum_float.parse_next(&mut nested_input);
-                      if nested_input.input.is_empty() {
-                          n_float.ok()
-                      } else {
-                          None
-                      }
-                  })
-                  .parse_next(input)
-                  .inspect_err(|_| {
-                      input.input.reset(&start);
-                  })?;
+        let negative = opt('-')
+            .parse_next(input)
+            .inspect_err(|_| {
+                input.input.reset(&start);
+            })?
+            .is_some();
+        let res = take_till(1.., |c| !AsChar::is_dec_digit(c) && c != '.')
+            .verify_map(|s| {
+                let mut nested_input = ConundrumInput {
+                    input: s,
+                    state: Arc::new(RwLock::new(ParseState {
+                        data: MdxParsingResult::from_initial_mdx_content(s),
+                        ..Default::default()
+                    })),
+                };
+                let nested_checkpoint = nested_input.input.checkpoint();
+                let n_int = conundrum_int.parse_next(&mut nested_input);
+                if n_int.is_ok() && nested_input.input.is_empty() {
+                    return n_int.ok();
+                } else {
+                    nested_input.input.reset(&nested_checkpoint);
+                }
+                let n_float = conundrum_float.parse_next(&mut nested_input);
+                if nested_input.input.is_empty() {
+                    n_float.ok()
+                } else {
+                    None
+                }
+            })
+            .parse_next(input)
+            .inspect_err(|_| {
+                input.input.reset(&start);
+            })?;
         Ok(if negative { res.negated() } else { res })
     }
 }
 impl FromJsxPropsOptional for ConundrumNumber {
-    fn from_jsx_props(props: &crate::parsers::conundrum::logic::object::object::ConundrumObject,
-                      key: &str)
-                      -> ConundrumModalResult<Self>
-        where Self: Sized {
+    fn from_jsx_props(
+        props: &crate::parsers::conundrum::logic::object::object::ConundrumObject,
+        key: &str,
+    ) -> ConundrumModalResult<Self>
+    where
+        Self: Sized,
+    {
         if let Ok(res) = ConundrumInt::from_jsx_props(&props, &key) {
             Ok(ConundrumNumber::Int(res))
         } else if let Ok(from_float) = ConundrumFloat::from_jsx_props(&props, &key) {
             Ok(ConundrumNumber::Float(from_float))
         } else {
-            Err(
-                ErrMode::Backtrack(ConundrumErrorVariant::InternalParserError(ConundrumError::from_msg_and_details("Invalid property", format!("The `{}` key expects a number but found something else.", key).as_str())))
-            )
+            Err(ErrMode::Backtrack(
+                ConundrumErrorVariant::InternalParserError(ConundrumError::from_msg_and_details(
+                    "Invalid property",
+                    format!(
+                        "The `{}` key expects a number but found something else.",
+                        key
+                    )
+                    .as_str(),
+                )),
+            ))
         }
     }
 }
 
 impl Display for ConundrumNumber {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{}", match self {
-            ConundrumNumber::Float(f) => f.0.to_string(),
-            ConundrumNumber::Int(n) => n.0.to_string(),
-        })
+        write!(
+            f,
+            "{}",
+            match self {
+                ConundrumNumber::Float(f) => f.0.to_string(),
+                ConundrumNumber::Int(n) => n.0.to_string(),
+            }
+        )
     }
 }
 
@@ -127,6 +144,13 @@ impl ConundrumNumber {
         match self {
             ConundrumNumber::Int(n) => n.0 as f64,
             ConundrumNumber::Float(n) => n.0,
+        }
+    }
+
+    pub fn as_integer<T: From<i64>>(&self) -> ConundrumModalResult<T> {
+        match self {
+            ConundrumNumber::Int(n) => Ok(T::from(n.0)),
+            ConundrumNumber::Float(n) => Err(ErrMode::Cut(ConundrumErrorVariant::NotAnInteger)),
         }
     }
 
@@ -161,8 +185,14 @@ mod tests {
     fn parses_int() {
         let mut input = wrap_test_conundrum_content("31415");
         let res = ConundrumNumber::parse_conundrum(&mut input).expect("Parses a valid number");
-        assert!(matches!(res, ConundrumNumber::Int(_)), "Finds an int when one is present.");
-        assert!(res.is_int_and(|n| *n == 31415), "Finds the proper integer value");
+        assert!(
+            matches!(res, ConundrumNumber::Int(_)),
+            "Finds an int when one is present."
+        );
+        assert!(
+            res.is_int_and(|n| *n == 31415),
+            "Finds the proper integer value"
+        );
     }
     #[test]
     fn parses_negative_numbers() {
@@ -176,7 +206,10 @@ mod tests {
         let mut input = wrap_test_conundrum_content("3.1415");
         let res = ConundrumNumber::parse_conundrum(&mut input).expect("Parses a valid number");
         println!("Res: {:#?}", res);
-        assert!(matches!(res, ConundrumNumber::Float(_)), "Finds a float when one is present.");
+        assert!(
+            matches!(res, ConundrumNumber::Float(_)),
+            "Finds a float when one is present."
+        );
         #[allow(clippy::approx_constant)]
         let is_float_value = res.is_float_and(|n| *n == 3.1415);
         assert!(is_float_value, "Finds the proper float value");

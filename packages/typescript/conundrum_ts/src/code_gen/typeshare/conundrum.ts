@@ -874,6 +874,7 @@ export interface FrontMatterResult {
 	topic?: string;
 	subject?: string;
 	summary?: string;
+	presentation_mode?: boolean;
 }
 
 export interface BlogFileSummary {
@@ -885,6 +886,54 @@ export interface BlogFileSummary {
 	tags: string[];
 	relative_path: string;
 	front_matter?: FrontMatterResult;
+}
+
+export interface CDRMXOptions {
+	default_allow_overflow_x: ConundrumBoolean;
+	default_allow_overflow_y: ConundrumBoolean;
+	initial_slide_index: number;
+}
+
+export interface CDRMXParseState {
+	presentation_id: DOMId;
+	presentation_mode: boolean;
+	ordered_slide_ids: DOMId[];
+}
+
+export interface CDRMXPresentationComponent {
+	id: DOMId;
+	options: CDRMXOptions;
+	children: Children;
+}
+
+export interface CDRMXSlideClasses {
+	/** The primary slide container, the section element. */
+	section: string;
+	/** The nested container. Used for centering the nested content when requested. */
+	container: string;
+}
+
+export enum ForcedColorScheme {
+	Light = "Light",
+	Dark = "Dark",
+}
+
+export interface CDRMXSlideOptions {
+	allow_overflow_x: ConundrumBoolean;
+	allow_overflow_y: ConundrumBoolean;
+	force_color_scheme?: ForcedColorScheme;
+	center_body: ConundrumBoolean;
+	/**
+	 * If set, the slide will automatically progress to the next index after this duration in
+	 * seconds.
+	 */
+	duration?: number;
+}
+
+export interface CDRMXSlideComponent {
+	id: DOMId;
+	options: CDRMXSlideOptions;
+	children: Children;
 }
 
 /**
@@ -1620,6 +1669,10 @@ export type MarkdownLinkTarget =
 	/** This currently only supports linking to id's on the same page. */
 	| { tag: "DomId", content: DOMId }
 	| { tag: "NoteId", content: string }
+	| { tag: "CDRMXSlide", content: {
+        href: string,
+        children: string
+    } }
 	/** `audio:<id>@<time>`: a moment in an audio recording, played by the host app. */
 	| { tag: "AudioTimestamp", content: AudioTimestampLink }
 	/**
@@ -1984,6 +2037,8 @@ export enum EmbeddableComponentName {
 	LinePlot3D = "LinePlot3D",
 	ScatterPlot3D = "ScatterPlot3D",
 	SurfacePlot = "SurfacePlot",
+	CDRMX = "CDRMX",
+	CDRMXSlide = "CDRMXSlide",
 }
 
 export enum SupportedCodeBlockTheme {
@@ -2662,6 +2717,7 @@ export enum AutoInsertedComponentName {
 	AutoInsertedMathBlock = "AutoInsertedMathBlock",
 	AutoInsertedMarkdownLink = "AutoInsertedMarkdownLink",
 	AutoInsertedMarkdownParagraph = "AutoInsertedMarkdownParagraph",
+	CDRMXSlideLink = "AutoInsertedMarkdownParagraph",
 }
 
 export enum CdrmEnvVariable {
@@ -2780,7 +2836,13 @@ export type ConundrumErrorVariant =
 	| { tag: "SerializationError", content: {
 	entity_name: string;
 }}
-	| { tag: "TableError", content: string };
+	| { tag: "TableError", content: string }
+	| { tag: "GeneralRenderError", content: {
+	component_name: AnyComponentName;
+	error_string: string;
+}}
+	| { tag: "CDRMXSlideNotFound", content: DOMId }
+	| { tag: "NotAnInteger", content?: undefined };
 
 export type ConundrumFSError = 
 	| { tag: "GeneralFSError", content?: undefined }
@@ -2916,6 +2978,8 @@ export enum EmbeddableComponentId {
 	LinePlot3D = "line-plot-3d",
 	ScatterPlot3D = "scatter-plot-3d",
 	SurfacePlot = "surface-plot",
+	CDRMX = "cdrmx-presentation",
+	CDRMXSlide = "cdrmx-slide",
 }
 
 /**

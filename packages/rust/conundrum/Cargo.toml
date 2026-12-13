@@ -160,15 +160,14 @@ fake = { workspace = true, features = ["derive"] }
 cfg-if = "1.0.4"
 dirs = "6.0.0"
 include_directory = "0.1.1"
-polars = { version = "0.55.2", features = ["csv", "describe", "json", "serde", "sql"] }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+polars = { version = "0.55.2", features = ["csv", "describe", "json", "serde", "sql"] }
 uniffi = { version="=0.29.5", features = ["tokio", "cli"], optional = true }
 tokio = { version = "1.0", features = ["full"] }
 ratatui = "0.30.2"
 katex-rs = { version = "0.2.4", features = ["backtrace"]}
 rand = "0.10.1"
-polars = "0.55.2"
 text-splitter = { version = "0.30.1", features = ["markdown", "code"] }
 lightningcss = { version = "1.0.0-alpha.71", features = ["serde", "serde_json", "substitute_variables"] }
 tower-lsp = "0.20.0"

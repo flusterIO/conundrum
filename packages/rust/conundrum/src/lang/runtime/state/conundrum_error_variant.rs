@@ -11,7 +11,9 @@ use crate::{
     lang::runtime::{
         state::conundrum_error::ConundrumError, traits::conundrum_input::ConundrumInput,
     },
-    output::general::component_constants::any_component_id::AnyComponentName,
+    output::{
+        general::component_constants::any_component_id::AnyComponentName, html::dom::dom_id::DOMId,
+    },
 };
 
 #[typeshare::typeshare]
@@ -114,6 +116,12 @@ pub enum ConundrumErrorVariant {
         component_name: AnyComponentName,
         error_string: String,
     },
+    #[error("Conundrum failed to find a slide with the following id: {0}")]
+    CDRMXSlideNotFound(DOMId),
+    #[error(
+        "Conundrum found a number that it expected to be an integer, but found something else."
+    )]
+    NotAnInteger,
 }
 
 impl From<ErrMode<ConundrumErrorVariant>> for ConundrumErrorVariant {

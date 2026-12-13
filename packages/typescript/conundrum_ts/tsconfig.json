@@ -31,7 +31,8 @@
         "types": [
             "*"
         ],
-        "noUncheckedSideEffectImports": false
+        "noUncheckedSideEffectImports": false,
+        "experimentalDecorators": true
     },
     "exclude": [
         "dist",

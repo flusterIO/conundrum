@@ -1,6 +1,7 @@
 use rspc::Procedure;
 use std::sync::Arc;
 
+use conundrum_db::vector::models::ecosystem_data::server_state::server_state::ServerState;
 use conundrum_lang::{
     ai::models::{
         chat::{
@@ -14,12 +15,11 @@ use conundrum_lang::{
     },
     ecosystem::{
         db::db_traits::{db_entity::DBSchema, entity_crud::EntityCRUD},
-        error_handling::server_error::ServerError,
+        error_handling::{db_error::DatabaseError, server_error::ServerError},
     },
     lang::lib::std_lib_impls::json_string::QuotedString,
     lifted_models::primitives::db_id::DatabaseId,
 };
-use conundrum_db::vector::models::ecosystem_data::server_state::server_state::ServerState;
 
 pub fn get_chat_conversation_crud() -> rspc::Router<Arc<ServerState>> {
     rspc::Router::<std::sync::Arc<conundrum_db::vector::models::ecosystem_data::server_state::server_state::ServerState>>::new().procedure("get_by_predicate",Procedure::<std::sync::Arc<conundrum_db::vector::models::ecosystem_data::server_state::server_state::ServerState>,conundrum_db::vector::parameters::general::general_query::GeneralQuery,Vec<ChatConversation>>::builder::<conundrum_lang::ecosystem::error_handling::server_error::ServerError>().query(|state: std::sync::Arc<ServerState>,params: conundrum_db::vector::parameters::general::general_query::GeneralQuery|async move {
@@ -47,8 +47,8 @@ pub fn get_chat_conversation_crud() -> rspc::Router<Arc<ServerState>> {
             })?;
             Ok(())
         })).procedure("delete_conversation", Procedure::<Arc<ServerState>, DatabaseId, ()>::builder::<conundrum_lang::ecosystem::error_handling::server_error::ServerError>().mutation(|state: std::sync::Arc<ServerState>, params: DatabaseId | async move {
-        let predicate = format!("convo_id = {}", params.to_quoted_string()?);
-            <ChatConversation as EntityCRUD<<ChatConversation as DBSchema>::PartialUpdateType>>::delete_by_predicate(format!("id = {}", &params.to_quoted_string()?).as_str(), state.db.clone()).await?;
+        let predicate = format!("convo_id = {}", params.to_quoted_string().map_err(DatabaseError::ConundrumError)?);
+            <ChatConversation as EntityCRUD<<ChatConversation as DBSchema>::PartialUpdateType>>::delete_by_predicate(format!("id = {}", &params.to_quoted_string().map_err(DatabaseError::ConundrumError)?).as_str(), state.db.clone()).await?;
             <UserMessage as EntityCRUD<<UserMessage as DBSchema>::PartialUpdateType>>::delete_by_predicate(predicate.as_str(), state.db.clone()).await?;
             <AIMessage as EntityCRUD<<AIMessage as DBSchema>::PartialUpdateType>>::delete_by_predicate(predicate.as_str(), state.db.clone()).await?;
             <ReasoningBlock as EntityCRUD<<ReasoningBlock as DBSchema>::PartialUpdateType>>::delete_by_predicate(predicate.as_str(), state.db.clone()).await?;

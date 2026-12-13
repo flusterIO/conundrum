@@ -4,13 +4,15 @@ use crate::commands::{
     parse_conundrum::parse_conundrum, server::run_server::run_server, watch::watch_directory,
 };
 use clap::{Parser, Subcommand};
-use conundrum_config::{ecosystem::project::project_config::ProjectConfig, traits::config_file::ConfigFile};
+use conundrum_config::{
+    ecosystem::project::project_config::ProjectConfig, traits::config_file::ConfigFile,
+};
 mod commands;
-mod note_datasets;
-mod repl;
 mod environments;
 mod errors;
 mod models;
+mod note_datasets;
+mod repl;
 #[cfg(feature = "tui")]
 mod terminal_images;
 #[cfg(feature = "tui")]
@@ -30,7 +32,7 @@ struct Args {
 
 #[derive(Subcommand, Debug)]
 enum Commands {
-    ParseSingleFile {
+    ToHtml {
         file_path: String,
         output: String,
     },
@@ -79,18 +81,21 @@ enum Commands {
 #[tokio::main]
 async fn main() {
     let args = Args::parse();
-    pretty_env_logger::formatted_builder().filter_level(args.verbose.log_level_filter()).init();
+    pretty_env_logger::formatted_builder()
+        .filter_level(args.verbose.log_level_filter())
+        .init();
     match &args.command {
-        Some(Commands::ParseSingleFile { file_path,
-                                        output, }) => {
-            let _ = parse_conundrum(file_path.as_str(), output.as_str()).await;
+        Some(Commands::ToHtml { file_path, output }) => {
+            if let err = parse_conundrum(file_path.as_str(), output.as_str()).await {
+                log::error!("Conundrum Error: {:?}", err);
+            }
         }
         Some(Commands::InitializeLocalEnvironment) => {
             if let Err(err) = initialize_local_environment().await {
                 log::error!("Environment Error: {:?}", err);
             }
         }
-        Some(Commands::CompileProject { config, }) => match ProjectConfig::read(config) {
+        Some(Commands::CompileProject { config }) => match ProjectConfig::read(config) {
             Ok(config) => {
                 let err = compile_directory(&config).await;
                 if err.is_err() {
@@ -98,18 +103,22 @@ async fn main() {
                 }
             }
             Err(err) => {
-                println!("There was an error parsing your config. Conundrum is still in it's very early stages, so this might be an issue on our end and there unfortunately isn't much documentation yet. If you're familiar with Rust, you can examine the `ProjectConfig` type, as that is exactly the structure of the json file.\n\nError: {:#?}",
-                         err);
+                println!(
+                    "There was an error parsing your config. Conundrum is still in it's very early stages, so this might be an issue on our end and there unfortunately isn't much documentation yet. If you're familiar with Rust, you can examine the `ProjectConfig` type, as that is exactly the structure of the json file.\n\nError: {:#?}",
+                    err
+                );
             }
         },
-        Some(Commands::WatchDirectory { config, }) => {
+        Some(Commands::WatchDirectory { config }) => {
             if let Ok(config) = ProjectConfig::read(&config) {
                 let err = watch_directory(&config).await;
                 if err.is_err() {
                     eprintln!("Error: {:#?}", err.err());
                 }
             } else {
-                println!("There was an error parsing your config. Conundrum is still in it's very early stages, so this might be an issue on our end and there unfortunately isn't much documentation yet. If you're familiar with Rust, you can examine the `ProjectConfig` type, as that is exactly the structure of the json file.")
+                println!(
+                    "There was an error parsing your config. Conundrum is still in it's very early stages, so this might be an issue on our end and there unfortunately isn't much documentation yet. If you're familiar with Rust, you can examine the `ProjectConfig` type, as that is exactly the structure of the json file."
+                )
             }
         }
         Some(Commands::Repl { scripts }) => repl::rhai_repl::run(scripts.clone()),
@@ -125,7 +134,11 @@ async fn main() {
             }
         }
         #[cfg(feature = "tui")]
-        Some(Commands::Docs { keyword, short, no_images }) => {
+        Some(Commands::Docs {
+            keyword,
+            short,
+            no_images,
+        }) => {
             if let Err(err) = commands::docs::print_docs(keyword, *short, !no_images) {
                 eprintln!("{:#}", err);
             }

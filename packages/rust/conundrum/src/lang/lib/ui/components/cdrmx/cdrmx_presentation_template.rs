@@ -1,4 +1,4 @@
-use crate::{cdrmx::cdrmx_slide_options::CDRMXSlideOptions, output::html::dom::dom_id::DOMId};
+use crate::{cdrmx::cdrmx_options::CDRMXOptions, output::html::dom::dom_id::DOMId};
 
 #[derive(Debug, serde::Serialize, serde::Deserialize, Clone, askama::Template)]
 #[template(
@@ -9,7 +9,8 @@ use crate::{cdrmx::cdrmx_slide_options::CDRMXSlideOptions, output::html::dom::do
 pub struct CDRMXPresentationHTMLTemplate {
     pub id: DOMId,
     #[serde(default = "Default::default")]
-    pub options: CDRMXSlideOptions,
+    pub options: CDRMXOptions,
     #[serde(default = "String::new")]
     pub children: String,
+    pub is_presentation_mode: bool,
 }

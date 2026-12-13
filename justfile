@@ -13,6 +13,12 @@ default:
 fmt:
     cargo fmt --all
 
+# Compile currently focused test conundrum from root docs directory.
+compile_test_cdrm:
+    rm -rf {{justfile_directory()}}/docs/test_conundrum_content/cdrmx/output/
+    mkdir {{justfile_directory()}}/docs/test_conundrum_content/cdrmx/output
+    cargo run --bin cdrm to-html {{justfile_directory()}}/docs/test_conundrum_content/cdrmx/output/sample_cdrmx_presentation.cdrmx {{justfile_directory()}}/docs/test_conundrum_content/cdrmx/output/sample_cdrmx_presentation.html
+
 generate_readmes:
 	cd {{justfile_directory()}}/apps/conundrum_dashboard/src-tauri; cargo readme -o ../README.md
 	cd {{justfile_directory()}}/packages/rust/conundrum; cargo readme -o README.md

@@ -1,4 +1,5 @@
 pub mod audio_timestamp;
+pub mod cdrmx_slide_link;
 pub mod general_link_target;
 pub mod link_by_dom_id;
 pub mod markdown_link;

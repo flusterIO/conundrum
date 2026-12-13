@@ -23,6 +23,12 @@ impl Eq for ConundrumInt {
 
 }
 
+impl Default for ConundrumInt {
+    fn default() -> Self {
+        Self(0)
+    }
+}
+
 
 impl From<i32> for ConundrumInt {
     fn from(value: i32) -> Self {

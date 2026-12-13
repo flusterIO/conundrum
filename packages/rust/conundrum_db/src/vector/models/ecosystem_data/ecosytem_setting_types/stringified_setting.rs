@@ -38,8 +38,10 @@ pub struct EcosystemSettingEntity {
 
 impl IntoPartial<EcosystemSettingEntityPartial> for EcosystemSettingEntity {
     fn into_partial(&self) -> EcosystemSettingEntityPartial {
-        EcosystemSettingEntityPartial { key: self.key.clone(),
-                                        data: self.data.clone() }
+        EcosystemSettingEntityPartial {
+            key: self.key.clone(),
+            data: self.data.clone(),
+        }
     }
 }
 
@@ -48,23 +50,40 @@ impl TryFrom<EcosystemSettingModel> for EcosystemSettingEntity {
 
     fn try_from(value: EcosystemSettingModel) -> Result<Self, Self::Error> {
         let data = serde_json::to_string(&value.data).map_err(|e| {
-                                                         log::error!("Setting Serialization Error: {:#?}", e);
-                                                         DatabaseError::SerializationError
-                                                     })?;
-        Ok(EcosystemSettingEntity { key: value.key.clone(),
-                                    data })
+            log::error!("Setting Serialization Error: {:#?}", e);
+            DatabaseError::SerializationError
+        })?;
+        Ok(EcosystemSettingEntity {
+            key: value.key.clone(),
+            data,
+        })
     }
 }
 
 impl EcosystemSettingEntity {
-    pub async fn get_by_setting_key(key: UniqueSettingKey, db: DBClient) -> DatabaseResult<Option<Self>> {
-        <EcosystemSettingEntity as EntityCRUD< <EcosystemSettingEntity as DBSchema>::PartialUpdateType>>::get_one_by_predicate(Some(format!("key = {}",
-                                                                                 key.to_string().to_quoted_string()?)),
-                                                                    None,
-                                                                    db.clone()).await
+    pub async fn get_by_setting_key(
+        key: UniqueSettingKey,
+        db: DBClient,
+    ) -> DatabaseResult<Option<Self>> {
+        <EcosystemSettingEntity as EntityCRUD<
+            <EcosystemSettingEntity as DBSchema>::PartialUpdateType,
+        >>::get_one_by_predicate(
+            Some(format!(
+                "key = {}",
+                key.to_string()
+                    .to_quoted_string()
+                    .map_err(DatabaseError::ConundrumError)?
+            )),
+            None,
+            db.clone(),
+        )
+        .await
     }
 
     pub async fn save(&self, db: DBClient) -> DatabaseResult<()> {
-        <EcosystemSettingEntity as EntityCRUD< <EcosystemSettingEntity as DBSchema>::PartialUpdateType>>::merge_by_primary_key(vec![self.into_partial()], db.clone()).await
+        <EcosystemSettingEntity as EntityCRUD<
+            <EcosystemSettingEntity as DBSchema>::PartialUpdateType,
+        >>::merge_by_primary_key(vec![self.into_partial()], db.clone())
+        .await
     }
 }

@@ -1,3 +1,4 @@
+#[cfg(not(target_arch = "wasm32"))]
 use polars::prelude::*;
 use std::{ops::Index, sync::Arc};
 
@@ -135,6 +136,7 @@ impl MarkdownTable {
         Ok((heading, rows))
     }
 
+    #[cfg(not(target_arch = "wasm32"))]
     pub fn to_dataframe(&self, state: ArcState) -> ConundrumModalResult<CDRMDataFrame> {
         let mut serieses = Vec::new();
         for (i, h) in self.heading.0.iter().enumerate() {
@@ -154,6 +156,11 @@ impl MarkdownTable {
         DataFrame::new_infer_height(serieses)
             .map(CDRMDataFrame)
             .map_err(|e| ErrMode::Cut(ConundrumErrorVariant::TableError(format!("{:?}", e))))
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    pub fn to_dataframe(&self, _state: ArcState) -> ConundrumModalResult<CDRMDataFrame> {
+        Ok(CDRMDataFrame::empty())
     }
 }
 

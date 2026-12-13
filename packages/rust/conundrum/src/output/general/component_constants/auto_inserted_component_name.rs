@@ -5,10 +5,24 @@ use strum::IntoEnumIterator;
 use strum_macros::{Display, EnumIter};
 use typeshare::typeshare;
 
-use crate::lang::runtime::state::{conundrum_error::ConundrumError, conundrum_error_variant::ConundrumErrorVariant};
+use crate::lang::runtime::state::{
+    conundrum_error::ConundrumError, conundrum_error_variant::ConundrumErrorVariant,
+};
 
 #[typeshare]
-#[derive(Display, Default, Debug, EnumIter, Hash, PartialEq, Eq, Serialize, Deserialize, Clone, specta::Type)]
+#[derive(
+    Display,
+    Default,
+    Debug,
+    EnumIter,
+    Hash,
+    PartialEq,
+    Eq,
+    Serialize,
+    Deserialize,
+    Clone,
+    specta::Type,
+)]
 #[cfg_attr(feature = "uniffi", derive(uniffi::Enum))]
 pub enum AutoInsertedComponentName {
     #[serde(rename = "NoteLink")]
@@ -46,6 +60,9 @@ pub enum AutoInsertedComponentName {
     #[strum(to_string = "AutoInsertedMarkdownParagraph")]
     #[default]
     AutoInsertedMarkdownParagraph,
+    #[serde(rename = "AutoInsertedMarkdownParagraph")]
+    #[strum(to_string = "AutoInsertedMarkdownParagraph")]
+    CDRMXSlideLink,
 }
 
 impl FromStr for AutoInsertedComponentName {
@@ -57,6 +74,8 @@ impl FromStr for AutoInsertedComponentName {
                 return Ok(item);
             }
         }
-        Err(ConundrumErrorVariant::InternalParserError(ConundrumError::from_message("Fail to find auto inserted component. This aint good.")))
+        Err(ConundrumErrorVariant::InternalParserError(
+            ConundrumError::from_message("Fail to find auto inserted component. This aint good."),
+        ))
     }
 }

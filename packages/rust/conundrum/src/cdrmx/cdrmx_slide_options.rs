@@ -33,7 +33,7 @@ pub struct CDRMXSlideOptions {
     #[serde(default = "SerdeDefaults::default_none")]
     /// If set, the slide will automatically progress to the next index after this duration in
     /// seconds.
-    pub duration: Option<i64>,
+    pub duration: Option<i32>,
 }
 
 impl From<ConundrumObject> for CDRMXSlideOptions {
@@ -45,12 +45,14 @@ impl From<ConundrumObject> for CDRMXSlideOptions {
             force_color_scheme = Some(ForcedColorScheme::Light);
         }
 
+        let duration: Option<i32> = value.get_int("duration", None).ok().map(|x: i64| x as i32);
+
         CDRMXSlideOptions {
             allow_overflow_x: value.get_boolean("overflowX", None).unwrap_or_default(),
             allow_overflow_y: value.get_boolean("overflowY", None).unwrap_or_default(),
             force_color_scheme,
             center_body: value.get_boolean("centerContent", None).unwrap_or_default(),
-            duration: value.get_int("duration", None).ok(),
+            duration,
         }
     }
 }

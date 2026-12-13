@@ -12,4 +12,5 @@ pub struct CDRMXSlideHTMLTemplate {
     pub options: CDRMXSlideOptions,
     #[serde(default = "String::new")]
     pub children: String,
+    pub slide_index: u32,
 }

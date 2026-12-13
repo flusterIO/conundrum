@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use askama::Template;
+use winnow::error::ErrMode;
 
 use crate::{
     cdrmx::cdrmx_slide_options::CDRMXSlideOptions,
@@ -19,11 +20,7 @@ use crate::{
                 conundrum_error_variant::{ConundrumErrorVariant, ConundrumModalResult},
             },
             traits::{
-                conundrum_input::ArcState,
-                conundrum_template::{
-                    CDRMTemplatePossiblyRepresentable, CDRMTemplateRepresentableWithParam,
-                    HTMLTemplateRepresentable,
-                },
+                conundrum_input::ArcState, conundrum_template::CDRMTemplatePossiblyRepresentable,
                 fluster_component_result::ConundrumComponentResult,
                 html_js_component_result::HtmlJsComponentResult,
                 markdown_component_result::MarkdownComponentResult,
@@ -85,10 +82,18 @@ impl HtmlJsComponentResult for CDRMXSlideComponent {
 
 impl CDRMTemplatePossiblyRepresentable<CDRMXSlideHTMLTemplate> for CDRMXSlideComponent {
     fn to_cdrm_template(&self, state: ArcState) -> ConundrumModalResult<CDRMXSlideHTMLTemplate> {
+        let s = state.read_arc();
+        let idx: usize = match state.read_arc().cdrmx.as_ref().cloned() {
+            Some(x) => x.index_of_slide_id(self.id.clone()),
+            None => Err(ErrMode::Cut(ConundrumErrorVariant::CDRMXSlideNotFound(
+                self.id.clone(),
+            ))),
+        }?;
         Ok(CDRMXSlideHTMLTemplate {
             id: self.id.clone(),
             options: self.options.clone(),
             children: self.children.render(Arc::clone(&state))?,
+            slide_index: idx as u32,
         })
     }
 }
@@ -123,10 +128,6 @@ impl ConundrumComponent for CDRMXSlideComponent {
     where
         Self: Sized,
     {
-        let raw = match children.as_deref() {
-            Some([ParsedElement::Text(t)]) => t.clone(),
-            _ => String::new(),
-        };
         let c = match children {
             Some(s) => Children(s),
             None => {

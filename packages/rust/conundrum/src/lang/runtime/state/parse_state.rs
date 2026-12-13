@@ -422,7 +422,7 @@ impl ParseState {
         } else {
             CDRMXParseState {
                 presentation_id: self.dom.clone().new_id(),
-                is_presentation_mode: self
+                presentation_mode: self
                     .data
                     .front_matter
                     .as_ref()
