@@ -249,3 +249,26 @@ fn markdown_output_round_trips() {
     assert!(out.contains("| :--- | ---: |"), "{out}");
     assert!(out.contains("y \\| z"), "{out}");
 }
+
+/// A whole number among decimals in one column used to panic the dataframe conversion, which
+/// the apps reported as a threading error.
+#[test]
+fn a_whole_number_among_decimals_renders() {
+    let source = "| height_m | group_velocity_ms |\n| --- | --- |\n| 5.62 | 2.04332e+08 |\n| 7 | 2.04332e+08 |\n| 9.87 | 2.04332e+08 |\n";
+    let out = run_conundrum_lang(source);
+    assert!(out.contains("height_m"), "{out}");
+    assert!(out.contains("9.87"), "{out}");
+}
+
+fn run_conundrum_lang(content: &str) -> String {
+    conundrum_lang::lang::runtime::run_conundrum::run_conundrum(
+        conundrum_lang::lang::runtime::run_conundrum::ParseConundrumOptions {
+            content: content.to_string(),
+            target: conundrum_lang::lang::runtime::state::parse_state::ConundrumCompileTarget::Html,
+            trusted: true,
+            ..Default::default()
+        },
+    )
+    .expect("Compiles")
+    .content
+}
