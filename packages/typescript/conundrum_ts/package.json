@@ -2,7 +2,7 @@
     "name": "@conundrum/ts",
     "version": "0.0.9",
     "description": "Conundrum for the web: rendering, React components and the generated types.",
-    "license": "MIT",
+    "license": "SEE LICENSE IN LICENSE.md",
     "homepage": "https://github.com/flusterIO/conundrum",
     "repository": {
         "type": "git",

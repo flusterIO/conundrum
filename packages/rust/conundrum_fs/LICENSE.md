@@ -1,1218 +1,399 @@
-# World-Changing Technology License (WCTL) v1.0
+# The Conundrum License
 
-Copyright © 2026 Andrew C. Mueller (Conundrum)
+**World-Changing Technology License (WCTL), Version 2.0**
+
+Copyright © 2026 Andrew Charles Mueller. Contributions are copyright their respective Contributors.
+
+Effective **December 15, 2026**. This version replaces WCTL v1.0 for every copy of the Software obtained on or after that date.
 
 ---
 
-## Preamble
+## Plain-Language Summary
 
-This License is founded upon a simple proposition:
+_This summary is not part of the License. If it ever disagrees with the numbered sections, the numbered sections control._
 
-> **Technology should be free for people to use and learn from, while the economic value created by that technology should be shared fairly with the people who build it and, beyond that, directed toward improving the world.**
-
-The Software covered by this License is intentionally **source-available rather than traditional open source**.
-
-Every person should be free to:
-
-- use the Software;
-- study the Software;
-- copy the Software;
-- clone the Software;
-- fork the Software;
-- modify the Software;
-- experiment with the Software; and
-- operate their own private copy for Personal Use.
-
-The principal restriction is that the Software and technologies substantially derived from it may not be operated as a Hosted Service for third parties without a separate commercial license.
-
-This restriction exists because successful hosting of the Software may generate substantial economic value. The purpose of retaining that economic opportunity is not merely to enrich the project's owner. It is to establish an economic engine through which:
-
-1. Contributors receive fair compensation for the work they perform;
-2. the project remains capable of supporting its continued development;
-3. the people who create the technology participate in its success; and
-4. economic value beyond the reasonable compensation of Contributors can ultimately be directed toward charitable purposes.
-
-The project further establishes an AI-governed contribution system intended to make decisions as impartially, transparently, and consistently as reasonably possible.
-
-That AI governance is subordinate to the project's foundational ethical principles, which are recorded in the immutable `soul.md` (available [here](https://flusterapp.com/soul)) described in this License.
-
-This License should be interpreted in favor of those purposes.
-
-This License is **not an OSI-approved open-source license**.
+- **Conundrum is free for you.** Download it, read it, build it, run it, change it, and learn from it, for yourself or inside your own organization, without paying anyone or asking permission.
+- **Sharing Conundrum requires a license.** You may not give copies of Conundrum, or of anything built from its code, to anyone else, whether as a public fork, a package, an app, or a bundled product, and you may not run it as a service for other people, unless you hold a written Distribution License. Distributing without one violates this License and infringes copyright.
+- **Forks for contributing are allowed.** You may keep a public fork for the sole purpose of sending changes back to Conundrum.
+- **What you write is yours.** Your notes and documents, and the HTML, PDFs, and other files Conundrum generates from them, belong to you. Publishing your own website with Conundrum is not distribution. Running a blogging platform where other people publish with Conundrum is.
+- **Fluster is separate.** Fluster is the Founder's own proprietary application. It is not covered by this License.
+- **Money that comes in is shared.** Money Conundrum earns pays the people whose work built it, according to the effort and engineering judgment that work required, up to an income limit of $100,000 per person per year (in 2026 dollars). Projects Conundrum depends on may receive grants. Everything beyond that goes to charity.
+- **Character matters.** People who show prejudice, harass others, act with extreme greed, try to get around this License, or lie about their income are not paid.
+- **An AI applies these rules** live and in public once a year, bound by the principles in [`soul.md`](https://flusterapp.com/soul).
 
 ---
 
 # 1. Definitions
 
-## 1.1 "Software"
+**1.1 "Software"** or **"Conundrum"** means the contents of the Canonical Repository, including source code, documentation, grammars, schemas, assets, prompts, tests, and build configuration, together with every package, binary, or other artifact the Project publishes from it, in any version released on or after the effective date of this License. It does not include Third-Party Components (Section 18).
 
-"Software" means this project and all source code, documentation, configuration,
-assets, schemas, interfaces, models, prompts, automation, tests, and other
-materials distributed under this License.
+**1.2 "Canonical Repository"** means `https://github.com/flusterIO/conundrum`, or any successor repository the Project publicly designates.
 
-## 1.2 "Contributor"
+**1.3 "Founder"** means Andrew Charles Mueller (also written Andrew C. Mueller), who created Conundrum and wrote `soul.md`.
 
-"Contributor" means any individual or legal entity that submits a Contribution
-which is accepted into the canonical repository.
+**1.4 "Project"** means the Founder, or a successor steward appointed under Section 17, acting as licensor of the Software and administrator of this License.
 
-## 1.3 "Contribution"
+**1.5 "You"** means any individual or Organization exercising rights under this License.
 
-"Contribution" means any code, documentation, test, configuration, design,
-algorithm, artwork, infrastructure change, security improvement, bug fix,
-architectural change, or other material intentionally submitted for inclusion in
-the canonical project.
+**1.6 "Organization"** means a company, nonprofit, school, university, government body, or other legal entity, together with the entities it controls, that control it, or that are under common control with it.
 
-## 1.4 "Commit"
+**1.7 "Derivative Work"** means any work that contains, or is derived from, any substantial portion of the Software, whether modified or not. This includes ports, translations into other programming languages, and works that bundle, statically link, or embed the Software.
 
-"Commit" means a Git commit containing a Contribution to the canonical repository.
+**1.8 "Distribute"** means either of the following:
 
-## 1.5 "Pull Request"
+1. making a copy of the Software or a Derivative Work, in source or compiled form, available to anyone other than You, whether free or paid, publicly or privately. Examples include publishing it in a public repository, a package registry, an app store, a download, or a container image, or including it in a product given or sold to others; or
+2. Providing it as a Service.
 
-"Pull Request" means a proposed change submitted through the project's
-designated source-control system.
+**1.9 "Provide as a Service"** means making the functionality of the Software or a Derivative Work available to people other than You, so that they can create, edit, compile, render, store, search, or publish **their own** content with it. Examples include a blogging or publishing platform, a hosted note-taking application, a document-conversion API, and managed hosting of Conundrum for customers.
 
-## 1.6 "Canonical Repository"
+**1.10 "Personal Use"** means use by an individual for themselves, or use inside an Organization by its own employees and contractors acting on its behalf, that does not involve Distribution.
 
-"Canonical Repository" means the repository officially designated by the project
-as the authoritative repository for the Software.
+**1.11 "Output"** means content You create with the Software, together with the files the Software generates from that content, such as HTML, PDF, images, and data.
 
-## 1.7 "Derivative Technology"
+**1.12 "Contribution"** means code, documentation, design, tests, or other material that is submitted to and accepted into the Canonical Repository. **"Contributor"** means an individual who made a Contribution.
 
-"Derivative Technology" means:
+**1.13 "Contribution Fork"** means a publicly visible copy of the Canonical Repository that meets the conditions of Section 5.
 
-1. the Software;
-2. a modified or adapted version of the Software;
-3. software incorporating a substantial portion of the Software;
-4. software whose principal functionality is substantially derived from the
-   Software; or
-5. a Hosted Service whose operation depends materially upon the Software or a
-   Derivative Technology.
+**1.14 "Distribution License"** means a separate written license granted by the Project that permits Distribution.
 
-Mere interoperability with the Software, without incorporating or substantially
-deriving from it, does not by itself constitute Derivative Technology.
+**1.15 "Revenue"** means all money the Project receives because of the Software, including Distribution License fees (including fees paid by Fluster under Section 7) and donations or sponsorships made specifically to Conundrum, minus Operating Costs.
 
-## 1.8 "Personal Use"
+**1.16 "Operating Costs"** means taxes, payment-processing fees, refunds, and the reasonable legal, accounting, infrastructure, and AI costs needed to operate the Project and administer this License. Operating Costs are published in the Annual Report.
 
-"Personal Use" means use by a person or organization for private development,
-learning, experimentation, research, evaluation, education, or operation that
-does not make the Software available as a service to third parties.
+**1.17 "Income Threshold"** means **$100,000 USD per calendar year** in 2026 dollars. It is adjusted each January by the change in the United States Consumer Price Index for All Urban Consumers (CPI-U), or a successor index. This figure approximates the average software developer salary before the contraction of the software industry in the mid-2020s. It is used in place of current market salary data.
 
-## 1.9 "Hosted Service"
+**1.18 "Annual Income"** means an individual's total gross income from all sources for a calendar year, including payments under this License and, for the Founder, income from Fluster.
 
-"Hosted Service" means making the Software or a Derivative Technology available
-to third parties through a network, API, web application, cloud service, remote
-execution environment, managed service, or substantially similar mechanism.
+**1.19 "Income Room"** means the Income Threshold minus an individual's Annual Income for the year, or zero if that result is negative.
 
-A Hosted Service exists whether or not the operator charges money.
+**1.20 "AI Governance System"** means the artificial-intelligence system designated under Section 9.
 
-## 1.10 "Qualifying Revenue"
+**1.21 "Annual Distribution"** means the yearly process described in Section 10.
 
-"Qualifying Revenue" means revenue actually received from:
+**1.22 "Upstream Project"** means a third-party project that the Software depends on or incorporates, such as its parser library, its symbolic-mathematics libraries, or its plotting libraries.
 
-- commercial hosting of the Software;
-- commercial hosting of a Derivative Technology;
-- commercial licensing of the Software;
-- commercial licensing of a Derivative Technology;
-- paid services substantially based upon the Software; or
-- another commercial exploitation of the Software or Derivative Technology
-  designated by the project as part of its commercial ecosystem.
+**1.23 "`soul.md`"** means the founding ethical document of Conundrum, published in the Canonical Repository and at `https://flusterapp.com/soul`.
 
-Taxes, refunds, payment reversals, and amounts legally required to be remitted to
-third parties shall not constitute Qualifying Revenue.
-
-## 1.11 "Financial Year"
-
-"Financial Year" means the twelve-month accounting period designated by the
-project.
-
-## 1.12 "AI Governance System"
-
-"AI Governance System" means the automated artificial-intelligence systems
-designated by the project to evaluate Contributions, review Pull Requests,
-maintain contribution records, and perform other governance functions under this
-License.
-
-## 1.13 "soul.md"
-
-"`soul.md` means the foundational ethical document created by the Founder and
-included in the Canonical Repository, describing the benevolent purpose,
-compassionate principles, ethical commitments, and intended character of the
-project.
-
-## 1.14 "Founder"
-
-"Founder" means Andrew C. Mueller, the person who originally established the project
-and authored the foundational `soul.md`.
-
-## 1.15 "Contribution Pool"
-
-"Contribution Pool" means the portion of Qualifying Revenue designated for
-distribution to Contributors pursuant to this License.
+**1.24 "Fluster"** means the Founder's proprietary software and services, which are separate from the Software and are not covered by this License.
 
 ---
 
-# 2. Grant of Rights
+# 2. What You May Do Without Asking
 
-Subject to the terms of this License, every person receives a worldwide,
-royalty-free, non-exclusive license to:
+Subject to this License, the Project grants You a worldwide, royalty-free, non-exclusive, non-transferable license to:
 
-- use the Software;
-- inspect the Software;
-- copy the Software;
-- clone the Software;
-- fork the Software;
-- modify the Software;
-- create Derivative Technology for Personal Use;
-- compile the Software;
-- experiment with the Software;
-- use the Software for education and research; and
-- redistribute copies and modifications for Personal Use.
+1. obtain the Software from the Canonical Repository or from the Project's official package releases;
+2. use, run, and compile the Software for Personal Use;
+3. read and study the Software, modify it, and create Derivative Works for Personal Use;
+4. keep private copies and private forks indefinitely;
+5. maintain a Contribution Fork;
+6. quote reasonable excerpts of the Software for teaching, commentary, criticism, bug reports, and research publications;
+7. declare the Software's official packages as dependencies in Your own source code, provided You do not Distribute the Software Yourself. Distributing a compiled program that contains the Software **is** Distribution;
+8. allow people and automated systems, including AI systems, to read, index, and learn from the publicly available Software and its documentation; and
+9. create and publish Output as described in Section 3.
 
-No payment to the project is required merely to exercise these rights.
+To the extent the Founder holds patent rights that would be infringed by these permitted uses, the Founder grants You a license under those rights for these permitted uses only.
 
----
-
-# 3. Freedom of Personal Use
-
-You may create unlimited private forks and modified versions of the Software.
-
-You may:
-
-- modify any portion of the Software;
-- remove functionality;
-- add functionality;
-- replace components;
-- integrate other technologies;
-- experiment with alternative implementations; and
-- maintain a private version indefinitely.
-
-You are not required to contribute modifications back to the project.
-
-You may publish source code for your modifications, provided that such publication
-does not itself constitute operation of the Software or a Derivative Technology
-as a Hosted Service.
+No payment is required to exercise these rights.
 
 ---
 
-# 4. Prohibition on Hosted Services
+# 3. Your Content and Output Belong to You
 
-Without a separate commercial license, you may not:
+Content You create with the Software belongs to You. The Output the Software generates from Your content belongs to You and is not a Derivative Work.
 
-1. operate the Software as a Hosted Service;
-2. operate a Derivative Technology as a Hosted Service;
-3. provide the Software as SaaS;
-4. provide access to the Software through a public API;
-5. provide managed instances of the Software;
-6. operate the Software for customers or other third parties;
-7. charge for access to a Hosted Service based substantially upon the Software;
-8. monetize access to a Hosted Service through advertising or similar means; or
-9. otherwise commercially operate the Software or Derivative Technology as a
-   service for third parties.
+Output may include stylesheets, scripts, fonts, or other runtime assets that the Software inserts so that the Output displays correctly. You may Distribute those runtime assets only as part of Your Output.
 
-This restriction applies regardless of whether the Hosted Service is:
-
-- paid;
-- free;
-- donation supported;
-- advertising supported;
-- subscription based;
-- usage based; or
-- otherwise monetized.
-
-The restriction exists because commercial hosting may generate substantial
-economic value that the project intends to use for the purposes described in
-this License.
+Publishing a website, blog, or documentation site that presents content written by You or Your Organization is not Distribution, even if it is public and even if it is commercial. Visitors reading Your content are not using the Software. Letting **other people** create or publish their own content with the Software is Providing it as a Service, and it requires a Distribution License.
 
 ---
 
-# 5. Private Servers
+# 4. What Requires a Distribution License
 
-Running the Software on your own computer, workstation, home server, development
-environment, or private infrastructure is permitted.
+Without a Distribution License You may not:
 
-Operating the Software on cloud infrastructure is also permitted where the
-infrastructure is used exclusively for Personal Use and is not offered as a
-service to third parties.
+1. Distribute the Software or a Derivative Work. This includes public forks other than Contribution Forks, mirrors, packages, binaries, applications, bundled products, and preinstalled devices; or
+2. Provide the Software or a Derivative Work as a Service.
 
-The mere fact that a server is connected to the Internet does not make it a
-Hosted Service.
+This applies whether or not You charge for it, and whether You are an individual or an Organization.
 
----
-
-# 6. Commercial Hosting Licenses
-
-The project may grant separate licenses authorizing commercial Hosted Services.
-
-The terms of such licenses may include:
-
-- revenue sharing;
-- licensing fees;
-- subscriptions;
-- usage fees;
-- service agreements;
-- equity arrangements;
-- partnerships; or
-- other mutually agreed consideration.
-
-Commercial license revenue shall constitute Qualifying Revenue unless the
-applicable commercial agreement expressly provides otherwise.
+Distribution without a Distribution License is a violation of this License and an infringement of the copyrights of the Founder and the Contributors.
 
 ---
 
-# 7. Redistribution
+# 5. Contribution Forks
 
-You may redistribute the Software and modified versions for Personal Use,
-provided that:
+You may keep a publicly visible fork of the Canonical Repository only if all of the following are true:
 
-1. this License accompanies the distribution;
-2. applicable copyright notices are preserved;
-3. modifications are identified as modifications; and
-4. no recipient is represented as having rights beyond those granted by this
-   License.
+1. the fork exists solely to prepare and propose Contributions to the Canonical Repository;
+2. no releases, packages, binaries, or deployments are produced from it;
+3. it is not promoted or offered as an alternative to Conundrum; and
+4. this License and all copyright notices remain intact.
 
-You may charge a reasonable fee for the act of distributing a copy.
+A fork that stops meeting these conditions is Distribution and requires a Distribution License.
 
-Such a distribution fee does not grant the recipient the right to operate the
-Software as a Hosted Service.
+---
+
+# 6. Distribution Licenses
+
+**6.1 Granting.** The Project may grant Distribution Licenses in writing on terms it negotiates, including fees, revenue sharing, or subscriptions. The Project should make Distribution Licenses free or affordable for education, research, nonprofits, and people of limited means.
+
+**6.2 Where the money goes.** Every Distribution License fee is Revenue and is distributed under Sections 10 through 14. The Founder receives none of it except as a Contributor under the same rules as everyone else.
+
+**6.3 Transparency.** The existence and financial terms of every Distribution License are reported in the Annual Report. A licensee's name may be withheld at its request.
+
+**6.4 Refusal.** The Project shall not grant a Distribution License to anyone who is permanently ineligible under Section 13.3. It shall not grant one for a use it reasonably believes is intended to exploit vulnerable people or to otherwise contradict `soul.md`.
+
+---
+
+# 7. Fluster
+
+**7.1 Separate project.** Fluster is the Founder's own proprietary project and is licensed separately. This License grants no rights in Fluster. Fluster's revenue belongs to the Founder and is not Revenue, except for the fees in Section 7.3.
+
+**7.2 Fluster's license.** Fluster holds a Distribution License for the Software under this Section.
+
+**7.3 When Fluster pays.** For any calendar year in which the Founder's Annual Income is at or below the Income Threshold, Fluster's Distribution License is royalty-free. For any calendar year in which the Founder's Annual Income exceeds the Income Threshold, Fluster shall pay a license fee into Revenue. That fee shall be no more favorable to Fluster than the terms the Project offers a comparable commercial licensee. Until the Project publishes standard commercial terms, the AI Governance System shall set a fair fee during the Annual Distribution. In doing so it considers how much of Fluster's value comes from Conundrum, and it publishes its reasoning.
+
+**7.4 The Founder's income.** Income from Fluster is part of the Founder's Annual Income. Once the Founder's Annual Income reaches the Income Threshold, the Founder receives nothing from Revenue for that year.
 
 ---
 
 # 8. Contributions
 
-## 8.1 Submission
+**8.1 Copyright.** Contributors keep the copyright in their Contributions.
 
-By intentionally submitting a Contribution to the Canonical Repository, the
-Contributor represents that:
+**8.2 License to the Project.** By submitting a Contribution, the Contributor grants the Project a perpetual, worldwide, irrevocable, royalty-free, non-exclusive license to use, reproduce, modify, publish, Distribute, and sublicense the Contribution as part of the Software. This includes the right to grant Distribution Licenses, including Fluster's, and to license the Contribution under future versions of this License that comply with Section 20.
 
-1. the Contributor has the authority to submit the Contribution;
-2. the Contributor has the necessary rights to grant the project the rights
-   contemplated by this License;
-3. the Contribution does not knowingly infringe another person's intellectual
-   property rights; and
-4. the Contributor accepts the contribution accounting and compensation system
-   established by this License.
+**8.3 Patents.** The Contributor grants the Project, and everyone who receives the Software under this License, a license under any patent rights the Contributor holds that the Contribution necessarily infringes. The license covers only uses this License permits.
 
-## 8.2 Copyright
+**8.4 Representations.** The Contributor represents that they have the right to submit the Contribution, that it is their original work or is properly licensed, and that they have identified any third-party material and its license.
 
-Unless otherwise agreed in writing, Contributors retain copyright in their
-Contributions.
+**8.5 AI-assisted work.** Contributions made with the help of AI tools are welcome. The Contributor is responsible for them, and they are valued under Section 11.
 
-Contributors grant the project the rights necessary to incorporate, reproduce,
-modify, distribute, and maintain their Contributions as part of the Software.
-
-A separate Contributor License Agreement or copyright assignment may establish
-different ownership arrangements.
-
-## 8.3 No Forced Contribution
-
-Nothing requires a person to contribute modifications made for Personal Use.
-
-The economic provisions of this License apply only to Contributions accepted into
-the Canonical Repository.
+**8.6 Acceptance.** Submitting a Contribution means accepting the compensation framework in this License. That framework does not promise any payment (Section 16.5).
 
 ---
 
-# 9. AI Review of Every Commit
+# 9. The AI Governance System
 
-Every Commit submitted to the Canonical Repository shall be reviewed by the
-AI Governance System.
+**9.1 Designation.** The AI Governance System is initially **Claude, developed by Anthropic**, using the most capable model generally available at the time of each run. The Project may publicly designate a successor system before a run. Anthropic and every other AI provider are not parties to this License and have no obligations under it.
 
-The AI Governance System shall evaluate the actual engineering work represented
-by the Commit.
+**9.2 Operation.** The Founder, or the steward under Section 17, operates the AI Governance System. The operator supplies the inputs and runs the process, and may not alter, filter, or selectively report its outputs.
 
-At minimum, the system shall estimate:
+**9.3 What binds it.** The AI Governance System follows, in order of priority: `soul.md`, this License, and the Evaluation Guidelines the Project publishes. If a rule conflicts with `soul.md`, `soul.md` controls.
 
-1. engineering hours reasonably represented by the work;
-2. the level of engineering judgment required;
-3. technical difficulty;
-4. architectural significance;
-5. testing and validation requirements;
-6. integration complexity;
-7. maintenance implications; and
-8. the appropriate seniority classification.
+**9.4 Transparency.** Before each Annual Distribution the Project publishes the model and version, the full prompts and Evaluation Guidelines, and every input except Private Information (Section 15.2).
 
-Each Commit shall receive one of the following classifications:
+**9.5 Reasons.** The AI Governance System explains each determination, identifies the evidence it relied on, and says plainly when it is uncertain.
 
-```txt
-junior
-senior
-staff
-```
+**9.6 Manipulation.** Any attempt to manipulate the AI Governance System is treated as circumvention under Section 13.3. This includes instructions hidden in Contributions, commit messages, or Pull Requests that are intended to influence evaluations.
 
-The classification shall represent the approximate level of engineering
-expertise that would reasonably be expected to perform the work, rather than the
-actual employment status of the Contributor.
-
-A Contributor who is personally a junior engineer may therefore receive a
-`staff` classification for a particular Contribution if the work itself requires
-staff-level judgment.
-
-Likewise, a highly experienced engineer may receive a `junior` classification
-for a routine task.
-
-The system shall evaluate the **work**, not the perceived worth of the person.
+**9.7 Code review.** The Project may also use the AI Governance System to review Pull Requests against the Project's technical standards and `soul.md`.
 
 ---
 
-# 10. AI Evaluation Principles
+# 10. The Annual Distribution
 
-The AI Governance System shall evaluate Contributions according to principles
-including:
+**10.1 When.** The Annual Distribution takes place once each calendar year in December. It is run **live and publicly online**, and the Project announces the time at least fourteen days in advance.
 
-- correctness;
-- maintainability;
-- security;
-- reliability;
-- performance;
-- simplicity;
-- architectural integrity;
-- appropriate testing;
-- documentation;
-- accessibility;
-- interoperability;
-- long-term sustainability;
-- technical difficulty;
-- engineering judgment;
-- actual effort; and
-- the principles contained within `soul.md`.
+**10.2 Immediate publication.** The complete results are published as the run ends, and payments are made promptly according to them. The Founder therefore cannot change the results after seeing them.
 
-The system shall not intentionally evaluate Contributors based upon:
+**10.3 Finality.** The results of the public run are final for that year, except for corrections under Section 15.4. The Project may not run the process again to obtain a different answer. If the run fails for technical reasons, it may be restarted publicly, and the reason is recorded.
 
-- race;
-- sex;
-- religion;
-- disability;
-- nationality;
-- political affiliation;
-- personal wealth;
-- social status;
-- popularity;
-- personal relationships;
-- reputation unrelated to the Contribution or the principles contained within `soul.md`; or
-- other irrelevant personal characteristics.
+**10.4 Order of operations.** For each year:
 
-The purpose of AI evaluation is to make the process **more impartial**, not to
-create a mechanism for disguising arbitrary human preferences as objective
-truth.
+1. Determine Revenue.
+2. Determine each eligible Contributor's Contribution Value and Outstanding Balance (Section 11).
+3. Determine each eligible Contributor's Income Room, using a private income declaration (Section 15.2).
+4. Determine any Upstream Grants (Section 12).
+5. Divide Revenue among eligible Contributors and Upstream Projects in proportion to the fair value of their work, as the AI Governance System determines. No Contributor may receive more than the lesser of their Outstanding Balance and their Income Room.
+6. Give all Revenue that remains to charity (Section 14).
 
 ---
 
-# 11. AI-Estimated Hours
+# 11. How Work Is Valued
 
-The AI Governance System shall estimate the reasonable number of engineering
-hours represented by each Commit.
+**11.1 Effort.** For each accepted Contribution, the AI Governance System estimates the hours a competent engineer would reasonably need to do the work it represents. That includes design, investigation, debugging, review, testing, and documentation. It does not count lines of code, files, or commits.
 
-The estimate shall not be determined merely by:
+**11.2 Judgment.** Each Contribution is classified by the level of engineering judgment it required, judging the work rather than the person:
 
-- lines of code;
-- number of files;
-- number of characters;
-- number of commits; or
-- time between Git commits.
+| Level    | Meaning                                                              | Rate Factor |
+| -------- | -------------------------------------------------------------------- | ----------- |
+| `junior` | Work achievable with early-career judgment                           | 0.75        |
+| `senior` | Work requiring substantial independent judgment                      | 1.00        |
+| `staff`  | Work requiring architectural, cross-cutting, or exceptional judgment | 1.50        |
 
-The system should instead consider the substantive engineering work involved.
+**11.3 Contribution Value.**
 
-For example, a ten-line architectural change may reasonably represent more
-engineering value than a thousand-line mechanical change.
-
-The system may consider:
-
-- debugging;
-- investigation;
-- design;
-- research;
-- architectural reasoning;
-- testing;
-- integration;
-- security analysis;
-- performance analysis;
-- refactoring;
-- documentation;
-- domain complexity; and
-- other reasonably inferable engineering effort.
-
----
-
-# 12. AI Review Records
-
-The project shall maintain an auditable record for every qualifying Commit.
-
-The record should contain at least:
-
-```txt
-commit_id
-pull_request_id
-contributor
-estimated_hours
-seniority
-assessment_version
-assessment_timestamp
-review_status
-human_override
-```
-
-Where technically feasible, the assessment itself should be reproducible from
-the recorded inputs, AI model version, evaluation instructions, and applicable
-project policies.
-
-The project should preserve these records for as long as reasonably necessary
-to calculate Contributor compensation.
-
----
-
-# 13. Human Review of AI Assessments
-
-AI assessments are estimates and may be challenged.
-
-A Contributor may request review of:
-
-- estimated hours;
-- seniority classification;
-- attribution;
-- duplicate counting;
-- omitted work;
-- incorrect interpretation of the Contribution; or
-- another material error.
-
-The project shall provide a reasonable mechanism for correcting materially
-incorrect assessments.
-
-Human review shall not be used to discriminate against Contributors or to
-arbitrarily reduce compensation.
-
-The purpose of human review is to correct errors in the AI system, not to
-replace impartial governance with personal favoritism.
-
----
-
-# 14. AI Governance of Pull Requests
-
-Once the AI Governance System has reached operational maturity, Pull Request
-approval shall be managed by the AI Governance System.
-
-The purpose of AI-controlled approval is to minimize:
-
-- favoritism;
-- personal conflicts;
-- social pressure;
-- founder preference;
-- contributor popularity;
-- organizational politics; and
-- inconsistent application of technical standards.
-
-The AI Governance System shall evaluate Pull Requests according to the project's
-technical standards **and** `soul.md`.
-
-Human maintainers may be responsible for operating the infrastructure necessary
-to execute the AI Governance System, but shall not arbitrarily override its
-decisions merely because they personally disagree with a Contributor.
-
----
-
-# 15. The Foundational `soul.md`
-
-The project shall contain a file named:
-
-```txt
-soul.md
-```
-
-This file shall describe the foundational character and ethical principles of
-the project.
-
-At minimum, `soul.md` shall establish that the project seeks to be:
-
-- benevolent;
-- compassionate;
-- empathetic;
-- caring;
-- fair;
-- honest;
-- transparent;
-- respectful of human dignity;
-- protective of vulnerable people;
-- oriented toward constructive human progress;
-- resistant to exploitation;
-- respectful of Contributors; and
-- committed to using technological success for broad human benefit.
-
-The precise contents of `soul.md` shall be established by the Founder.
-
----
-
-# 16. Immutability of `soul.md`
-
-The foundational `soul.md` created by the Founder is immutable.
-
-No Contributor, maintainer, AI system, administrator, committee, corporation,
-successor organization, or other person may modify the foundational principles
-contained within it.
-
-The Founder likewise shall not modify the foundational `soul.md` after it has
-been formally established as the project's immutable founding document.
-
-If the project requires additional policies, those policies may be created as
-separate documents.
-
-Such documents may supplement `soul.md` but may not contradict, weaken, or
-replace it, and all such modifications must receive approval from AI under the understanding that the modifications remain in agreement with the core principles of the original `soul.md`.
-
----
-
-# 17. AI Subordination to `soul.md`
-
-The AI Governance System is not an independent sovereign authority.
-
-Its authority is derived from this License and is bounded by `soul.md`.
-
-If an AI Governance System determines that a proposed action is technically
-acceptable but inconsistent with the principles of `soul.md`, the AI Governance
-System shall reject the action.
-
-If a technical rule conflicts with a foundational principle in `soul.md`, the
-foundational principle shall prevail.
-
-The project shall not intentionally design, prompt, configure, or instruct the
-AI Governance System to disregard `soul.md`.
-
----
-
-# 18. AI Governance Transparency
-
-The project shall publish the general principles by which the AI Governance
-System evaluates Contributions and Pull Requests.
-
-To the extent reasonably possible, the project shall publish:
-
-- the AI model or model family used;
-- relevant model versions;
-- evaluation prompts or specifications;
-- scoring methodology;
-- contribution classification methodology;
-- applicable coding standards;
-- relevant governance policies;
-- changes to the AI evaluation system; and
-- mechanisms for challenging erroneous decisions.
-
-Secret criteria shall not be intentionally used to manipulate Contributor
-compensation or Pull Request acceptance.
-
----
-
-# 19. AI System Changes
-
-The AI Governance System may be improved over time.
-
-However, changes to the AI system shall not:
-
-1. alter `soul.md`;
-2. retroactively eliminate compensation already earned;
-3. intentionally discriminate against Contributors;
-4. intentionally favor particular Contributors;
-5. conceal material changes in contribution accounting; or
-6. undermine the foundational purposes of this License.
-
-Material changes to the AI Governance System shall be documented.
-
----
-
-# 20. Contribution Units
-
-Each qualifying Commit shall receive Contribution Units according to:
-
-> **Contribution Value = Estimated Hours × Applicable Hourly Compensation Rate**
-
-The Applicable Hourly Compensation Rate shall correspond to the seniority
-classification assigned to the Commit.
-
-The classifications are:
-
-| Classification | Meaning                                                                                        |
-| -------------- | ---------------------------------------------------------------------------------------------- |
-| `junior`       | Work reasonably achievable with early-career engineering judgment                              |
-| `senior`       | Work requiring substantial independent engineering judgment                                    |
-| `staff`        | Work requiring broad architectural, organizational, or unusually advanced engineering judgment |
-
-The project shall not apply an additional arbitrary multiplier to seniority if
-the salary benchmark itself already accounts for seniority.
-
-This avoids compensating seniority twice.
-
----
-
-# 21. Compensation Benchmarks
-
-At the beginning of each Financial Year, the project shall establish an
-annual compensation benchmark for:
-
-- United States (or a country with equal or greater engineer pay) `junior` software engineers;
-- United States (or a country with equal or greater engineer pay) `senior` software engineers; and
-- United States (or a country with equal or greater engineer pay) `staff` software engineers.
-
-The benchmark shall use reputable publicly available compensation data.
-
-The project shall publish:
-
-1. the sources used;
-2. the methodology;
-3. the applicable annual compensation for each level;
-4. the effective date; and
-5. the hourly conversion methodology.
-
-Unless another methodology is published, annual compensation shall be converted
-to an hourly rate using:
-
-> **2,080 hours per year**
-
-Thus:
-
-> Hourly Rate = Annual Compensation / 2,080
-
----
-
-# 22. Annual Contributor Distribution
-
-At the end of each Financial Year, the project shall calculate the Compensation
-Value of every Contributor.
-
-For each Contributor:
-
-> **Contributor Compensation Value =
-> Σ (Estimated Hours × Applicable Hourly Compensation Rate)**
-
-The project shall then calculate the total Compensation Value of all
-Contributors.
-
-Each Contributor's proportional share shall be:
-
-> **Contributor Share =
-> Contributor Compensation Value / Total Compensation Value**
-
-The Contribution Pool shall then be distributed according to those proportions.
-
-This means that a Contributor who performs twice the compensated contribution
-value of another Contributor receives approximately twice the Contributor Pool
-allocation.
-
----
-
-# 23. Pull Request-Based Accounting
-
-Only Contributions accepted through merged Pull Requests, or another officially
-recognized acceptance mechanism, shall participate in the Contributor revenue
-distribution.
-
-Where a Pull Request contains work from multiple Contributors, the AI Governance
-System shall attribute work to the appropriate Contributors.
-
-A Contributor shall not lose compensation merely because:
-
-- a Pull Request is squashed;
-- commits are rebased;
-- commits are cherry-picked;
-- Git history is rewritten;
-- commits are merged through another branch; or
-- repository maintenance changes the resulting Git identifiers.
-
-The economic record shall follow the work rather than merely the Git hash.
-
----
-
-# 24. No Gaming the Contribution System
-
-The project shall not intentionally reward artificial Git activity.
-
-Contribution Units shall not be increased merely by:
-
-- splitting one task into hundreds of commits;
-- artificially inflating line counts;
-- repeatedly formatting the same code;
-- introducing unnecessary complexity;
-- deliberately creating bugs and fixing them;
-- creating meaningless Pull Requests; or
-- otherwise manipulating the accounting system.
-
-The AI Governance System may consolidate related activity where doing so more
-accurately represents the actual engineering work performed.
-
-The goal is to reward **meaningful contribution**, not activity for its own sake.
-
----
-
-# 25. Contribution Pool
-
-The project shall establish a Contribution Pool from Qualifying Revenue.
-
-The intended economic order of operations shall be:
-
-1. determine Qualifying Revenue;
-2. determine qualifying Contributor Compensation Values;
-3. calculate the amount necessary to compensate Contributors according to this
-   License;
-4. distribute the Contributor compensation;
-5. satisfy applicable legal, tax, and operational obligations; and
-6. direct remaining distributable economic value toward charitable purposes.
-
-The project may establish a larger Contribution Pool than required by the
-minimum formula.
-
----
-
-# 26. Fair Compensation Principle
-
-The compensation system is intended to ensure that Contributors participate
-fairly in the economic success of the technology.
-
-No Contributor is entitled to a fixed salary merely by contributing to the
-project.
-
-Instead, compensation is proportional to:
-
-1. the amount of meaningful engineering work performed;
-2. the estimated time reasonably represented by that work;
-3. the engineering seniority reasonably required;
-4. the compensation benchmark corresponding to that seniority; and
-5. the actual economic success of the project.
-
----
-
-# 27. Charitable Surplus
-
-After Contributor compensation and legally required obligations have been
-satisfied, economic value remaining from Qualifying Revenue shall be designated
-for charitable purposes.
-
-The Founder shall initially determine the charitable organizations or categories
-that receive the charitable allocation.
-
-The Founder may establish:
-
-- an approved charity list;
-- allocation percentages;
-- minimum standards;
-- geographic priorities;
-- areas of focus;
-- replacement rules; and
-- other reasonable charitable criteria.
-
-The Founder may not retroactively reduce compensation already earned by
-Contributors in order to increase charitable distributions.
-
----
-
-# 28. Future Charitable Committee
-
-The project intends to establish an independent charitable committee once the
-project has sufficient resources and organizational maturity.
-
-Upon its lawful establishment, authority over charitable allocation may be
-transferred from the Founder to the committee.
-
-The committee should operate according to principles including:
-
-- transparency;
-- accountability;
-- independence;
-- avoidance of conflicts of interest;
-- charitable effectiveness;
-- compassion;
-- human dignity;
-- measurable positive impact; and
-- long-term benefit to society.
-
-Until such a committee is legally established and authorized to act, the Founder
-retains responsibility for charitable allocation.
-
----
-
-# 29. Founder Authority and Its Limits
-
-The Founder established the project's original vision and created the
-foundational `soul.md`.
-
-The Founder may:
-
-- establish the initial charitable organizations;
-- establish the initial project governance;
-- establish the initial AI Governance System;
-- establish the initial compensation methodology;
-- establish the Canonical Repository; and
-- establish supplementary policies consistent with this License.
-
-The Founder may not:
-
-- alter the immutable foundational `soul.md`;
-- retroactively eliminate Contributor compensation;
-- intentionally manipulate AI assessments to favor particular Contributors;
-- intentionally discriminate against Contributors;
-- use personal discretion to award compensation contrary to the contribution
-  accounting system; or
-- represent arbitrary personal preference as an AI decision.
-
-The purpose of this structure is to allow the Founder to establish the project
-while preventing the project from becoming permanently dependent upon the
-Founder exercising personal judgment over individual Contributors.
-
----
-
-# 30. Founder Succession
-
-The Founder may establish a succession mechanism for ownership and governance of
-the project.
-
-Any successor organization shall remain bound by:
-
-- the Contributor compensation obligations;
-- the charitable obligations;
-- the immutable `soul.md`;
-- the Personal Use rights granted by this License; and
-- the fundamental restrictions on Hosted Services.
-
-The project shall not be transferred for the purpose of escaping obligations
-already accrued to Contributors.
-
----
-
-# 31. Transparency Report
-
-At least once per Financial Year, the project should publish a report containing:
-
-1. total Qualifying Revenue;
-2. total Contributor Compensation Value;
-3. total Contributor distributions;
-4. compensation benchmarks;
-5. total estimated contribution hours;
-6. contribution classifications;
-7. the AI Governance System methodology;
-8. material AI governance changes;
-9. charitable allocations;
-10. charitable recipients; and
-11. other information reasonably necessary to demonstrate that the project's
-    economic principles are being followed.
-
-Individual Contributors' private financial information shall not be publicly
-disclosed without their consent except where disclosure is required by law.
-
----
-
-# 32. Contributor Records
-
-Each Contributor shall have reasonable access to the records used to calculate
-that Contributor's compensation.
-
-A Contributor may request correction of:
-
-- incorrect attribution;
-- missing Contributions;
-- erroneous estimated hours;
-- incorrect seniority;
-- duplicate Contributions; or
-- other material accounting errors.
-
-The project shall make reasonable efforts to resolve legitimate errors.
-
----
-
-# 33. No Guarantee of Revenue
-
-Nothing in this License guarantees that the project will generate revenue.
-
-No Contributor is promised:
-
-- employment;
-- a minimum payment;
-- a particular number of hours;
-- a particular seniority classification;
-- a particular AI assessment; or
-- a particular annual distribution.
-
-The purpose of the system is to distribute actual economic value generated by
-the project according to a transparent methodology.
-
----
-
-# 34. No Employment Relationship
-
-Participation in the project does not, by itself, create:
-
-- an employment relationship;
-- a partnership;
-- a joint venture;
-- an agency relationship; or
-- entitlement to employee benefits.
-
-Contributor payments shall be treated according to applicable law.
-
-Nothing prevents the project and a Contributor from separately entering into an
-employment, consulting, partnership, or other agreement.
-
----
-
-# 35. Taxes
-
-Each Contributor is responsible for determining and satisfying applicable tax
-obligations arising from payments received under this License.
-
-The project may withhold taxes or make other legally required deductions.
-
-The project may require Contributors to provide information reasonably necessary
-to comply with tax, accounting, sanctions, anti-fraud, or other legal
-requirements.
-
----
-
-# 36. Intellectual Property
-
-Except for rights expressly granted by this License, no patent, trademark,
-copyright, trade-secret, or other intellectual property rights are granted.
-
-Project names, logos, trademarks, and service marks are not licensed under this
-License unless expressly stated.
-
-Nothing in this License grants permission to imply project endorsement or
-official affiliation.
-
----
-
-# 37. Third-Party Components
-
-Software distributed under this License may incorporate third-party components
-distributed under other licenses.
-
-Those components remain governed by their respective licenses.
-
-Where a third-party license conflicts with this License, the third-party license
-controls solely with respect to that third-party component.
-
----
-
-# 38. No Warranty
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR
-PURPOSE, TITLE, NON-INFRINGEMENT, OR ACCURACY.
-
-TO THE MAXIMUM EXTENT PERMITTED BY LAW, THE AUTHORS, CONTRIBUTORS, COPYRIGHT
-HOLDERS, MAINTAINERS, FOUNDER, AND GOVERNING ORGANIZATIONS SHALL NOT BE LIABLE
-FOR CLAIMS OR DAMAGES ARISING FROM USE OF THE SOFTWARE.
-
----
-
-# 39. Limitation of Liability
-
-TO THE MAXIMUM EXTENT PERMITTED BY LAW, NO CONTRIBUTOR, COPYRIGHT HOLDER,
-FOUNDER, MAINTAINER, GOVERNING BODY, OR OTHER PARTICIPANT SHALL BE LIABLE FOR
-INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, CONSEQUENTIAL, OR PUNITIVE DAMAGES
-ARISING FROM THIS LICENSE OR THE SOFTWARE.
-
----
-
-# 40. Termination
-
-Rights granted under this License terminate automatically upon material violation
-of its terms.
-
-Rights shall be reinstated automatically if the violation is cured within thirty
-(30) days after written notice, or immediately upon express reinstatement by the
-copyright holder.
-
-Termination does not terminate rights previously granted to people who have not
-violated this License.
-
-Accrued Contributor compensation rights survive termination.
-
----
-
-# 41. Protection of Accrued Contributor Rights
-
-The project owner shall not intentionally restructure:
-
-- ownership;
-- corporate entities;
-- repositories;
-- licensing arrangements;
-- commercial agreements; or
-- governance structures
-
-for the principal purpose of avoiding Contributor compensation obligations that
-have already accrued.
-
-If the Software or its commercial operation is transferred to another entity,
-the project shall use commercially reasonable efforts to require the acquiring
-entity to assume accrued Contributor obligations.
-
-Contribution accounting records shall be preserved for the period reasonably
-necessary to establish those obligations.
-
----
-
-# 42. No Circumvention
-
-No person may intentionally circumvent the Hosted Service restriction by:
-
-- renaming the Software;
-- removing copyright notices;
-- wrapping the Software in another application;
-- exposing the Software indirectly through an API;
-- replacing individual components while retaining substantially the same
-  functionality;
-- restructuring the commercial offering primarily to evade this License; or
-- otherwise attempting to obtain the economic benefits of Hosted Service
-  operation without a commercial license.
-
-This provision does not prohibit independently developed software that merely
-provides similar functionality.
-
----
-
-# 43. Independence and Similar Technology
-
-Nothing in this License prevents a person from independently developing
-technology that performs similar functions.
-
-The project does not claim ownership over ideas, concepts, algorithms, methods,
-or general technical knowledge that are independently developed.
-
-The Hosted Service restriction applies to the Software and Derivative Technology,
-not to independent implementation.
-
----
-
-# 44. Amendments
-
-Future versions of this License may be published by the project.
-
-A Contributor's existing Contributions shall continue to be governed by the
-version applicable when those Contributions were accepted unless that Contributor
-affirmatively agrees to a later version.
-
-No amendment may retroactively eliminate compensation already accrued.
-
-No amendment may alter the foundational `soul.md`.
-
----
-
-# 45. Interpretation
-
-This License shall be interpreted, where reasonably possible, to preserve its
-three fundamental objectives:
-
-### Freedom
-
-People should be free to use, study, copy, clone, fork, modify, and experiment
-with the technology for Personal Use.
-
-### Fairness
-
-People who create valuable technology should participate fairly in the economic
-value generated by commercial exploitation of that technology.
-
-### Human Benefit
-
-Economic value beyond reasonable Contributor compensation should ultimately be
-directed toward causes capable of improving human lives and the world.
-
-Where a provision is reasonably ambiguous, an interpretation that preserves
-these purposes shall be preferred over an interpretation that defeats them.
-
----
-
-# 46. Good-Faith Principle
-
-No mathematical formula can perfectly measure the value of software engineering.
-
-The parties therefore agree that this License shall be administered in good
-faith.
-
-The AI Governance System, Contributors, maintainers, Founder, and any future
-governing committee should seek to:
-
-- reward meaningful work;
-- recognize genuine engineering difficulty;
-- compensate Contributors fairly;
-- avoid favoritism;
-- correct mistakes;
-- protect vulnerable people;
-- preserve human dignity;
-- encourage technical excellence;
-- resist exploitation; and
-- advance the benevolent purposes expressed in `soul.md`.
-
-The AI system is intended to make governance more impartial, not less humane.
-
----
-
-# 47. Acceptance
-
-By copying, modifying, redistributing, or submitting Contributions to the
-Software, you indicate acceptance of the applicable terms of this License to
-the extent permitted by law.
-
-Submission of a Contribution to the Canonical Repository constitutes acceptance
-of the Contributor compensation framework.
-
-If you do not agree to these terms, do not submit Contributions to the
-Canonical Repository.
-
----
-
-# 48. License Notice
-
-The following notice should accompany substantial copies of the Software:
-
-> This software is licensed under the World-Changing Technology License (WCTL).
+> **Contribution Value = Estimated Hours × Base Hourly Rate × Rate Factor**
 >
-> The Software is free to use, copy, clone, fork, modify, study, and experiment
-> with for Personal Use.
->
-> Commercial Hosted Service operation of the Software or technologies
-> substantially derived from it is prohibited without a separate commercial
-> license.
->
-> Contributors to the canonical project participate in the project's revenue
-> sharing program according to the WCTL contribution compensation framework.
->
-> The project's AI governance is subordinate to the immutable foundational
-> principles contained in `soul.md`.
+> **Base Hourly Rate = Income Threshold ÷ 2,080**
+
+**11.4 Impact over volume.** A thoughtful change that clears the way for larger work can be worth more than a large mechanical one. Code produced in volume by AI tools is valued by the human effort reasonably needed to direct, review, and verify it, not by its size.
+
+**11.5 No gaming.** Splitting work into many commits, inflating diffs, introducing bugs in order to fix them, and similar tactics do not increase value. The AI Governance System may consolidate related work to reflect what was actually accomplished.
+
+**11.6 Outstanding Balance.** A Contributor's Outstanding Balance is the total Contribution Value of their accepted work, minus every payment they have received under this License. Unpaid balances carry forward from year to year without interest. An Outstanding Balance is not a debt. It is payable only from Revenue, if and when Revenue exists.
+
+**11.7 The Founder.** The Founder takes part as a Contributor under the same rules, without priority over anyone else. The Founder's work since the beginning of the project is counted.
+
+**11.8 Not a measure of worth.** Contribution Value measures work. It is not a judgment of anyone's worth as a person.
 
 ---
 
-# 49. The Founding Promise
+# 12. Upstream Grants
 
-This License exists because the project believes that technological progress
-does not have to require choosing between freedom and fairness.
+**12.1** The AI Governance System may award grants to Upstream Projects that contribute significantly to Conundrum's functionality.
 
-The Software is given freely to people who wish to learn from it, experiment with
-it, improve it, and use it for themselves.
+**12.2** Upstream Grants come out of the same Revenue as Contributor payments, so they reduce every Contributor's share proportionally, including the Founder's.
 
-Commercial value created by the project is reserved so that the people who build
-that value can participate in its success.
+**12.3** In deciding grants, the AI Governance System considers how much of Conundrum depends on the project, how difficult it would be to replace, how under-funded it is, and whether it serves education or research.
 
-And when that success becomes greater than what is necessary to fairly compensate
-the people who created it, the project seeks to turn that surplus into something
-larger than itself.
+**12.4** Grants are paid through the Upstream Project's official sponsorship channels or to its maintainers.
 
-It should become food, shelter, education, scientific research, opportunity,
-compassion, dignity, and hope.
+**12.5** Upstream Grants are discretionary. No Upstream Project or maintainer has a legal right to one. The Project will nonetheless pay the grants determined in the public Annual Distribution in good faith.
 
-The technology is therefore not merely intended to be successful.
+**12.6** The Character Standard (Section 13) applies to an Upstream Project's maintainers as far as their conduct is reasonably knowable.
 
-It is intended to be **useful to humanity**.
+---
 
-The Contributors are not merely labor.
+# 13. The Character Standard
 
-They are participants in the creation of something intended to outlive any
-individual Contributor, maintainer, company, or Founder.
+**13.1 Purpose.** Conundrum pays the people who build it, but it will not use its money to reward conduct that contradicts `soul.md`.
 
-The AI governance system exists to help protect that ideal from favoritism and
-human fallibility.
+**13.2 Disqualifying conduct.** A person is not paid while the AI Governance System determines, based on evidence, that they have engaged in:
 
-But the AI itself is not the conscience of the project.
+1. racism, sexism, homophobia, transphobia, religious bigotry, ableism, or other prejudice against people because of who they are;
+2. harassment, threats, or intimidation; or
+3. extreme greed, meaning exploiting people, the Project, or its Contributors for personal gain at others' expense.
 
-The conscience is the principle expressed in `soul.md`.
+**13.3 Automatic and permanent disqualification.** The following result in permanent exclusion from all payments, grants, and Distribution Licenses under this License:
 
-And that principle shall not be changed merely because changing it would be
-convenient, profitable, politically advantageous, or technically expedient.
+1. attempting to circumvent this License, for example by Distributing without a Distribution License, disguising Distribution as Personal Use, or rewriting the Software mechanically in order to evade it;
+2. misrepresenting Annual Income or other information in order to receive money; and
+3. manipulating the AI Governance System (Section 9.6).
+
+A person disqualified under item 2 must repay any amount obtained through the misrepresentation.
+
+**13.4 Evidence.** The AI Governance System may consider conduct in Project spaces and public conduct elsewhere that can be verifiably attributed to the person. It must account for impersonation, missing context, quotation, and satire. It must cite the evidence it relied on. Unverified accusations alone are not enough.
+
+**13.5 Opinions are not conduct.** Disagreement, criticism of the Project or the Founder, and a person's political or religious beliefs are not grounds for disqualification. Only the conduct listed in this Section is.
+
+**13.6 Who is covered.** The Character Standard applies to every Contributor, **including the Founder**, to Upstream Project maintainers, and to Distribution License holders.
+
+**13.7 Redemption.** People can change. A person disqualified under Section 13.2 may be reinstated if the AI Governance System judges that they have offered a genuine apology and changed their conduct. Whether an apology is sincere is the AI Governance System's judgment. It may disregard an apology it judges insincere. Reinstatement takes effect at the next Annual Distribution. Nothing is paid for the years of disqualification, but the person's Outstanding Balance is preserved. Disqualification under Section 13.3 cannot be redeemed, and the person's Outstanding Balance is forfeited.
+
+**13.8 Appeals.** A disqualified person may appeal in writing to the Founder within sixty days of the published determination. In the interest of impartiality, reversals are expected to be extremely rare. The Founder may reverse a determination only if it rested on a factual error, such as mistaken identity or fabricated evidence, and must publish the reasons for any reversal. The Founder may not use appeals to favor or disfavor anyone. If the Founder is the person disqualified, the Founder may not decide the appeal. It is instead decided by a fresh, public review by the AI Governance System at the next Annual Distribution.
+
+---
+
+# 14. Charity
+
+**14.1** All Revenue that remains after the Annual Distribution goes to charity.
+
+**14.2** Each year before the Annual Distribution, the Founder provides a list of charitable organizations. The AI Governance System allocates the charitable funds among them according to `soul.md`, considering need and effectiveness, and publishes its reasoning. It may decline a listed organization that conflicts with `soul.md` and give that share to the others on the list.
+
+**14.3** The Founder may not list any organization that the Founder controls, works for, or benefits from. No charitable funds may go to the Founder or to any Contributor.
+
+**14.4** Charitable funds are given to registered charitable organizations, such as United States 501(c)(3) organizations or their equivalents elsewhere, wherever practical.
+
+**14.5** The Project intends to replace the Founder's list with a more reliable and impartial way of choosing charities, such as an independent committee. Any replacement must follow `soul.md`.
+
+---
+
+# 15. Records, Privacy, and Corrections
+
+**15.1 Public records.** The Project publishes an Annual Report with: Revenue and Operating Costs; Distribution Licenses (Section 6.3); every Contributor's Contribution Values, Outstanding Balance, and payment; Upstream Grants; charitable grants; and the AI Governance System's reasoning. Participating in the compensation framework means consenting to publication of Your payment amount, because public results are what keep the process honest.
+
+**15.2 Private Information.** Income declarations, tax and payment details, and identity documents are Private Information. They are never published and are never part of the public inputs to the live run. They are used only to determine Income Room. Contributors should understand that a published payment amount may allow others to infer something about their Income Room.
+
+**15.3 Access.** Each Contributor may see every record used to calculate their own payments.
+
+**15.4 Corrections.** Within sixty days of publication, anyone affected may request correction of a factual or accounting error, such as misattributed work, a missed Contribution, an arithmetic error, or incorrect income data. Corrections are published and applied at the next Annual Distribution. Disagreeing with a judgment is not an error.
+
+---
+
+# 16. Payments
+
+**16.1** Payments are made only to individuals. To be paid, a Contributor must provide an income declaration, tax information, and a payment method.
+
+**16.2** A payment unclaimed two years after the Contributor was notified goes to charity under Section 14.
+
+**16.3** Contributors are responsible for their own taxes. The Project may withhold amounts as required by law, and it must comply with sanctions and anti-fraud laws.
+
+**16.4** Taking part in the Project does not create employment, partnership, or agency.
+
+**16.5** Nothing in this License guarantees that the Project will have Revenue, or that any Contributor will receive any particular payment.
+
+---
+
+# 17. The Founder's Role and Succession
+
+**17.1 The Founder may:** operate the AI Governance System; grant Distribution Licenses; provide the annual charity list; hear appeals under Section 13.8; and publish Evaluation Guidelines that are consistent with this License and `soul.md`.
+
+**17.2 The Founder may not:** alter, filter, or selectively report the AI Governance System's outputs; rerun the Annual Distribution to obtain a different result; favor or disfavor any person; modify `soul.md`; reduce any Outstanding Balance retroactively; or receive anything from Revenue beyond what these rules provide.
+
+**17.3 Succession.** The Founder may designate a successor steward in writing. If the Founder dies or becomes incapacitated without having done so, the Founder's legal representative shall appoint a steward who commits in writing to this License and `soul.md`. Every steward is bound by this License, including the protections for Contributors, and may not restructure or transfer the Project for the purpose of escaping obligations already owed.
+
+---
+
+# 18. Third-Party Components, Trademarks, and Independent Work
+
+**18.1** Third-Party Components included in the Software remain under their own licenses. Where a third-party license conflicts with this License, the third-party license controls for that component only.
+
+**18.2** This License grants no rights in the names "Conundrum" or "Fluster", or in any logo or trademark of the Project or the Founder.
+
+**18.3** This License does not restrict anyone from independently creating software with similar functionality, or from using ideas, algorithms, or general knowledge, as long as they do not copy the Software.
+
+---
+
+# 19. Termination
+
+**19.1** Your rights under this License end automatically if You violate it.
+
+**19.2** If the violation was inadvertent and is Your first, Your rights are reinstated if You cure it within thirty days after receiving notice.
+
+**19.3** Intentional circumvention ends Your rights permanently and results in disqualification under Section 13.3.
+
+**19.4** The Project and the Contributors may enforce their copyrights by every lawful means.
+
+---
+
+# 20. Versions and `soul.md`
+
+**20.1** The Project may publish new versions of this License. A new version must be consistent with `soul.md`. It may not reduce any Outstanding Balance already earned, and it may not take away Personal Use rights in copies You already have.
+
+**20.2** Copies of the Software obtained before December 15, 2026 under WCTL v1.0 remain governed by WCTL v1.0 as to those copies.
+
+**20.3** As of December 15, 2026, `soul.md` is **immutable**. No person, AI system, steward, or organization may change it, including the Founder. Supplementary policies may be written as separate documents, but they may not contradict or weaken `soul.md`.
+
+---
+
+# 21. No Warranty
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, TITLE, AND NON-INFRINGEMENT.
+
+# 22. Limitation of Liability
+
+TO THE MAXIMUM EXTENT PERMITTED BY LAW, NO CONTRIBUTOR, COPYRIGHT HOLDER, FOUNDER, STEWARD, OR OTHER PARTICIPANT IS LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, OR PUNITIVE DAMAGES ARISING FROM THE SOFTWARE OR THIS LICENSE.
+
+---
+
+# 23. Interpretation
+
+**23.1** This License is to be read in light of `soul.md`. Where a provision is ambiguous, the interpretation that better serves `soul.md` is preferred.
+
+**23.2** If any provision is held unenforceable, it is to be enforced to the maximum extent permissible, and the rest of this License remains in effect.
+
+---
+
+# 24. License Notice
+
+Copies and Derivative Works shall carry this notice:
+
+> This software is part of Conundrum and is licensed under the Conundrum License (WCTL v2.0). It is free for Personal Use. Distributing it, or providing it as a service, requires a Distribution License. See https://flusterapp.com/license.
+
+---
 
 <Quote centerContent>
 Build freely.  

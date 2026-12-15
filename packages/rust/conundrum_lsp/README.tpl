@@ -3,4 +3,4 @@
 
 Current version: {{version}}
 
-License: [Open-Source, but with a purpose](https://flusterapp.com/license)
+License: [Conundrum License: free for personal use, distribution requires a license](https://flusterapp.com/license)

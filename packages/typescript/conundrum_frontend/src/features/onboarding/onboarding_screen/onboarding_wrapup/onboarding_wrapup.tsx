@@ -83,7 +83,7 @@ Or any of the growing number of components that Conundrum supports. Want to lear
 
 One last thing though. I built this all while homeless, and I'm still _sort-of_ homeless after leaving my career in software to focus on a [modified model of relativity](https://flusterapp.com/blog/by_path/on_the_gravitational_nature_of_time) full-time. If you see the value in Conundrum and the Conundrum ecosystem of tools, please consider supporting the project. While this project is still in it's early days, just imagine what it can become if I can actually afford an internet connection.
 
-> Oh yea... while not open-source in the truest sense of the word, the project gives everything beyond the median developer salary to charity. See the license [here](https://flusterapp.com/license).
+> Oh yea... Conundrum is free for personal use. The money it earns pays the people who build it, up to $100,000 a year each, and everything beyond that goes to charity. See the license [here](https://flusterapp.com/license).
 
 [^1]: The note you're looking at right now is compiled from Conundrum
 `}

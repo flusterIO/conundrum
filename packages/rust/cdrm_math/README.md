@@ -53,4 +53,4 @@ From Rust, `cdrm_math::Expr` methods return `Result<_, MathError>` with `operati
 
 ## License
 
-MIT or Apache-2.0, at your option.
+Licensed under the [Conundrum License](https://flusterapp.com/license). Free for personal use; distribution requires a Distribution License.

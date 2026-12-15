@@ -1568,9 +1568,6 @@
   .min-w-32 {
     min-width: calc(var(--spacing) * 32);
   }
-  .min-w-fit {
-    min-width: fit-content;
-  }
   .min-w-full {
     min-width: 100%;
   }

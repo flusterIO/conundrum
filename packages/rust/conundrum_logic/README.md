@@ -56,4 +56,4 @@ fn main() -> Result<(), Box<EvalAltResult>>
 
 Current version: 1.24.0
 
-License: [Open-Source, but with a purpose](https://flusterapp.com/license)
+License: [Conundrum License: free for personal use, distribution requires a license](https://flusterapp.com/license)

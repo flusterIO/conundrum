@@ -39,7 +39,7 @@
     "vitest": "4.0.18"
   },
   "packageManager": "pnpm@10.30.3",
-  "license": "MIT",
+  "license": "SEE LICENSE IN LICENSE.md",
   "collection": "dist/collection/collection-manifest.json",
   "collection:main": "dist/collection/index.js",
   "module": "dist/index.js",

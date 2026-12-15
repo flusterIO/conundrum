@@ -26,7 +26,7 @@ export type ParsedElement =
 	| { tag: "BoldAndItalicText", content: MarkdownBoldAndItalicTextResult }
 	| { tag: "ParsedCodeBlock", content: ParsedCodeBlockVariant }
 	| { tag: "InlineCode", content: InlineCodeResult }
-	| { tag: "MarkdownLink", content: MarkdownLinkResult }
+	| { tag: "MarkdownLink", content: MarkdownLinkTarget }
 	| { tag: "MarkdownParagraph", content: MarkdownParagraphResult }
 	| { tag: "UnorderedList", content: UnorderedListModel }
 	| { tag: "OrderedList", content: OrderedListModel }
@@ -38,7 +38,6 @@ export type ParsedElement =
 	| { tag: "ReactComponentSelfClosing", content: ReactComponentSelfClosingResult }
 	| { tag: "ReactComponentWithChildren", content: ReactComponentWithChildrenResult }
 	| { tag: "ParsedCitation", content: ParsedCitation }
-	| { tag: "ParsedOutgoingNoteLink", content: ParsedOutgoingNoteLink }
 	| { tag: "Tag", content: ParsedTag }
 	| { tag: "ParsedInspectionRequest", content: ParsedInspectionRequest }
 	| { tag: "HrWithChildren", content: HrWithChildrenResult }
@@ -1613,6 +1612,18 @@ export interface LogicLambda {
 	body: string;
 }
 
+/**
+ * A moment in an audio recording, `[text](audio:xyz@0:30)`, played by the host app.
+ * 
+ * ```askama
+ * <cdrm-audio-link><a href="{{ link }}">{{ children | safe }}</a></cdrm-audio-link>
+ * ```
+ */
+export interface MarkdownAudioLink {
+	link: AudioTimestampLink;
+	children: Children;
+}
+
 export interface MarkdownBoldAndItalicTextResult {
 	children: Children;
 }
@@ -1660,40 +1671,50 @@ export interface MarkdownItalicTextResult {
 	children: Children;
 }
 
-export type MarkdownLinkTarget = 
-	/**
-	 * Any generic url that is not handled internally by the conundrum
-	 * framework.
-	 */
-	| { tag: "Url", content: string }
-	/** This currently only supports linking to id's on the same page. */
-	| { tag: "DomId", content: DOMId }
-	| { tag: "NoteId", content: string }
-	| { tag: "CDRMXSlide", content: {
-        href: string,
-        children: string
-    } }
-	/** `audio:<id>@<time>`: a moment in an audio recording, played by the host app. */
-	| { tag: "AudioTimestamp", content: AudioTimestampLink }
-	/**
-	 * `video:<id>@<time>`: a moment in a video, played in the note when it embeds the video,
-	 * otherwise by the host app.
-	 */
-	| { tag: "VideoTimestamp", content: VideoTimestampLink };
-
-export interface MarkdownLinkResult {
-	text: Children;
-	url: MarkdownLinkTarget;
+/**
+ * A link to an element of the same note: `[text](id:xyz)`.
+ * 
+ * ```askama
+ * <cdrm-link-by-dom-id><a href="#{{ dom_id }}">{{ children | safe }}</a></cdrm-link-by-dom-id>
+ * ```
+ */
+export interface MarkdownLinkByDomID {
+	dom_id: DOMId;
+	children: Children;
 }
 
-export interface MarkdownLinkResultStringified {
-	text: string;
-	url: MarkdownLinkTarget;
+/**
+ * A link to another note by its user defined id: `[text](note:xyz)`, or to an element in it,
+ * `[text](note:xyz#myDomId)`. It has no `href`: the click handler raises
+ * `cdrm-note-id-link-click` for the host app to open the note.
+ * 
+ * ```askama
+ * <cdrm-note-link><a data-note-id-referencing="{{ note_id }}"{% if let Some(d) = dom_id %} data-dom-id="{{ d }}"{% endif %} role="button" onclick="window.conundrum.handleNoteLinkClick(event)" class="cursor-pointer">{{ children | safe }}</a></cdrm-note-link>
+ * ```
+ */
+export interface MarkdownNoteLink {
+	note_id: string;
+	dom_id?: DOMId;
+	/** The link as written, for when the note opts out of note links. */
+	full_match: string;
+	children: Children;
 }
 
 export interface MarkdownParagraphResult {
 	children: Children;
 	terminator: ParsedElement;
+}
+
+/**
+ * A link to a slide of a presentation in the note: `[text](slide:xyz)`.
+ * 
+ * ```askama
+ * <cdrmx-slide-link><a href="#{{ slide_id }}">{{ children | safe }}</a></cdrmx-slide-link>
+ * ```
+ */
+export interface MarkdownSlideLink {
+	slide_id: DOMId;
+	children: Children;
 }
 
 export interface MarkdownStrikeThroughTextResult {
@@ -1704,6 +1725,53 @@ export interface MarkdownTable {
 	heading: MarkdownTableHeadingRow;
 	alignment: MarkdownTableAlignmentRow;
 	rows: MarkdownTableRow[];
+}
+
+/**
+ * A link handled outside Conundrum: `[text](https://…)`.
+ * 
+ * ```askama
+ * <cdrm-link><a href="{{ url }}">{{ children | safe }}</a></cdrm-link>
+ * ```
+ */
+export interface MarkdownUrlLink {
+	url: string;
+	children: Children;
+}
+
+/**
+ * ## Video link
+ * 
+ * A link to a video, and optionally a moment in it: `[the color change](video:titration@1:20)`
+ * plays the video with the id `titration` (as in `<Video id="titration" />`) from 1 minute 20
+ * seconds. Without a time, `[the demo](video:titration)` plays it from the start. The same syntax
+ * as [`AudioTimestampLink`](super::audio_timestamp::AudioTimestampLink), with `video:`.
+ * 
+ * Ids are letters, digits, `-` and `_`. Times are `m:ss` or `h:mm:ss`.
+ * 
+ * When the note embeds the video (a `Video` component, or a `Youtube` component with that
+ * `id`), the link seeks it and plays it in place (an inline `onclick`, see
+ * [`VideoTimestampLink::onclick`]: hosts insert note HTML without running `<script>` elements). Otherwise the click follows the `href`, written back out as
+ * `video:<id>@<time>`, and the host app plays it (Fluster opens its video player).
+ */
+export interface VideoTimestampLink {
+	/** The video's id. */
+	id: string;
+	/** Where to start playing. `None` plays from the start. */
+	time?: Timestamp;
+}
+
+/**
+ * A moment in a video, `[text](video:xyz@0:30)`: played in the note when it embeds the video
+ * (see [`VideoTimestampLink::onclick`]), otherwise by the host app.
+ * 
+ * ```askama
+ * <cdrm-video-link><a href="{{ link }}" onclick="{{ link.onclick() | safe }}">{{ children | safe }}</a></cdrm-video-link>
+ * ```
+ */
+export interface MarkdownVideoLink {
+	link: VideoTimestampLink;
+	children: Children;
 }
 
 /** The 'math' is embedded in `.jsx` as a child. */
@@ -2144,18 +2212,6 @@ export interface ParsedInspectionRequest {
 	/** An EmbeddableComponentName or InContentDocumentationId */
 	keyword: string;
 	level: number;
-	full_match: string;
-}
-
-export interface ParsedOutgoingNoteLink {
-	/** The user-defined id of the note which is being linked to. */
-	note_id: string;
-	/** The text content of the link. `[The stuff here](note:MyNote)` */
-	content: Children;
-	/**
-	 * The full content of the input string that represents this outgoing note
-	 * link.
-	 */
 	full_match: string;
 }
 
@@ -2622,28 +2678,6 @@ export interface UtilityContainer {
 }
 
 /**
- * ## Video link
- * 
- * A link to a video, and optionally a moment in it: `[the color change](video:titration@1:20)`
- * plays the video with the id `titration` (as in `<Video id="titration" />`) from 1 minute 20
- * seconds. Without a time, `[the demo](video:titration)` plays it from the start. The same syntax
- * as [`AudioTimestampLink`](super::audio_timestamp::AudioTimestampLink), with `video:`.
- * 
- * Ids are letters, digits, `-` and `_`. Times are `m:ss` or `h:mm:ss`.
- * 
- * When the note embeds the video (a `Video` component, or a `Youtube` component with that
- * `id`), the link seeks it and plays it in place (an inline `onclick`, see
- * [`VideoTimestampLink::onclick`]: hosts insert note HTML without running `<script>` elements). Otherwise the click follows the `href`, written back out as
- * `video:<id>@<time>`, and the host app plays it (Fluster opens its video player).
- */
-export interface VideoTimestampLink {
-	/** The video's id. */
-	id: string;
-	/** Where to start playing. `None` plays from the start. */
-	time?: Timestamp;
-}
-
-/**
  * ## Youtube
  * 
  * For embedding YouTube videos directly in your notes. The video renders in a
@@ -3031,6 +3065,31 @@ export enum InContentDocumentationSource {
 export enum MarkdownElementGlueKey {
 	Footnotes = "footnotes.js",
 }
+
+/**
+ * A `[text](destination)` link, one variant per kind of destination. Each holds the link's
+ * text and renders from the template of the same name in `components/markdown/links`, matched
+ * by a web component in `conundrum_ts`.
+ */
+export type MarkdownLinkTarget = 
+	/**
+	 * Any generic url that is not handled internally by the conundrum
+	 * framework.
+	 */
+	| { tag: "Url", content: MarkdownUrlLink }
+	/** `id:<id>`: an element of the same note. */
+	| { tag: "DomId", content: MarkdownLinkByDomID }
+	/** `note:<id>` or `note:<id>#<dom id>`: another note, by its user defined id. */
+	| { tag: "NoteId", content: MarkdownNoteLink }
+	/** `slide:<id>`: a slide of a presentation in the note. */
+	| { tag: "CDRMXSlide", content: MarkdownSlideLink }
+	/** `audio:<id>@<time>`: a moment in an audio recording, played by the host app. */
+	| { tag: "AudioTimestamp", content: MarkdownAudioLink }
+	/**
+	 * `video:<id>@<time>`: a moment in a video, played in the note when it embeds the video,
+	 * otherwise by the host app.
+	 */
+	| { tag: "VideoTimestamp", content: MarkdownVideoLink };
 
 export enum MarkdownOutputVariantKey {
 	Inline = "inline",

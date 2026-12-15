@@ -44,8 +44,33 @@ generate_readmes:
 	cd {{justfile_directory()}}/packages/rust/conundrum_config; cargo readme -o README.md
 
 
+# Copy the Conundrum License (root LICENSE.md) and soul.md (packages/rust/conundrum/soul.md) to every
+# package and to the docgen templates. Edit only those two sources; every other copy is overwritten here.
 copy_license:
-    cp {{justfile_directory()}}/LICENSE.md {{justfile_directory()}}/packages/rust/tree_sitter_conundrum/LICENSE.md
+    #!/usr/bin/env bash
+    set -euo pipefail
+    cd "{{justfile_directory()}}"
+    for dir in packages \
+        packages/rust/cdrm_math \
+        packages/rust/conundrum \
+        packages/rust/conundrum_cli \
+        packages/rust/conundrum_db \
+        packages/rust/conundrum_docgen \
+        packages/rust/conundrum_fs \
+        packages/rust/conundrum_lsp/lezer \
+        packages/rust/conundrum_server_rs \
+        packages/rust/tree_sitter_conundrum \
+        packages/rust/wasm/conundrum_wasm \
+        packages/shared_config \
+        packages/swift/conundrum_swift \
+        packages/typescript/conundrum_frontend \
+        packages/typescript/conundrum_ts \
+        packages/typescript/conundrum_web_assets \
+        packages/typescript/conundrum_web_components; do
+        cp LICENSE.md "$dir/LICENSE.md"
+    done
+    cp LICENSE.md packages/rust/conundrum_docgen/templates/docs/legal/license.cdrm
+    cp packages/rust/conundrum/soul.md packages/rust/conundrum_docgen/templates/docs/legal/soul.cdrm
 
 docgen: copy_license
     turbo docgen --force

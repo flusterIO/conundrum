@@ -48,4 +48,4 @@ prompts, if you're starting from a boilerplate template (work in progress).
 
 Current version: 0.0.1
 
-License: [Open-Source, but with a purpose](https://flusterapp.com/license)
+License: [Conundrum License: free for personal use, distribution requires a license](https://flusterapp.com/license)

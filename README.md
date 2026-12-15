@@ -81,4 +81,4 @@ Changes to Rust packages should preserve the workspace boundaries and WebAssembl
 
 ## License
 
-Conundrum is distributed under the [World-Changing Technology License](LICENSE.md). Review the license terms before using or redistributing the project.
+Conundrum is licensed under the [Conundrum License](LICENSE.md). It is free for personal use; distributing it, or providing it as a service, requires a Distribution License. See [soul.md](packages/rust/conundrum/soul.md) for the principles behind it.

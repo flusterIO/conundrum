@@ -894,32 +894,14 @@
 //!
 //! # Licensing
 //!
-//! Conundrum is released under the **World-Changing Technology License (WCTL)
-//! v1.0**.
+//! Conundrum is released under the **Conundrum License (WCTL v2.0)**. It is free for personal use, and distributing it requires a license.
 //!
-//! WCTL is designed to make the technology broadly accessible while creating a
-//! sustainable path for contributors and charitable giving.
+//! - **Free for you.** Use, study, modify, and build Conundrum for yourself or inside your own organization.
+//! - **Sharing requires a license.** Distributing Conundrum or anything built from its code requires a Distribution License. That includes public forks, packages, apps, and running it as a service for other people. Public forks made only to contribute back are allowed.
+//! - **Your content is yours.** Your notes, and the output Conundrum generates from them, belong to you.
+//! - **Money goes to the builders, then to charity.** Revenue pays Contributors for their work, up to an income limit of $100,000 a year (in 2026 dollars). Everything beyond that goes to charity. An AI applies the rules live and in public each year, bound by [soul.md](https://flusterapp.com/soul).
 //!
-//! The complete legal terms are available at [Fluster](https://flusterapp.com/license).
-//!
-//! The README is intentionally only a description of the philosophy behind the
-//! license; **the license itself controls.**
-//!
-//! A central goal of the project is that the people building and maintaining
-//! the technology should be compensated fairly.
-//!
-//! After the project's defined compensation and operating requirements,
-//! proceeds above the project's defined developer compensation benchmark are
-//! directed toward charitable causes.
-//!
-//! In particular, the project is designed around the principle that revenue
-//! above the **median developer salary** should not simply become additional
-//! profit.
-//!
-//! It should do some good.
-//!
-//! Please see WCTL v1.0 for the exact definitions, conditions, and legal
-//! mechanisms governing that commitment.
+//! The complete legal terms are at [flusterapp.com/license](https://flusterapp.com/license). This section only summarizes them; **the license itself controls.**
 //!
 //! ---
 //!
@@ -1047,9 +1029,9 @@
 //!
 //! ## License
 //!
-//! **World-Changing Technology License (WCTL) v1.0**
+//! **Conundrum License (WCTL v2.0)**: free for personal use; distribution requires a license.
 //!
-//! See [WCT-License](https://flusterapp.com/license) for the complete legal terms.
+//! See the [Conundrum License](https://flusterapp.com/license) for the complete legal terms.
 //!
 //! ---
 //!
