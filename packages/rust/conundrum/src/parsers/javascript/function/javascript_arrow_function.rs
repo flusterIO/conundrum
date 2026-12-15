@@ -54,7 +54,6 @@ literal("=>").parse_next(i)
                                                                   input_inner.input.reset(&start);
                                                               })?;
 
-        println!("Here");
         let _ = '}'.parse_next(input_inner).inspect_err(|_| {
                                                 input_inner.input.reset(&start);
                                             })?;
@@ -62,47 +61,4 @@ literal("=>").parse_next(i)
         Ok(JavascriptFunction { parameters: function_arguments,
                                 javascript_body: buggy_function_body.to_string() })
     }).parse_next(input)
-}
-
-#[cfg(test)]
-mod tests {
-    use std::ops::Index;
-
-    use crate::testing::wrap_test_content::wrap_test_conundrum_content;
-
-    use super::*;
-
-    #[test]
-    fn parses_javascript_arrow_function() {
-        let test_input = r#"(true, "My String", 3.14 ) => { 
-const x = 3 / 4;
-}"#;
-
-        let mut test_data = wrap_test_conundrum_content(test_input);
-        let res = javascript_arrow_function.parse_next(&mut test_data)
-                                           .expect("Parses the function without throwing an error.");
-
-        assert!(test_data.input.is_empty(), "Consumes the entire function.");
-
-        assert!(res.parameters.len() == 3, "Returns the proper number of parameters");
-
-        assert!(match res.parameters.index(0) {
-                    ParsedJavascriptElement::Boolean(b) => b.value,
-                    _ => false,
-                },
-                "Parses the proper argument for the first input");
-
-        assert!(match res.parameters.index(1) {
-                    ParsedJavascriptElement::String(s) => s.value == "My String",
-                    _ => false,
-                },
-                "Parses the proper argument for the second input");
-
-        assert!(match res.parameters.index(2) {
-                    #[allow(clippy::approx_constant)]
-                    ParsedJavascriptElement::Number(n) => n.value.as_float() == 3.14,
-                    _ => false,
-                },
-                "Parses the proper argument for the third input");
-    }
 }

@@ -1,0 +1,35 @@
+---
+source: packages/rust/conundrum/tests/parser_tests/components/admonition/admonition_jsx_render.rs
+assertion_line: 20
+expression: res.content
+---
+
+<div class="cdrm-body-container @container/mdx @container/cdrm w-full h-fit [&>p]:my-3">
+<div 
+    class="@container/admonition cdrm-admon my-4 w-full overflow-hidden"
+    data-cdrm-folded="true"
+    data-cdrm-foldable="true"
+    id="cdrm-0"
+    >
+    <div onclick="window.conundrum.onAdmonitionHeadingClick(event)" class="cdrm-admon-title-group w-full gap-x-2 p-2 rounded-tl rounded-tr relative z-[1] min-h-[42px] font-semibold grid place-items-center bg-emphasis-error! text-emphasis-error-foreground! [&#38;_*]:text-emphasis-error-foreground! grid-cols-[auto_1fr_auto]">
+                                   <div class="cdrm-title-icon place-self-center text-lg font-lucide">
+                                       
+                                   </div>
+                                   <div class="w-full" style="line-height:normal;">
+                                       My admonition's title
+                                   </div>
+                                   
+                                   <div class="cdrm-fold-icon font-lucide transition-all duration-300">
+                                       
+                                   </div>
+                                   
+    </div>
+    <div class="cdrm-admon-body-container rounded-bl rounded-br border-l border-b border-r bg-fd-card/80 text-fd-card-foreground [&_*]:text-fd-card-foreground transition-all duration-300  max-h-0   relative ">
+        <div class="cdrm-admon-body p-4 first:mt-0 last:mb-0 inline-cdrm h-fit transition-all duration-300 [&>p]:my-2 ">
+            
+My content goes here.
+        </div>
+    </div>
+</div>
+
+</div>

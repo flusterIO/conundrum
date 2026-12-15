@@ -40,15 +40,21 @@ use crate::{
     },
 };
 
+use winnow::ascii::multispace0;
+use winnow::stream::Stream;
 use winnow::token::{any, take};
 use winnow::{Parser, combinator::alt};
 use winnow::{
-    combinator::{dispatch, fail, peek, repeat_till},
+    combinator::{dispatch, eof, fail, peek, repeat_till},
     token::literal,
 };
 
+/// Parses a paragraph's children up to the element that ends it. The `bool` is true when the
+/// paragraph ran to the end of the input instead of ending at a break or a block element.
 pub fn until_paragraph_breaking_element<'a>(input: &mut ConundrumInput<'a>)
-                                            -> ConundrumModalResult<(Vec<ParsedElement>, ParsedElement)> {
+                                            -> ConundrumModalResult<(Vec<ParsedElement>, ParsedElement, bool)> {
+    let ended_at_input_end = Rc::new(RefCell::new(false));
+    let ended_at_input_end_terminator = Rc::clone(&ended_at_input_end);
     let at_line_start = Rc::new(RefCell::new(true));
     let at_paragraph_start = Rc::new(RefCell::new(true));
     let at_line_start_terminator = Rc::clone(&at_line_start);
@@ -150,6 +156,16 @@ pub fn until_paragraph_breaking_element<'a>(input: &mut ConundrumInput<'a>)
                                                                        Ok(inner_res)
                                                                    },
                                                                    |nested_input: &mut ConundrumInput<'a>| {
+                                                                       // A paragraph running to the end of the input ends there.
+                                                                       // Without this the whole paragraph fails and its text is
+                                                                       // left outside of any paragraph.
+                                                                       let end_start = nested_input.input.checkpoint();
+                                                                       let at_end: ConundrumModalResult<_> = (multispace0, eof).parse_next(nested_input);
+                                                                       if at_end.is_ok() {
+                                                                           *ended_at_input_end_terminator.borrow_mut() = true;
+                                                                           return Ok(ParsedElement::Text(String::from("")));
+                                                                       }
+                                                                       nested_input.input.reset(&end_start);
                                                                        let ls = *at_line_start_terminator.borrow();
                                                                        let result =
                                                                            dispatch! {peek(take(1usize));
@@ -259,5 +275,6 @@ pub fn until_paragraph_breaking_element<'a>(input: &mut ConundrumInput<'a>)
                                                                        Ok(result)
                                                                    },
                                                                    ).parse_next(input)?;
-    Ok((res, terminator))
+    let ended_at_input_end = *ended_at_input_end.borrow();
+    Ok((res, terminator, ended_at_input_end))
 }

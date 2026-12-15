@@ -34,6 +34,10 @@ use crate::{
 pub struct MarkdownParagraphResult {
     pub children: Children,
     pub terminator: Box<ParsedElement>,
+    /// True when the paragraph ran to the end of its input rather than ending at a paragraph
+    /// break or a block element.
+    #[serde(skip)]
+    pub ended_at_input_end: bool,
 }
 
 impl MarkdownParagraphResult {
@@ -99,11 +103,12 @@ pub fn markdown_paragraph_line_break(input: &mut ConundrumInput) -> ConundrumMod
 
 pub fn markdown_paragraph(input: &mut ConundrumInput) -> ConundrumModalResult<MarkdownParagraphResult> {
     let start = input.input.checkpoint();
-    let (children, terminator) = until_paragraph_breaking_element.parse_next(input).inspect_err(|_| {
+    let (children, terminator, ended_at_input_end) = until_paragraph_breaking_element.parse_next(input).inspect_err(|_| {
                                                                                         input.input.reset(&start);
                                                                                     })?;
     Ok(MarkdownParagraphResult { children: Children(children),
-                                 terminator: Box::new(terminator) })
+                                 terminator: Box::new(terminator),
+                                 ended_at_input_end })
 }
 
 impl ConundrumParser<MarkdownParagraphResult> for MarkdownParagraphResult {

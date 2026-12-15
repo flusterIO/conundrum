@@ -1,0 +1,5 @@
+---
+source: packages/rust/conundrum/src/parsers/markdown/heading/heading_model.rs
+expression: children_string
+---
+My heading with <span class="cdrm-math cdrm-math-inline"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><mi>δ</mi></mrow><annotation encoding="application/x-tex">\delta</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.6944em;"></span><span class="mord mathnormal" style="margin-right:0.0379em;">δ</span></span></span></span></span>

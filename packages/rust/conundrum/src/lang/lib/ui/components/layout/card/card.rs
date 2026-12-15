@@ -106,15 +106,16 @@ impl HtmlJsComponentResult for Card {
 
 impl JsxComponentResult for Card {
     fn to_jsx_component(&self, res: ArcState) -> ConundrumModalResult<String> {
-        let title_string = self.children.render(Arc::clone(&res))?;
+        let title_string = self.title.render(Arc::clone(&res))?;
 
         Ok(format!(
-                   r#"<{} title={} subtitle={} >
+                   r#"<{} title={{<>{}</>}} subtitle={} >
 {}
 </{}>"#,
                    EmbeddableComponentName::Card,
                    title_string,
-                   self.subtitle_string(Arc::clone(&res)).unwrap_or_else(|| String::from("{null}")),
+                   self.subtitle_string(Arc::clone(&res)).map(|s| format!("{{<>{}</>}}", s))
+                                                         .unwrap_or_else(|| String::from("{null}")),
                    self.children.render(Arc::clone(&res))?,
                    EmbeddableComponentName::Card,
         ))
@@ -168,6 +169,9 @@ impl ConundrumComponentResult for Card {
         {
             drop(state);
             self.to_plain_text(res)
+        } else if state.targets_html_js() {
+            drop(state);
+            self.to_html_js_component(res)
         } else {
             drop(state);
             self.to_jsx_component(res)

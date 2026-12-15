@@ -1,0 +1,131 @@
+---
+source: packages/rust/conundrum/tests/parser_tests/lists/unordered_checkbox/simple_unordered_checkbox_list.rs
+assertion_line: 26
+expression: res.content
+---
+
+<div class="cdrm-body-container @container/mdx @container/cdrm w-full h-fit [&>p]:my-3">
+<ul class="w-full my-4 max-w-[1080px] list-inside">
+
+
+<li class="cdrm-task-list w-full [&>*]:inline bg-fd-card text-fd-card-foreground p-2 border rounded [&>.cdrm-task-list]:border-none [&>.cdrm-task-list]:bg-transparent! my-1 grid grid-cols-[auto_1fr] gap-x-2">
+<div class="w-fit flex flex-col justify-start items-start py-1">
+<span
+data-task-status=&#34;complete&#34;
+type="checkbox"
+class="w-4 h-4 rounded-sm border shadow focus-visible:outline-none focus-visible:ring-1 flex! flex-col justify-center items-center text-sm place-self-center [&>*]:leading-none font-lucide text-[10px] bg-primary! text-primary-foreground! [&#38;_*]:text-primary-foreground!"
+>
+
+</span>
+</div>
+<div class="w-full flex flex-col justify-start items-start">
+<div>
+ Built-in Snippets for every component
+</div>
+<div class="prose-sm [&>p]:mt-2">
+  <ul class="w-full my-4 max-w-[1080px] list-inside">
+
+
+<li class="cdrm-task-list w-full [&>*]:inline bg-fd-card text-fd-card-foreground p-2 border rounded [&>.cdrm-task-list]:border-none [&>.cdrm-task-list]:bg-transparent! my-1 grid grid-cols-[auto_1fr] gap-x-2">
+<span
+data-task-status=&#34;complete&#34;
+type="checkbox"
+class="w-4 h-4 rounded-sm border shadow focus-visible:outline-none focus-visible:ring-1 flex! flex-col justify-center items-center text-sm place-self-center font-lucide text-[10px] bg-primary! text-primary-foreground! [&#38;_*]:text-primary-foreground!"
+>
+
+</span>
+<span>
+ Context aware snippets (Math snippets that only appear where math is available, etc.)
+</span>
+</li>
+
+
+</ul>
+</div>
+</div>
+</li>
+
+
+
+<li class="cdrm-task-list w-full [&>*]:inline bg-fd-card text-fd-card-foreground p-2 border rounded [&>.cdrm-task-list]:border-none [&>.cdrm-task-list]:bg-transparent! my-1 grid grid-cols-[auto_1fr] gap-x-2">
+<div class="w-fit flex flex-col justify-start items-start py-1">
+<span
+data-task-status=&#34;complete&#34;
+type="checkbox"
+class="w-4 h-4 rounded-sm border shadow focus-visible:outline-none focus-visible:ring-1 flex! flex-col justify-center items-center text-sm place-self-center [&>*]:leading-none font-lucide text-[10px] bg-primary! text-primary-foreground! [&#38;_*]:text-primary-foreground!"
+>
+
+</span>
+</div>
+<div class="w-full flex flex-col justify-start items-start">
+<div>
+ Syntax highlighting
+</div>
+<div class="prose-sm [&>p]:mt-2">
+  <ul class="w-full my-4 max-w-[1080px] list-disc list-inside">
+
+
+<li class="w-full prose-base [&>*]:inline">
+This actually currently uses the mdx syntax highlighter. Because mdx and conundrum, <span class="italic">currently</span> are so close in syntax there is not much of a distinction, but Conundrum will provide it's own unique, feature-complete syntax highlighter in the coming months.
+</li>
+
+
+</ul>
+</div>
+</div>
+</li>
+
+
+
+<li class="cdrm-task-list w-full [&>*]:inline bg-fd-card text-fd-card-foreground p-2 border rounded [&>.cdrm-task-list]:border-none [&>.cdrm-task-list]:bg-transparent! my-1 grid grid-cols-[auto_1fr] gap-x-2">
+<span
+data-task-status=&#34;complete&#34;
+type="checkbox"
+class="w-4 h-4 rounded-sm border shadow focus-visible:outline-none focus-visible:ring-1 flex! flex-col justify-center items-center text-sm place-self-center font-lucide text-[10px] bg-primary! text-primary-foreground! [&#38;_*]:text-primary-foreground!"
+>
+
+</span>
+<span>
+ Embedded documentation, available completely offline built directly into the language itself.
+</span>
+</li>
+
+
+
+<li class="cdrm-task-list w-full [&>*]:inline bg-fd-card text-fd-card-foreground p-2 border rounded [&>.cdrm-task-list]:border-none [&>.cdrm-task-list]:bg-transparent! my-1 grid grid-cols-[auto_1fr] gap-x-2">
+<div class="w-fit flex flex-col justify-start items-start py-1">
+<span
+data-task-status=&#34;incomplete&#34;
+type="checkbox"
+class="w-4 h-4 rounded-sm border shadow focus-visible:outline-none focus-visible:ring-1 flex! flex-col justify-center items-center text-sm place-self-center [&>*]:leading-none font-lucide text-[10px] border bg-muted"
+>
+ 
+</span>
+</div>
+<div class="w-full flex flex-col justify-start items-start">
+<div>
+ LSP driven intellisense.
+</div>
+<div class="prose-sm [&>p]:mt-2">
+  <ul class="w-full my-4 max-w-[1080px] list-disc list-inside">
+
+
+<li class="w-full [&>*]:inline">
+<div class="prose-base">
+This feature might be new to those that aren't developers, but let me tell you... it's a <span class="italic">game changer</span> for productivity and speed. LSP stands for 'language-server-protocol', and it's just an application that runs in the background that applications like Fluster can ask for different types of responses based on your current cursor position, and with those responses we can do everything from autocomplete component properties to grammar checking sentences. This feature is just now being undertaken, so it will be a few months, but when this LSP is complete it will take writing Conundrum to a whole other level.
+</div>
+<div class="prose-sm [&>p]:mt-2">
+    
+</div>
+</li>
+
+
+</ul>
+</div>
+</div>
+</li>
+
+
+</ul>
+
+</div>

@@ -128,11 +128,10 @@ impl ConundrumParser<HrWithChildrenResult> for HrWithChildrenResult {
                                                 input.input.reset(&start);
                                             })?;
 
-        let mut new_input = ConundrumInput { input: res,
-                                             state: Arc::clone(&input.state) };
-        let elements = parse_elements(&mut new_input)?;
+        // The label is a single line of inline content, never a paragraph.
+        let children = Children::inline_from_with_state(res, Arc::clone(&input.state))?;
 
-        Ok(HrWithChildrenResult { children: Children(elements) })
+        Ok(HrWithChildrenResult { children })
     }
 
     fn matches_first_char(char: char) -> bool {

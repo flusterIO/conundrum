@@ -129,6 +129,30 @@ mod tests {
 
     use super::*;
 
+    /// KaTeX writes `<math>` attributes and inline style declarations in no fixed order, which
+    /// would make this snapshot change between runs.
+    fn normalize_katex_attribute_order(html: &str) -> String {
+        let html = html.replace(r#"<math display="block" xmlns="http://www.w3.org/1998/Math/MathML">"#,
+                                r#"<math xmlns="http://www.w3.org/1998/Math/MathML" display="block">"#);
+        let mut out = String::with_capacity(html.len());
+        let mut rest = html.as_str();
+        while let Some(start) = rest.find("style=\"") {
+            let value_start = start + "style=\"".len();
+            let Some(len) = rest[value_start..].find('"') else {
+                break;
+            };
+            let mut declarations: Vec<&str> =
+                rest[value_start..value_start + len].split(';').filter(|d| !d.is_empty()).collect();
+            declarations.sort_unstable();
+            out.push_str(&rest[..value_start]);
+            out.push_str(&declarations.join(";"));
+            out.push(';');
+            rest = &rest[value_start + len..];
+        }
+        out.push_str(rest);
+        out
+    }
+
     #[tokio::test]
     async fn parses_self_closing_react_component() {
         let test_content = r#"
@@ -152,6 +176,6 @@ an error");
         assert!(res.eq_ref_map.get("myId").is_some_and(|n| *n == 0),
                 "Returns the proper index for the EqRef component.");
 
-        insta::assert_snapshot!(res.content)
+        insta::assert_snapshot!(normalize_katex_attribute_order(&res.content))
     }
 }

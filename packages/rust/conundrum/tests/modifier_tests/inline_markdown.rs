@@ -1,6 +1,6 @@
 use conundrum_lang::lang::runtime::{
     run_conundrum::{ParseConundrumOptions, run_conundrum},
-    state::parse_state::ConundrumModifier,
+    state::parse_state::{ConundrumCompileTarget, ConundrumModifier},
 };
 
 #[tokio::test]
@@ -13,6 +13,8 @@ async fn removes_components_for_inline_markdown() {
         content: test_content.to_string(),
         hide_components: Vec::new(),
         modifiers: vec![ConundrumModifier::PreferInlineMarkdownSyntax],
+        // The modifier is used with the markdown target, as when finding a note's title.
+        target: ConundrumCompileTarget::Markdown,
         ..Default::default()
     }
     )

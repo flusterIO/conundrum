@@ -1,0 +1,36 @@
+---
+source: packages/rust/conundrum/tests/parser_tests/markdown/code_block/code_block_render.rs
+assertion_line: 18
+expression: res.content
+---
+
+<div class="cdrm-body-container @container/mdx @container/cdrm w-full h-fit [&>p]:my-3">
+<div data-cdrm-lang="JavaScript" data-cdrm-codeblock="cdrm-0" class="cdrm-codeblock @container/codeblock h-fit w-full bg-fd-card text-fd-card-foreground border rounded relative my-6" onclick="window.conundrum.onCodeBlockContainerClick(event)">   
+  <div class="py-0 px-2 w-full grid grid-cols-[auto_1fr] gap-x-3">
+  <span class="w-fit font-nerd" style="color:#e37933;">
+  
+  </span>
+  <span class="text-fd-card-foreground/70 text-sm" style="line-height:inherit;">
+  webview_container_view.swift
+  </span>
+  </div> 
+   <div class="w-full relative" id="cdrm-0">
+   <div
+     data-cdrm-copy-for="cdrm-0"
+     role="button"
+     class="cdrm-codeblock-icon absolute z-1 top-1 right-2 opacity-60 hover:opactiy-100 transition-opacity duration-300 font-lucide cursor-pointer"
+     onclick="window.conundrum.onCopyCodeBlockClick(event)"
+   >
+   
+   </div>
+   <div class="[&>pre]:p-2! [&>pre]:px-3! [&>pre]:min-w-fit overflow-x-auto no-scrollbar [&>pre]:rounded-bl [&>pre]:rounded-br  [&>pre]:rounded-tl-none [&_pre]:rounded-tr-none  [&>pre]:my-0 [&>pre]:text-sm">
+   <pre style="background-color:#282a36;">
+<span style="color:#6272a4;">// Some Comment: Do some stuff...
+</span></pre>
+
+   </div>
+   </div>
+</div>
+        
+
+</div>

@@ -151,6 +151,49 @@ mod tests {
                 html);
     }
 
+    fn render_document(content: &str) -> String {
+        use crate::lang::runtime::{
+            parse_conundrum_string::parse_elements, traits::html_js_component_result::HtmlJsComponentResult,
+        };
+        let mut input = wrap_test_conundrum_content(content);
+        let elements = parse_elements(&mut input).expect("Parses");
+        elements.iter()
+                .map(|e| e.to_html_js_component(Arc::clone(&input.state)).expect("Renders"))
+                .collect()
+    }
+
+    #[test]
+    fn bold_starting_a_paragraph_keeps_the_whole_line_in_that_paragraph() {
+        let html = render_document("Before.\n\n**To users:** you owe us nothing: not admiration.\n\nAfter.\n");
+        assert!(html.contains("<p><span class=\"font-bold\">To users:</span> you owe us nothing: not admiration.</p>"),
+                "A colon after a paragraph-leading bold must not open a new paragraph: {}",
+                html);
+    }
+
+    #[test]
+    fn inline_elements_starting_a_paragraph_stay_in_the_paragraph() {
+        for (content, expected) in [("_Note:_ a: b\n\nAfter.\n", "a: b</p>"),
+                                    ("`code` then: more\n\nAfter.\n", "then: more</p>"),
+                                    ("~~old~~ then: more\n\nAfter.\n", "then: more</p>"),]
+        {
+            let html = render_document(content);
+            assert!(html.starts_with("<p>") && html.contains(expected),
+                    "{:?} should render as one paragraph: {}",
+                    content,
+                    html);
+        }
+    }
+
+    #[test]
+    fn a_whole_line_rule_is_still_a_rule() {
+        let html = render_document("Before.\n\n***\n\nAfter.\n");
+        assert!(html.contains("<hr"), "*** on its own line is a horizontal rule: {}", html);
+        let html = render_document("***Both*** then: more\n\nAfter.\n");
+        assert!(!html.contains("<hr") && html.starts_with("<p>"),
+                "***text*** starting a line is bold and italic text in a paragraph: {}",
+                html);
+    }
+
     #[test]
     fn unclosed_bold_is_not_bold() {
         let mut wrapped = wrap_test_conundrum_content("**not bold\nnext line");
@@ -158,3 +201,4 @@ mod tests {
         assert_eq!(wrapped.input, "**not bold\nnext line");
     }
 }
+

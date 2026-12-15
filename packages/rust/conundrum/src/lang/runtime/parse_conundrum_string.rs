@@ -1,4 +1,5 @@
-use winnow::combinator::{dispatch, peek};
+use winnow::ascii::{line_ending, space0};
+use winnow::combinator::{dispatch, eof, peek, terminated};
 use winnow::token::take;
 use winnow::{
     Parser,
@@ -40,10 +41,42 @@ use crate::{
     parsers::conundrum::{inline_citation::ParsedCitation, tag::ParsedTag},
 };
 
+/// A `***` or `___` rule that is the whole line. `***text***` at the start of a line is bold and
+/// italic text, not a rule followed by text.
+fn whole_line_horizontal_rule<'a>(input: &mut ConundrumInput<'a>) -> ConundrumModalResult<MarkdownHorizontalRule> {
+    terminated(MarkdownHorizontalRule::parse_input_string,
+               peek((space0, alt((line_ending.void(), eof.void()))))).parse_next(input)
+}
+
 /// Core recursive parser.  Returns a `ModalResult` so it can be called from
 /// inside other winnow parsers (e.g. `BlockQuoteResult::parse_input_string`)
 /// without a type-mismatch.
 pub fn parse_elements<'a>(input: &mut ConundrumInput<'a>) -> ConundrumModalResult<Vec<ParsedElement>> {
+    let elements = parse_block_elements(input)?;
+    Ok(unwrap_lone_unterminated_paragraph(elements))
+}
+
+/// Content that is one paragraph running to the end of the input, like a title, link text, a
+/// string prop, or a one line quote, stays inline rather than being wrapped in a paragraph. A
+/// paragraph that ends with a blank line, or one among other elements, keeps its wrapper.
+fn unwrap_lone_unterminated_paragraph(mut elements: Vec<ParsedElement>) -> Vec<ParsedElement> {
+    let is_blank = |e: &ParsedElement| matches!(e, ParsedElement::Text(t) if t.trim().is_empty());
+    let mut non_blank = elements.iter().enumerate().filter(|(_, e)| !is_blank(e));
+    let lone_paragraph = match (non_blank.next(), non_blank.next()) {
+        (Some((idx, ParsedElement::MarkdownParagraph(p))), None) if p.ended_at_input_end => Some(idx),
+        _ => None,
+    };
+    if let Some(idx) = lone_paragraph
+       && let ParsedElement::MarkdownParagraph(p) = elements.remove(idx)
+    {
+        let mut children = p.children.0;
+        children.push(*p.terminator);
+        elements.splice(idx..idx, children);
+    }
+    elements
+}
+
+fn parse_block_elements<'a>(input: &mut ConundrumInput<'a>) -> ConundrumModalResult<Vec<ParsedElement>> {
     let mut at_line_start: bool = true;
     repeat(0.., |input_inner: &mut ConundrumInput<'a>| -> ConundrumModalResult<ParsedElement> {
         let result =
@@ -99,8 +132,8 @@ pub fn parse_elements<'a>(input: &mut ConundrumInput<'a>) -> ConundrumModalResul
                     if at_line_start {
                         alt((
                                 GeneralCodeBlock::parse_input_string.map(ParsedElement::ParsedCodeBlock),
-                                InlineCodeResult::parse_input_string.map(ParsedElement::InlineCode),
                                 MarkdownParagraphResult::parse_input_string.map(ParsedElement::MarkdownParagraph),
+                                InlineCodeResult::parse_input_string.map(ParsedElement::InlineCode),
                                 any.map(|c: char| ParsedElement::Text(c.to_string()))
                         )).parse_next(x)
                     } else {
@@ -112,28 +145,45 @@ pub fn parse_elements<'a>(input: &mut ConundrumInput<'a>) -> ConundrumModalResul
                     }
                 },
                 "$" => |x: &mut ConundrumInput<'a>| {
-                    alt((
-                            BlockMathResult::parse_input_string.map(ParsedElement::BlockMath),
-                            InlineMathResult::parse_input_string.map(ParsedElement::InlineMath),
-                            MarkdownParagraphResult::parse_input_string.map(ParsedElement::MarkdownParagraph),
-                            any.map(|c: char| ParsedElement::Text(c.to_string()))
-                    )).parse_next(x)
+                    if at_line_start {
+                        alt((
+                                BlockMathResult::parse_input_string.map(ParsedElement::BlockMath),
+                                MarkdownParagraphResult::parse_input_string.map(ParsedElement::MarkdownParagraph),
+                                InlineMathResult::parse_input_string.map(ParsedElement::InlineMath),
+                                any.map(|c: char| ParsedElement::Text(c.to_string()))
+                        )).parse_next(x)
+                    } else {
+                        alt((
+                                BlockMathResult::parse_input_string.map(ParsedElement::BlockMath),
+                                InlineMathResult::parse_input_string.map(ParsedElement::InlineMath),
+                                MarkdownParagraphResult::parse_input_string.map(ParsedElement::MarkdownParagraph),
+                                any.map(|c: char| ParsedElement::Text(c.to_string()))
+                        )).parse_next(x)
+                    }
                 },
                 ":" => |x: &mut ConundrumInput<'a>| {
-                    alt((
-                            EmojiResult::parse_input_string.map(ParsedElement::Emoji),
-                            MarkdownParagraphResult::parse_input_string.map(ParsedElement::MarkdownParagraph),
-                            any.map(|c: char| ParsedElement::Text(c.to_string()))
-                    )).parse_next(x)
+                    if at_line_start {
+                        alt((
+                                MarkdownParagraphResult::parse_input_string.map(ParsedElement::MarkdownParagraph),
+                                EmojiResult::parse_input_string.map(ParsedElement::Emoji),
+                                any.map(|c: char| ParsedElement::Text(c.to_string()))
+                        )).parse_next(x)
+                    } else {
+                        alt((
+                                EmojiResult::parse_input_string.map(ParsedElement::Emoji),
+                                MarkdownParagraphResult::parse_input_string.map(ParsedElement::MarkdownParagraph),
+                                any.map(|c: char| ParsedElement::Text(c.to_string()))
+                        )).parse_next(x)
+                    }
                 },
                 "[" => |x: &mut ConundrumInput<'a>| {
                     if at_line_start {
                                 alt((
                             FootnoteFooter::parse_input_string.map(ParsedElement::FootnoteFooter),
+                            MarkdownParagraphResult::parse_input_string.map(ParsedElement::MarkdownParagraph),
                             ParsedCitation::parse_input_string.map(ParsedElement::ParsedCitation),
                             ParsedTag::parse_input_string.map(ParsedElement::Tag),
                             MarkdownLinkTarget::parse_input_string.map(ParsedElement::MarkdownLink),
-                            MarkdownParagraphResult::parse_input_string.map(ParsedElement::MarkdownParagraph),
                             FootnoteAnchor::parse_input_string.map(ParsedElement::FootnoteAnchor),
                             any.map(|c: char| ParsedElement::Text(c.to_string()))
                                 )).parse_next(x)
@@ -153,11 +203,15 @@ pub fn parse_elements<'a>(input: &mut ConundrumInput<'a>) -> ConundrumModalResul
                     alt((
                             UnorderedTaskListModel::parse_input_string.map(ParsedElement::TaskList),
                             UnorderedListModel::parse_input_string.map(ParsedElement::UnorderedList),
+                            whole_line_horizontal_rule.map(ParsedElement::Hr),
+                            // Bold and italic text starting a line begin a paragraph, which parses
+                            // them inline. Parsing them here would leave the rest of the line
+                            // outside of any paragraph.
+                            MarkdownParagraphResult::parse_input_string.map(ParsedElement::MarkdownParagraph),
                             MarkdownBoldAndItalicTextResult::parse_input_string.map(ParsedElement::BoldAndItalicText),
                             MarkdownHorizontalRule::parse_input_string.map(ParsedElement::Hr),
                             MarkdownBoldTextResult::parse_input_string.map(ParsedElement::BoldText),
                             MarkdownItalicTextResult::parse_input_string.map(ParsedElement::ItalicText),
-                            MarkdownParagraphResult::parse_input_string.map(ParsedElement::MarkdownParagraph),
                             any.map(|c: char| ParsedElement::Text(c.to_string()))
                     )).parse_next(x)
                     } else {
@@ -172,12 +226,31 @@ pub fn parse_elements<'a>(input: &mut ConundrumInput<'a>) -> ConundrumModalResul
 
                 },
                 "~" => |x: &mut ConundrumInput<'a>| {
-                    alt((
-                            MarkdownStrikeThroughTextResult::parse_input_string.map(ParsedElement::StrikeThroughText),
-                            any.map(|c: char| ParsedElement::Text(c.to_string()))
-                    )).parse_next(x)
+                    if at_line_start {
+                        alt((
+                                MarkdownParagraphResult::parse_input_string.map(ParsedElement::MarkdownParagraph),
+                                MarkdownStrikeThroughTextResult::parse_input_string.map(ParsedElement::StrikeThroughText),
+                                any.map(|c: char| ParsedElement::Text(c.to_string()))
+                        )).parse_next(x)
+                    } else {
+                        alt((
+                                MarkdownStrikeThroughTextResult::parse_input_string.map(ParsedElement::StrikeThroughText),
+                                any.map(|c: char| ParsedElement::Text(c.to_string()))
+                        )).parse_next(x)
+                    }
                 },
                 "_" => |x: &mut ConundrumInput<'a>| {
+                    if at_line_start {
+                        alt((
+                                whole_line_horizontal_rule.map(ParsedElement::Hr),
+                                MarkdownParagraphResult::parse_input_string.map(ParsedElement::MarkdownParagraph),
+                                MarkdownBoldAndItalicTextResult::parse_input_string.map(ParsedElement::BoldAndItalicText),
+                                MarkdownHorizontalRule::parse_input_string.map(ParsedElement::Hr),
+                                MarkdownBoldTextResult::parse_input_string.map(ParsedElement::BoldText),
+                                MarkdownItalicTextResult::parse_input_string.map(ParsedElement::ItalicText),
+                                any.map(|c: char| ParsedElement::Text(c.to_string()))
+                        )).parse_next(x)
+                    } else {
                     alt((
                             MarkdownBoldAndItalicTextResult::parse_input_string.map(ParsedElement::BoldAndItalicText),
                             MarkdownHorizontalRule::parse_input_string.map(ParsedElement::Hr),
@@ -186,6 +259,7 @@ pub fn parse_elements<'a>(input: &mut ConundrumInput<'a>) -> ConundrumModalResul
                             MarkdownParagraphResult::parse_input_string.map(ParsedElement::MarkdownParagraph),
                             any.map(|c: char| ParsedElement::Text(c.to_string()))
                     )).parse_next(x)
+                    }
                 },
                 "<" => |x: &mut ConundrumInput<'a>| {
                     alt((
