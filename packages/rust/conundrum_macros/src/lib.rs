@@ -1,5 +1,6 @@
 // mod how_the_fuck_do_we_get_exported;
 mod database;
+mod rendered_children;
 use convert_case::{self, Case, Casing};
 use proc_macro::TokenStream;
 use quote::quote;
@@ -36,6 +37,14 @@ pub fn derive_database_default_crud(input: TokenStream) -> TokenStream {
 #[proc_macro_derive(DBPartial, attributes(db))]
 pub fn derive_database_partial(input: TokenStream) -> TokenStream {
     database::db_partial::derive_db_partial(input)
+}
+
+/// For a struct with `Children` fields: generates `<Name>Rendered`, the same struct with those
+/// fields as `String`, and `<Name>::to_rendered(state)` to make one. The doc comments and
+/// `#[template(…)]` attributes go to the generated struct, which is the askama template.
+#[proc_macro_derive(RenderedChildren, attributes(template))]
+pub fn derive_rendered_children(input: TokenStream) -> TokenStream {
+    rendered_children::derive(parse_macro_input!(input as DeriveInput)).into()
 }
 
 #[proc_macro_derive(ConundrumPropertyMap, attributes(cdrm_property))]

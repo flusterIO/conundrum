@@ -2,7 +2,7 @@ use std::fmt::Display;
 
 use serde::{Deserialize, Serialize};
 use typeshare::typeshare;
-use winnow::{Parser, ascii::dec_int, combinator::opt, error::ContextError, stream::Stream};
+use winnow::{Parser, ascii::digit1, combinator::opt, error::ContextError, stream::Stream};
 
 use crate::lang::runtime::{
     state::conundrum_error_variant::ConundrumModalResult,
@@ -36,14 +36,14 @@ impl Display for Timestamp {
 pub fn timestamp<'a>(input: &mut ConundrumInput<'a>) -> ConundrumModalResult<Timestamp> {
     let start = input.input.checkpoint();
 
-    let hours = dec_int.parse_next(input).inspect_err(|_| {
+    let hours = digit1.parse_to::<i32>().parse_next(input).inspect_err(|_| {
                                               input.input.reset(&start);
                                           })?;
 
     ':'.parse_next(input).inspect_err(|_| {
                               input.input.reset(&start);
                           })?;
-    let min = dec_int.parse_next(input).inspect_err(|_| {
+    let min = digit1.parse_to::<i32>().parse_next(input).inspect_err(|_| {
                                             input.input.reset(&start);
                                         })?;
 
@@ -52,7 +52,7 @@ pub fn timestamp<'a>(input: &mut ConundrumInput<'a>) -> ConundrumModalResult<Tim
                            ':'.parse_next(nested_input).inspect_err(|_| {
                                                             nested_input.input.reset(&nested_start);
                                                         })?;
-                           dec_int.parse_next(nested_input).inspect_err(|_: &ContextError| {
+                           digit1.parse_to::<i32>().parse_next(nested_input).inspect_err(|_: &ContextError| {
                                                                nested_input.input.reset(&nested_start);
                                                            })
                        }).parse_next(input)

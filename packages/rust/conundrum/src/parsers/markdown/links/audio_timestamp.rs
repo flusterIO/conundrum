@@ -7,7 +7,7 @@ use winnow::{Parser, combinator::opt, stream::Stream, token::{literal, take_whil
 use crate::{
     lang::runtime::{state::conundrum_error_variant::ConundrumModalResult, traits::conundrum_input::ConundrumInput},
     parsers::{
-        markdown::links::markdown_link_target::MarkdownLinkTarget,
+        markdown::links::link_destination::LinkDestination,
         parser_components::consume_white_space::consume_linear_space,
         parsers_shared::timestamp::{Timestamp, timestamp},
     },
@@ -46,7 +46,7 @@ pub fn is_media_id_char(c: char) -> bool {
 
 /// Matches the content inside the link, not the entire link.
 /// It matches `[](<THIS PART HERE ONLY)>`: `audio:<id>` or `audio:<id>@<time>`, then `)`.
-pub fn audio_timestamp_link_target(input: &mut ConundrumInput) -> ConundrumModalResult<MarkdownLinkTarget> {
+pub fn audio_timestamp_link_target(input: &mut ConundrumInput) -> ConundrumModalResult<LinkDestination> {
     let start = input.input.checkpoint();
     literal("audio:").void().parse_next(input).inspect_err(|_| {
                                                    input.input.reset(&start);
@@ -63,28 +63,29 @@ pub fn audio_timestamp_link_target(input: &mut ConundrumInput) -> ConundrumModal
     ')'.parse_next(input).inspect_err(|_| {
                               input.input.reset(&start);
                           })?;
-    Ok(MarkdownLinkTarget::AudioTimestamp(AudioTimestampLink { id: id.to_string(),
+    Ok(LinkDestination::Audio(AudioTimestampLink { id: id.to_string(),
                                                                time }))
 }
 
 #[cfg(test)]
 mod tests {
     use crate::{
-        parsers::{markdown::links::markdown_link::MarkdownLinkResult, parser_trait::ConundrumParser},
+        parsers::{markdown::links::markdown_link_target::MarkdownLinkTarget, parser_trait::ConundrumParser},
         testing::wrap_test_content::wrap_test_conundrum_content,
     };
 
-    use super::*;
+    use crate::lang::lib::ui::components::markdown::links::markdown_audio_link_templ::MarkdownAudioLink;
+
 
     fn target(link: &str) -> MarkdownLinkTarget {
         let mut wrapped = wrap_test_conundrum_content(link);
-        MarkdownLinkResult::parse_input_string(&mut wrapped).expect("Parses the link.").url
+        MarkdownLinkTarget::parse_input_string(&mut wrapped).expect("Parses the link.")
     }
 
     #[test]
     fn audio_link_with_a_time() {
         match target("[the proof](audio:lecture-4@12:30)") {
-            MarkdownLinkTarget::AudioTimestamp(link) => {
+            MarkdownLinkTarget::AudioTimestamp(MarkdownAudioLink { link, .. }) => {
                 assert_eq!(link.id, "lecture-4");
                 assert_eq!(link.time.as_ref().map(|t| t.total_seconds()), Some(750));
                 assert_eq!(link.to_string(), "audio:lecture-4@12:30");
@@ -96,7 +97,7 @@ mod tests {
     #[test]
     fn audio_link_with_hours() {
         match target("[later](audio:seminar_2@1:02:03)") {
-            MarkdownLinkTarget::AudioTimestamp(link) => {
+            MarkdownLinkTarget::AudioTimestamp(MarkdownAudioLink { link, .. }) => {
                 assert_eq!(link.time.as_ref().map(|t| t.total_seconds()), Some(3723));
                 assert_eq!(link.to_string(), "audio:seminar_2@1:02:03");
             }
@@ -107,7 +108,7 @@ mod tests {
     #[test]
     fn audio_link_without_a_time() {
         match target("[lecture](audio:lecture4)") {
-            MarkdownLinkTarget::AudioTimestamp(link) => {
+            MarkdownLinkTarget::AudioTimestamp(MarkdownAudioLink { link, .. }) => {
                 assert_eq!(link.id, "lecture4");
                 assert!(link.time.is_none());
                 assert_eq!(link.to_string(), "audio:lecture4");

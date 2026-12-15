@@ -1,11 +1,10 @@
 use crate::lang::runtime::state::conundrum_error_variant::ConundrumModalResult;
 use crate::lang::runtime::traits::conundrum_input::ConundrumInput;
-use crate::parsers::conundrum::note_link::note_link_model::ParsedOutgoingNoteLink;
 use crate::parsers::markdown::bold_and_italic_text::MarkdownBoldAndItalicTextResult;
 use crate::parsers::markdown::bold_text::MarkdownBoldTextResult;
 use crate::parsers::markdown::inline_code::InlineCodeResult;
 use crate::parsers::markdown::italic_text::MarkdownItalicTextResult;
-use crate::parsers::markdown::links::markdown_link::MarkdownLinkResult;
+use crate::parsers::markdown::links::markdown_link_target::MarkdownLinkTarget;
 use crate::parsers::markdown::markdown_extensions::emoji::emoji_model::EmojiResult;
 use crate::parsers::markdown::math::inline_math::inline_math_model::InlineMathResult;
 use crate::parsers::markdown::strikethrough_text::MarkdownStrikeThroughTextResult;
@@ -45,10 +44,9 @@ pub fn parse_inline_element<'a>(input: &mut ConundrumInput<'a>) -> ConundrumModa
                 },
                 "[" => |x: &mut ConundrumInput<'a>| {
                     alt((
-                        ParsedOutgoingNoteLink::parse_input_string.map(ParsedElement::ParsedOutgoingNoteLink),
                         ParsedCitation::parse_input_string.map(ParsedElement::ParsedCitation),
                         ParsedTag::parse_input_string.map(ParsedElement::Tag),
-                        MarkdownLinkResult::parse_input_string.map(ParsedElement::MarkdownLink),
+                        MarkdownLinkTarget::parse_input_string.map(ParsedElement::MarkdownLink),
                         any.map(|c: char| ParsedElement::Text(c.to_string()))
                     )).parse_next(x)
                 },

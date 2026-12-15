@@ -12,7 +12,6 @@ use crate::lang::runtime::traits::conundrum_input::ConundrumInput;
 use crate::parsers::conundrum::comment::ConundrumCommentResult;
 use crate::parsers::conundrum::docs::docs_model::ParsedInspectionRequest;
 use crate::parsers::conundrum::hr_with_children::hr_with_children_model::HrWithChildrenResult;
-use crate::parsers::conundrum::note_link::note_link_model::ParsedOutgoingNoteLink;
 use crate::parsers::markdown::block_quote::block_quote_model::BlockQuoteResult;
 use crate::parsers::markdown::bold_and_italic_text::MarkdownBoldAndItalicTextResult;
 use crate::parsers::markdown::bold_text::MarkdownBoldTextResult;
@@ -21,7 +20,7 @@ use crate::parsers::markdown::heading::heading_model::MarkdownHeadingResult;
 use crate::parsers::markdown::hr::MarkdownHorizontalRule;
 use crate::parsers::markdown::inline_code::InlineCodeResult;
 use crate::parsers::markdown::italic_text::MarkdownItalicTextResult;
-use crate::parsers::markdown::links::markdown_link::MarkdownLinkResult;
+use crate::parsers::markdown::links::markdown_link_target::MarkdownLinkTarget;
 use crate::parsers::markdown::lists::ordered::ordered_list_model::OrderedListModel;
 use crate::parsers::markdown::lists::task_list::task_list_model::UnorderedTaskListModel;
 use crate::parsers::markdown::lists::unordered::unordered_list_model::UnorderedListModel;
@@ -131,20 +130,18 @@ pub fn parse_elements<'a>(input: &mut ConundrumInput<'a>) -> ConundrumModalResul
                     if at_line_start {
                                 alt((
                             FootnoteFooter::parse_input_string.map(ParsedElement::FootnoteFooter),
-                            ParsedOutgoingNoteLink::parse_input_string.map(ParsedElement::ParsedOutgoingNoteLink),
                             ParsedCitation::parse_input_string.map(ParsedElement::ParsedCitation),
                             ParsedTag::parse_input_string.map(ParsedElement::Tag),
-                            MarkdownLinkResult::parse_input_string.map(ParsedElement::MarkdownLink),
+                            MarkdownLinkTarget::parse_input_string.map(ParsedElement::MarkdownLink),
                             MarkdownParagraphResult::parse_input_string.map(ParsedElement::MarkdownParagraph),
                             FootnoteAnchor::parse_input_string.map(ParsedElement::FootnoteAnchor),
                             any.map(|c: char| ParsedElement::Text(c.to_string()))
                                 )).parse_next(x)
                     } else {
                     alt((
-                            ParsedOutgoingNoteLink::parse_input_string.map(ParsedElement::ParsedOutgoingNoteLink),
                             ParsedCitation::parse_input_string.map(ParsedElement::ParsedCitation),
                             ParsedTag::parse_input_string.map(ParsedElement::Tag),
-                            MarkdownLinkResult::parse_input_string.map(ParsedElement::MarkdownLink),
+                            MarkdownLinkTarget::parse_input_string.map(ParsedElement::MarkdownLink),
                             MarkdownParagraphResult::parse_input_string.map(ParsedElement::MarkdownParagraph),
                             FootnoteAnchor::parse_input_string.map(ParsedElement::FootnoteAnchor),
                             any.map(|c: char| ParsedElement::Text(c.to_string()))

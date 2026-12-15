@@ -33,7 +33,7 @@ impl TableCellAlignment {
             Self::Left => "text-left".to_string(),
             Self::Right => "text-right".to_string(),
             Self::Center => "text-center".to_string(),
-            Self::Default => "text-left".to_string(),
+            Self::Default => String::new(),
         }
     }
 }

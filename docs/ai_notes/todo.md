@@ -8,6 +8,16 @@ monorepo list; this one is separate.)
 
 - [ ] Improve table parser, significantly. Write a ton of tests to get verify this.
 - [ ] Create robust Polars Rhai API for working with tabular data directly in your note.
+- [ ] Broken syntax highlighting:
+  - [ ] Get `[[cite:myCitation]]` syntax highlighting working. Our LSP, like our compiler should be able to reach out to a "provider" server that can give access to available citation id's to provide autocomplete. We'll need to build the Swift provider for Fluster, but this should be well documented so that we can allow access to others in the future.
+  - [ ] Inline math is not being highlighted at all, but block math works.
+- [ ] Missing snippets:
+  - dictionary entry that expands to:
+  ````
+  ```dictionary -- term="<cursor here>"
+  <tab stop here>
+  ```
+  ````
 
 ## TVOS
 

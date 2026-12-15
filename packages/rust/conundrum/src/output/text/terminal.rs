@@ -38,7 +38,7 @@ use crate::{
         markdown::{
             code_block::{code_block_model::GeneralCodeBlock, parsed_codeblock::ParsedCodeBlockVariant},
             heading::heading_model::MarkdownHeadingResult,
-            links::{markdown_link::MarkdownLinkResult, markdown_link_target::MarkdownLinkTarget},
+            links::{markdown_link_target::MarkdownLinkTarget},
             lists::{
                 ordered::ordered_list_model::OrderedListModel,
                 task_list::{
@@ -124,7 +124,6 @@ impl TerminalComponentResult for ParsedElement {
             ParsedElement::BlockQuote(q) => Ok(ansi::left_bar(&q.children.render(res)?, AnsiColor::Gray)),
             ParsedElement::ParsedCodeBlock(c) => c.to_terminal(res),
             ParsedElement::MarkdownLink(l) => l.to_terminal(res),
-            ParsedElement::ParsedOutgoingNoteLink(l) => Ok(ansi::underline(&ansi::fg(AnsiColor::Blue, &l.content.render(res)?))),
             ParsedElement::ParsedCitation(c) => Ok(ansi::dim(&format!("[@{}]", c.key))),
             ParsedElement::Tag(t) => Ok(ansi::fg(AnsiColor::Magenta, &format!("#{}", t.body.trim_start_matches('#')))),
             ParsedElement::Hr(_) => Ok(ansi::rule(RULE_WIDTH)),
@@ -175,11 +174,11 @@ impl TerminalComponentResult for MarkdownParagraphResult {
     }
 }
 
-impl TerminalComponentResult for MarkdownLinkResult {
+impl TerminalComponentResult for MarkdownLinkTarget {
     fn to_terminal(&self, res: ArcState) -> ConundrumModalResult<String> {
-        let text = ansi::underline(&ansi::fg(AnsiColor::Blue, &self.text.render(Arc::clone(&res))?));
-        match &self.url {
-            MarkdownLinkTarget::Url(url) => Ok(ansi::hyperlink(url, &text)),
+        let text = ansi::underline(&ansi::fg(AnsiColor::Blue, &self.children().render(Arc::clone(&res))?));
+        match self {
+            MarkdownLinkTarget::Url(l) => Ok(ansi::hyperlink(&l.url, &text)),
             _ => Ok(text),
         }
     }

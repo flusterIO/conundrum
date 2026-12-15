@@ -1,5 +1,4 @@
-use serde::{Deserialize, Serialize};
-use winnow::{Parser, stream::Stream, token::literal};
+use winnow::{Parser, stream::Stream, token::{literal, take_while}};
 
 use crate::{
     lang::runtime::{
@@ -8,14 +7,14 @@ use crate::{
     },
     output::html::dom::dom_id::DOMId,
     parsers::{
-        markdown::links::markdown_link_target::MarkdownLinkTarget,
+        markdown::links::audio_timestamp::is_media_id_char,
+        markdown::links::link_destination::LinkDestination,
         parser_components::consume_white_space::consume_linear_space,
     },
 };
 
-use winnow::ascii::alphanumeric1;
 
-pub fn link_to_cdrmx_slide(input: &mut ConundrumInput) -> ConundrumModalResult<MarkdownLinkTarget> {
+pub fn link_to_cdrmx_slide(input: &mut ConundrumInput) -> ConundrumModalResult<LinkDestination> {
     let start = input.input.checkpoint();
     literal("slide:")
         .void()
@@ -23,7 +22,8 @@ pub fn link_to_cdrmx_slide(input: &mut ConundrumInput) -> ConundrumModalResult<M
         .inspect_err(|_| {
             input.input.reset(&start);
         })?;
-    let target_id = alphanumeric1
+    let target_id = take_while(1.., is_media_id_char)
+        
         .map(|c: &str| DOMId(c.to_string()))
         .parse_next(input)
         .inspect_err(|_| {
@@ -37,18 +37,5 @@ pub fn link_to_cdrmx_slide(input: &mut ConundrumInput) -> ConundrumModalResult<M
     ')'.parse_next(input).inspect_err(|_| {
         input.input.reset(&start);
     })?;
-    Ok(MarkdownLinkTarget::DomId(target_id))
-}
-
-/// # CDRMXSlideLinkElement
-///
-/// ```askama
-/// <cdrmx-slide-link href="{{href}}">{{children}}</cdrmx-slide-link>
-/// ```
-#[typeshare::typeshare]
-#[derive(Debug, Serialize, Deserialize, Clone, askama::Template)]
-#[template(ext = "html", escape = "none", in_doc = true)]
-pub struct CDRMXSlideLinkElement {
-    pub href: String,
-    pub children: String,
+    Ok(LinkDestination::Slide(target_id))
 }

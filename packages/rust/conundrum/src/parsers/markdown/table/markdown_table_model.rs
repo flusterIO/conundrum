@@ -22,7 +22,6 @@ use crate::{
     parsers::{
         markdown::table::{
             html_templates::{
-                cdrm_table_template::CDRMTableTemplate,
                 markdown_table_row_template::MarkdownTableRowTemplate,
                 markdown_table_template::MarkdownTableTemplate,
             },
@@ -164,18 +163,11 @@ impl MarkdownTable {
     }
 }
 
+/// A real `<table>` inside `<cdrm-table>`: the cells are already rendered (math included), and
+/// the web component adds sorting and filtering on top of them.
 impl HtmlJsComponentResult for MarkdownTable {
-    fn to_html_js_component(
-        &self,
-        res: crate::lang::runtime::traits::conundrum_input::ArcState,
-    ) -> ConundrumModalResult<String> {
-        let state = Arc::clone(&res);
-        let df = self.to_dataframe(state.clone())?;
-        drop(state);
-        let state2 = Arc::clone(&res);
-        let t = CDRMTableTemplate::from_dataframe(df, state2, true, None, false);
-
-        t.render().map_err(|e| {
+    fn to_html_js_component(&self, res: ArcState) -> ConundrumModalResult<String> {
+        self.to_template(res)?.render().map_err(|e| {
             log::error!("Error: {:#?}", e);
             ErrMode::Cut(ConundrumErrorVariant::InternalParserError(
                 ConundrumError::general_render_error(),

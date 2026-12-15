@@ -8,16 +8,22 @@ use crate::parsers::markdown::table::html_templates::{
 /// ## Template (HTML)
 ///
 /// ```askama
-/// <table class="w-full min-w-fit h-fit mt-6 mb-8 overflow-x-auto overflow-y-hidden">
+/// <cdrm-table class="block my-6">
+/// <table class="w-full">
+/// <thead>
 /// <tr>
 /// {% for heading_cell in self.heading_cells %}
 /// {{heading_cell.render()? | safe}}
 /// {% endfor %}
 /// </tr>
+/// </thead>
+/// <tbody>
 /// {% for row in self.rows %}
 /// {{row.render()? | safe}}
 /// {% endfor %}
+/// </tbody>
 /// </table>
+/// </cdrm-table>
 /// ```
 #[derive(Template)]
 #[template(ext = "html", in_doc = true)]

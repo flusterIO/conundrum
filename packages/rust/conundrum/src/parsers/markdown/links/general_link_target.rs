@@ -14,12 +14,12 @@ use crate::{
         traits::conundrum_input::ConundrumInput,
     },
     parsers::{
-        markdown::links::markdown_link_target::MarkdownLinkTarget,
+        markdown::links::link_destination::LinkDestination,
         parser_components::consume_white_space::consume_linear_space,
     },
 };
 
-pub fn general_link_target(input: &mut ConundrumInput) -> ConundrumModalResult<MarkdownLinkTarget> {
+pub fn general_link_target(input: &mut ConundrumInput) -> ConundrumModalResult<LinkDestination> {
     let start = input.input.checkpoint();
     let x = take_till(1.., |c| c == ')' || AsChar::is_newline(c) || AsChar::is_space(c)).parse_next(input)
                                                                                         .map_err(|_: ContextError| {
@@ -34,5 +34,5 @@ pub fn general_link_target(input: &mut ConundrumInput) -> ConundrumModalResult<M
     ')'.parse_next(input).inspect_err(|_| {
                               input.input.reset(&start);
                           })?;
-    Ok(MarkdownLinkTarget::Url(x.to_string()))
+    Ok(LinkDestination::Url(x.to_string()))
 }

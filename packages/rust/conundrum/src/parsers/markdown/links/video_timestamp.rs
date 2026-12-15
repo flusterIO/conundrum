@@ -7,7 +7,7 @@ use winnow::{Parser, combinator::opt, stream::Stream, token::{literal, take_whil
 use crate::{
     lang::runtime::{state::conundrum_error_variant::ConundrumModalResult, traits::conundrum_input::ConundrumInput},
     parsers::{
-        markdown::links::{audio_timestamp::is_media_id_char, markdown_link_target::MarkdownLinkTarget},
+        markdown::links::{audio_timestamp::is_media_id_char, link_destination::LinkDestination},
         parser_components::consume_white_space::consume_linear_space,
         parsers_shared::timestamp::{Timestamp, timestamp},
     },
@@ -71,7 +71,7 @@ impl VideoTimestampLink {
 
 /// Matches the content inside the link, not the entire link.
 /// It matches `[](<THIS PART HERE ONLY)>`: `video:<id>` or `video:<id>@<time>`, then `)`.
-pub fn video_timestamp_link_target(input: &mut ConundrumInput) -> ConundrumModalResult<MarkdownLinkTarget> {
+pub fn video_timestamp_link_target(input: &mut ConundrumInput) -> ConundrumModalResult<LinkDestination> {
     let start = input.input.checkpoint();
     literal("video:").void().parse_next(input).inspect_err(|_| {
                                                    input.input.reset(&start);
@@ -88,7 +88,7 @@ pub fn video_timestamp_link_target(input: &mut ConundrumInput) -> ConundrumModal
     ')'.parse_next(input).inspect_err(|_| {
                               input.input.reset(&start);
                           })?;
-    Ok(MarkdownLinkTarget::VideoTimestamp(VideoTimestampLink { id: id.to_string(),
+    Ok(LinkDestination::Video(VideoTimestampLink { id: id.to_string(),
                                                                time }))
 }
 
@@ -100,21 +100,22 @@ mod tests {
         lang::runtime::traits::{
             html_js_component_result::HtmlJsComponentResult, markdown_component_result::MarkdownComponentResult,
         },
-        parsers::{markdown::links::markdown_link::MarkdownLinkResult, parser_trait::ConundrumParser},
+        parsers::{markdown::links::markdown_link_target::MarkdownLinkTarget, parser_trait::ConundrumParser},
         testing::wrap_test_content::wrap_test_conundrum_content,
     };
 
-    use super::*;
+    use crate::lang::lib::ui::components::markdown::links::markdown_video_link_templ::MarkdownVideoLink;
 
-    fn link(source: &str) -> MarkdownLinkResult {
+
+    fn link(source: &str) -> MarkdownLinkTarget {
         let mut wrapped = wrap_test_conundrum_content(source);
-        MarkdownLinkResult::parse_input_string(&mut wrapped).expect("Parses the link.")
+        MarkdownLinkTarget::parse_input_string(&mut wrapped).expect("Parses the link.")
     }
 
     #[test]
     fn video_link_with_a_time() {
-        match link("[the color change](video:titration@1:20)").url {
-            MarkdownLinkTarget::VideoTimestamp(link) => {
+        match link("[the color change](video:titration@1:20)") {
+            MarkdownLinkTarget::VideoTimestamp(MarkdownVideoLink { link, .. }) => {
                 assert_eq!(link.id, "titration");
                 assert_eq!(link.time.as_ref().map(|t| t.total_seconds()), Some(80));
                 assert_eq!(link.to_string(), "video:titration@1:20");
@@ -125,14 +126,14 @@ mod tests {
 
     #[test]
     fn video_link_with_hours_and_without_a_time() {
-        match link("[later](video:seminar_2@1:02:03)").url {
-            MarkdownLinkTarget::VideoTimestamp(link) => {
+        match link("[later](video:seminar_2@1:02:03)") {
+            MarkdownLinkTarget::VideoTimestamp(MarkdownVideoLink { link, .. }) => {
                 assert_eq!(link.time.as_ref().map(|t| t.total_seconds()), Some(3723));
             }
             other => panic!("Expected a video link, got {:?}", other),
         }
-        match link("[the demo](video:titration)").url {
-            MarkdownLinkTarget::VideoTimestamp(link) => {
+        match link("[the demo](video:titration)") {
+            MarkdownLinkTarget::VideoTimestamp(MarkdownVideoLink { link, .. }) => {
                 assert!(link.time.is_none());
                 assert_eq!(link.to_string(), "video:titration");
             }

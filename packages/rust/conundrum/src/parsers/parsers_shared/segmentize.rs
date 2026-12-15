@@ -9,7 +9,7 @@ use crate::{
         conundrum::{
             comment::ConundrumCommentResult, docs::docs_model::ParsedInspectionRequest,
             hr_with_children::hr_with_children_model::HrWithChildrenResult, inline_citation::ParsedCitation,
-            note_link::note_link_model::ParsedOutgoingNoteLink, tag::ParsedTag,
+            tag::ParsedTag,
         },
         markdown::{
             block_quote::block_quote_model::BlockQuoteResult,
@@ -20,7 +20,7 @@ use crate::{
             hr::MarkdownHorizontalRule,
             inline_code::InlineCodeResult,
             italic_text::MarkdownItalicTextResult,
-            links::markdown_link::MarkdownLinkResult,
+            links::markdown_link_target::MarkdownLinkTarget,
             lists::{
                 task_list::task_list_model::UnorderedTaskListModel, unordered::unordered_list_model::UnorderedListModel,
             },
@@ -78,10 +78,9 @@ pub fn until_paragraph_breaking_element<'a>(input: &mut ConundrumInput<'a>)
                                                                            },
                                                                            "[" => |x: &mut ConundrumInput<'a>| {
                                                                                alt((
-                                                                                       ParsedOutgoingNoteLink::parse_input_string.map(ParsedElement::ParsedOutgoingNoteLink),
                                                                                        ParsedCitation::parse_input_string.map(ParsedElement::ParsedCitation),
                                                                                        ParsedTag::parse_input_string.map(ParsedElement::Tag),
-                                                                                       MarkdownLinkResult::parse_input_string.map(ParsedElement::MarkdownLink),
+                                                                                       MarkdownLinkTarget::parse_input_string.map(ParsedElement::MarkdownLink),
                                                                                         FootnoteAnchor::parse_input_string.map(ParsedElement::FootnoteAnchor),
                                                                                        any.map(|c: char| ParsedElement::Text(c.to_string()))
                                                                                )).parse_next(x)

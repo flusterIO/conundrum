@@ -6,13 +6,12 @@ use crate::lang::elements::parsed_elements::ParsedElement;
 use crate::lang::runtime::state::conundrum_error_variant::ConundrumModalResult;
 use crate::lang::runtime::traits::conundrum_input::ConundrumInput;
 use crate::parsers::conundrum::inline_citation::ParsedCitation;
-use crate::parsers::conundrum::note_link::note_link_model::ParsedOutgoingNoteLink;
 use crate::parsers::conundrum::tag::ParsedTag;
 use crate::parsers::markdown::bold_and_italic_text::MarkdownBoldAndItalicTextResult;
 use crate::parsers::markdown::bold_text::MarkdownBoldTextResult;
 use crate::parsers::markdown::inline_code::InlineCodeResult;
 use crate::parsers::markdown::italic_text::MarkdownItalicTextResult;
-use crate::parsers::markdown::links::markdown_link::MarkdownLinkResult;
+use crate::parsers::markdown::links::markdown_link_target::MarkdownLinkTarget;
 use crate::parsers::markdown::markdown_extensions::emoji::emoji_model::EmojiResult;
 use crate::parsers::markdown::markdown_extensions::footnote::footnote_anchor::FootnoteAnchor;
 use crate::parsers::markdown::math::inline_math::inline_math_model::InlineMathResult;
@@ -46,10 +45,9 @@ pub fn any_paragraph_nested_element<'a>(input: &mut ConundrumInput<'a>) -> Conun
         },
         "[" => |x: &mut ConundrumInput<'a>| {
             alt((
-                    ParsedOutgoingNoteLink::parse_input_string.map(ParsedElement::ParsedOutgoingNoteLink),
                     ParsedCitation::parse_input_string.map(ParsedElement::ParsedCitation),
                     ParsedTag::parse_input_string.map(ParsedElement::Tag),
-                    MarkdownLinkResult::parse_input_string.map(ParsedElement::MarkdownLink),
+                    MarkdownLinkTarget::parse_input_string.map(ParsedElement::MarkdownLink),
                     FootnoteAnchor::parse_input_string.map(ParsedElement::FootnoteAnchor),
                     any.map(|c: char| ParsedElement::Text(c.to_string()))
             )).parse_next(x)

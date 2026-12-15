@@ -283,6 +283,18 @@ mark {
     font-size: 0.75rem;
 }
 
+slot[hidden],
+table[hidden],
+.markup-caption[hidden] {
+    display: none;
+}
+
+.markup-caption {
+    padding: 0.625rem 0.75rem;
+    color: var(--_muted-fg);
+    font-size: 0.8125rem;
+}
+
 .visually-hidden {
     position: absolute;
     width: 1px;

@@ -1,11 +1,18 @@
 /**
- * `<cdrm-table>`: an interactive table rendered from CSV.
+ * `<cdrm-table>`: an interactive table, from a `<table>` inside it or from CSV.
+ *
+ * ```html
+ * <cdrm-table><table><thead>…</thead><tbody>…</tbody></table></cdrm-table>
+ * ```
+ *
+ * A `<table>` child (what Markdown tables compile to) is shown as written and gains sorting and
+ * filtering; see `markup_table.ts`. Otherwise the table is built from CSV:
  *
  * ```html
  * <cdrm-table caption="Trials" csv="trial,speed (m/s)&#10;1,3.2&#10;2,4.1"></cdrm-table>
  * ```
  *
- * Attributes:
+ * Attributes (`delimiter` and `no-header` apply to CSV only):
  * - `csv`: the CSV text. Without it, the element's own text content is read instead, so
  *   `<cdrm-table>trial,speed …</cdrm-table>` works too.
  * - `delimiter`: a one-character delimiter. Detected from the content when omitted.
@@ -20,6 +27,7 @@
  * The CSS custom property `--cdrm-table-max-height` (default `32rem`) sets how tall the table gets
  * before it scrolls; its header row stays in view while scrolling.
  */
+import { MarkupTable } from "./markup_table";
 import { TABLE_CSS } from "./table_styles";
 import {
     type CsvTable,
@@ -85,6 +93,10 @@ export class ConundrumTable extends ElementBase {
     private readonly moreButton: HTMLButtonElement;
     private readonly errorList: HTMLUListElement;
     private readonly textObserver: MutationObserver;
+    private readonly slotElement: HTMLSlotElement;
+    private readonly slotCaption: HTMLDivElement;
+    /** Set while the table comes from a `<table>` child rather than CSV. */
+    private markup: MarkupTable | null = null;
 
     constructor() {
         super();
@@ -125,7 +137,9 @@ export class ConundrumTable extends ElementBase {
         head.append(this.headRow);
         this.body = this.make("tbody");
         this.tableElement.append(this.captionElement, head, this.body);
-        this.scroller.append(this.tableElement);
+        this.slotCaption = this.make("div", "markup-caption");
+        this.slotElement = this.make("slot");
+        this.scroller.append(this.tableElement, this.slotCaption, this.slotElement);
 
         this.notice = this.make("div", "notice");
         this.more = this.make("div", "more");
@@ -141,8 +155,8 @@ export class ConundrumTable extends ElementBase {
         frame.append(this.toolbar, this.scroller, this.notice, this.more, this.errorList);
         this.root.append(frame);
 
-        // Without a `csv` attribute the table is read from the element's text, which a script may
-        // fill in later.
+        // Without a `csv` attribute the table is read from the element's children, which may
+        // arrive (or be filled in by a script) later.
         this.textObserver = new MutationObserver(() => {
             if (!this.hasAttribute("csv")) {
                 this.dirty = true;
@@ -159,6 +173,7 @@ export class ConundrumTable extends ElementBase {
     disconnectedCallback(): void {
         this.textObserver.disconnect();
         cancelAnimationFrame(this.filterFrame);
+        this.markup?.clearHighlights();
     }
 
     attributeChangedCallback(name: string, previous: string | null, next: string | null): void {
@@ -201,11 +216,7 @@ export class ConundrumTable extends ElementBase {
     private render(): void {
         if (this.dirty) {
             this.dirty = false;
-            const delimiter = this.getAttribute("delimiter") ?? undefined;
-            this.table = parseCsvTable(this.csv, {
-                delimiter: delimiter && delimiter.length === 1 ? delimiter : undefined,
-                hasHeader: !this.hasAttribute("no-header"),
-            });
+            this.readSource();
             if (this.sort && this.sort.column >= this.table.headers.length) {
                 this.sort = null;
             }
@@ -214,14 +225,41 @@ export class ConundrumTable extends ElementBase {
         }
 
         const caption = this.getAttribute("caption")?.trim() ?? "";
-        this.captionElement.textContent = caption;
-        this.captionElement.hidden = caption === "";
+        for (const element of [this.captionElement, this.slotCaption]) {
+            element.textContent = caption;
+            element.hidden = caption === "";
+        }
         this.scroller.setAttribute("aria-label", caption || "Table");
         this.toolbar.hidden = this.hasAttribute("no-filter") || this.table.headers.length === 0;
         this.renderBody();
+        // Sorting and filtering move rows around; those changes aren't new content.
+        this.textObserver.takeRecords();
+    }
+
+    private readSource(): void {
+        this.markup?.clearHighlights();
+        const source = this.hasAttribute("csv") ? null : MarkupTable.find(this);
+        this.markup = source ? new MarkupTable(source, (column) => this.toggleSort(column)) : null;
+        this.tableElement.hidden = this.markup !== null;
+        this.slotElement.hidden = this.markup === null;
+        if (this.markup) {
+            const { headers, rows, numericColumns } = this.markup;
+            this.table = { headers, rows, numericColumns, errors: [] };
+            return;
+        }
+        const delimiter = this.getAttribute("delimiter") ?? undefined;
+        this.table = parseCsvTable(this.csv, {
+            delimiter: delimiter && delimiter.length === 1 ? delimiter : undefined,
+            hasHeader: !this.hasAttribute("no-header"),
+        });
     }
 
     private renderHead(): void {
+        if (this.markup) {
+            this.headRow.replaceChildren();
+            this.markup.setSort(this.sort);
+            return;
+        }
         const cells = this.table.headers.map((label, column) => {
             const th = this.make("th");
             th.scope = "col";
@@ -253,9 +291,11 @@ export class ConundrumTable extends ElementBase {
         }
         this.renderSortState();
         this.renderBody();
+        this.textObserver.takeRecords();
     }
 
     private renderSortState(): void {
+        this.markup?.setSort(this.sort);
         Array.from(this.headRow.cells).forEach((th, column) => {
             const label = this.table.headers[column];
             const button = th.querySelector("button");
@@ -280,6 +320,7 @@ export class ConundrumTable extends ElementBase {
             this.terms = queryTerms(this.input.value);
             this.limit = PAGE_SIZE;
             this.renderBody();
+            this.textObserver.takeRecords();
         });
     }
 
@@ -290,9 +331,14 @@ export class ConundrumTable extends ElementBase {
             visible = sortRows(visible, this.sort, numericColumns[this.sort.column] ?? false);
         }
 
-        const shown = visible.slice(0, this.limit);
+        // A table already in the page is all there; only CSV rows are built a page at a time.
+        const shown = this.markup ? visible : visible.slice(0, this.limit);
+        if (this.markup) {
+            this.markup.show(shown);
+            this.markup.highlight(this.terms);
+        }
         const fragment = document.createDocumentFragment();
-        for (const row of shown) {
+        for (const row of this.markup ? [] : shown) {
             const tr = this.make("tr");
             for (let column = 0; column < headers.length; column++) {
                 const td = this.make("td");

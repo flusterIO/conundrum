@@ -53,6 +53,24 @@ export function cellNumber(cell: string): number | null {
     return Number.isFinite(value) ? value : null;
 }
 
+/** Which columns hold only numbers (ignoring empty cells), and at least one. */
+export function numericColumnsOf(rows: string[][], width: number): boolean[] {
+    return Array.from({ length: width }, (_, column) => {
+        let sawNumber = false;
+        for (const row of rows) {
+            const cell = row[column] ?? "";
+            if (cell.trim() === "") {
+                continue;
+            }
+            if (cellNumber(cell) === null) {
+                return false;
+            }
+            sawNumber = true;
+        }
+        return sawNumber;
+    });
+}
+
 export function parseCsvTable(text: string, options: ParseCsvOptions = {}): CsvTable {
     const hasHeader = options.hasHeader ?? true;
     const result = Papa.parse<string[]>(text, {
@@ -72,20 +90,7 @@ export function parseCsvTable(text: string, options: ParseCsvOptions = {}): CsvT
         return label ? label : `Column ${i + 1}`;
     });
 
-    const numericColumns = headers.map((_, column) => {
-        let sawNumber = false;
-        for (const row of padded) {
-            const cell = row[column];
-            if (cell.trim() === "") {
-                continue;
-            }
-            if (cellNumber(cell) === null) {
-                return false;
-            }
-            sawNumber = true;
-        }
-        return sawNumber;
-    });
+    const numericColumns = numericColumnsOf(padded, width);
 
     const errors = result.errors
         // A single-column CSV has no delimiter to detect; that's not a problem.
@@ -142,6 +147,20 @@ export function filterRows(rows: string[][], terms: string[]): string[][] {
     });
 }
 
+/** The `[start, end)` of every occurrence of every term in `text`, ignoring case. */
+export function findMatches(text: string, terms: string[]): [number, number][] {
+    const lower = text.toLowerCase();
+    const matches: [number, number][] = [];
+    for (const term of terms) {
+        let from = lower.indexOf(term);
+        while (from !== -1) {
+            matches.push([from, from + term.length]);
+            from = lower.indexOf(term, from + term.length);
+        }
+    }
+    return matches;
+}
+
 /**
  * `text` split into runs, marking the runs that match a term (ignoring case), for highlighting
  * filter matches.
@@ -150,14 +169,9 @@ export function matchRuns(text: string, terms: string[]): { text: string; match:
     if (terms.length === 0 || text === "") {
         return [{ text, match: false }];
     }
-    const lower = text.toLowerCase();
     const marked = new Array<boolean>(text.length).fill(false);
-    for (const term of terms) {
-        let from = lower.indexOf(term);
-        while (from !== -1) {
-            marked.fill(true, from, from + term.length);
-            from = lower.indexOf(term, from + term.length);
-        }
+    for (const [start, end] of findMatches(text, terms)) {
+        marked.fill(true, start, end);
     }
     const runs: { text: string; match: boolean }[] = [];
     let start = 0;
