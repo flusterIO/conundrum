@@ -1,12 +1,11 @@
 use std::sync::Arc;
 
-use winnow::Parser;
 
 use crate::{
     lang::runtime::{
         state::conundrum_error_variant::ConundrumModalResult,
         traits::{
-            conundrum_input::{ArcState, ConundrumInput},
+            conundrum_input::ArcState,
             conundrum_template::HTMLTemplatePossiblyRepresentableWithParam,
         },
     },
@@ -18,26 +17,13 @@ use crate::{
             },
             markdown_table_cell::MarkdownTableCell,
             table_types::TableCellAlignmentMap,
-            table_utility_parsers::table_row_parser_wrapper,
         },
-        parser_trait::{ConundrumParser, ConundrumParserWithParam},
     },
 };
 
 #[typeshare::typeshare]
 #[derive(Debug, serde::Serialize, serde::Deserialize, Clone)]
 pub struct MarkdownTableRow(pub Vec<MarkdownTableCell>);
-
-impl ConundrumParserWithParam<usize, MarkdownTableRow> for MarkdownTableRow {
-    fn parse_input_string<'a>(
-        input: &mut ConundrumInput<'a>,
-        col_count: usize,
-    ) -> ConundrumModalResult<MarkdownTableRow> {
-        let res = table_row_parser_wrapper(MarkdownTableCell::parse_input_string, Some(col_count))
-            .parse_next(input)?;
-        Ok(MarkdownTableRow(res))
-    }
-}
 
 impl HTMLTemplatePossiblyRepresentableWithParam<MarkdownTableRowTemplate, &TableCellAlignmentMap>
     for MarkdownTableRow
@@ -63,26 +49,5 @@ impl HTMLTemplatePossiblyRepresentableWithParam<MarkdownTableRowTemplate, &Table
 impl MarkdownTableRow {
     pub fn cells(&self) -> &[MarkdownTableCell] {
         &self.0
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use crate::testing::wrap_test_content::wrap_test_conundrum_content;
-
-    use super::*;
-
-    #[test]
-    fn parses_basic_table_heading_row() {
-        let mut input =
-            wrap_test_conundrum_content("| My cell here. | 2.1415 | 3 | My other cell |");
-        let res = MarkdownTableRow::parse_input_string(&mut input, 4)
-            .expect("Parses table row without throwing an error.");
-
-        println!("Res: {:#?}", res);
-        assert!(
-            res.0.len() == 4,
-            "Returns the proper number of heading elements"
-        );
     }
 }

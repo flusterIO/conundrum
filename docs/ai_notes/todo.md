@@ -6,7 +6,7 @@ monorepo list; this one is separate.)
 
 ## Next Version Critical
 
-- [ ] Improve table parser, significantly. Write a ton of tests to get verify this.
+- [x] Improve table parser, significantly. Write a ton of tests to get verify this. (2026-12-14: rows are split into cells before parsing; tests in `tests/render_tests/markdown_table.rs`)
 - [ ] Create robust Polars Rhai API for working with tabular data directly in your note.
 - [ ] Broken syntax highlighting:
   - [ ] Get `[[cite:myCitation]]` syntax highlighting working. Our LSP, like our compiler should be able to reach out to a "provider" server that can give access to available citation id's to provide autocomplete. We'll need to build the Swift provider for Fluster, but this should be well documented so that we can allow access to others in the future.
@@ -18,6 +18,17 @@ monorepo list; this one is separate.)
   <tab stop here>
   ```
   ````
+
+## Fluster links
+
+- [ ] `[text](note:id#element)` must scroll to the element once the note opens. The compiler side is done (2026-12-14): the link has `data-dom-id`, and `cdrm-note-id-link-click` carries `domId`. The app does not act on it yet.
+
+## CDRMX presentations (spec from Andrew, 2026-12-14)
+
+- [ ] A note whose front matter sets `presentationMode` is parsed like a `.cdrmx` file.
+  - Not in presentation mode: render the presentation inline, like any other component.
+  - In presentation mode: render in the new presentation webview (already started), behaving like slideshow mode in Excel/PowerPoint, driven by the keyboard.
+- [ ] Later: change slides from iPhone or Apple Watch.
 
 ## TVOS
 

@@ -27,15 +27,18 @@ use crate::{
             },
             markdown_table_alignment_row::MarkdownTableAlignmentRow,
             markdown_table_heading_row::MarkdownTableHeadingRow,
+            markdown_table_cell::{MarkdownTableCell, cell_children},
+            markdown_table_heading_cell::MarkdownTableHeadingCell,
             markdown_table_row::MarkdownTableRow,
+            split_row::split_row,
+            table_cell_data::TableCellData,
         },
-        parser_trait::{ConundrumParser, ConundrumParserWithParam},
-        parsers_shared::line_breaks::white_space_to_newline,
+        parser_trait::ConundrumParser,
     },
 };
 use askama::Template;
 use serde::Serialize;
-use winnow::{Parser, combinator::repeat, error::ErrMode, stream::Stream};
+use winnow::error::ErrMode;
 
 #[typeshare::typeshare]
 #[derive(Debug, Serialize, serde::Deserialize, Clone)]
@@ -135,24 +138,40 @@ impl MarkdownTable {
         Ok((heading, rows))
     }
 
+    /// A column is numeric only if all its cells are; otherwise it holds their text. Repeated
+    /// or empty headings get a number, since a dataframe's names must differ.
     #[cfg(not(target_arch = "wasm32"))]
     pub fn to_dataframe(&self, state: ArcState) -> ConundrumModalResult<CDRMDataFrame> {
-        let mut serieses = Vec::new();
-        for (i, h) in self.heading.0.iter().enumerate() {
-            let mut column_items = Vec::new();
-            for row in self.rows.iter() {
-                let table_cell_data = &row.0.index(i);
-                let _state = Arc::clone(&state);
-                column_items.push(table_cell_data.data.to_polars_value(_state)?);
+        let mut names = std::collections::HashSet::new();
+        let mut columns = Vec::new();
+        for (i, heading) in self.heading.0.iter().enumerate() {
+            let title = heading.data.render(Arc::clone(&state))?;
+            let mut name = title.clone();
+            let mut n = i + 1;
+            while name.is_empty() || !names.insert(name.clone()) {
+                name = format!("{} {}", title, n).trim().to_string();
+                n += 1;
             }
-            let _state = Arc::clone(&state);
-            let s = h.data.render(_state)?;
-            serieses.push(polars::frame::column::Column::new(
-                polars::datatypes::PlSmallStr::from_str(&s),
-                &column_items,
-            ));
+
+            let cells: Vec<&TableCellData> = self.rows.iter().map(|row| &row.0.index(i).data).collect();
+            let all_numbers = cells.iter().all(|c| matches!(c, TableCellData::Numeric(_)));
+            let values = cells
+                .iter()
+                .map(|c| {
+                    if all_numbers {
+                        c.to_polars_value(Arc::clone(&state))
+                    } else {
+                        c.render(Arc::clone(&state))
+                            .map(|s| AnyValue::StringOwned(s.into()))
+                    }
+                })
+                .collect::<ConundrumModalResult<Vec<_>>>()?;
+            // Not strict: integers and decimals in one column become decimals.
+            let series = Series::from_any_values(PlSmallStr::from_str(&name), &values, false)
+                .map_err(|e| ErrMode::Cut(ConundrumErrorVariant::TableError(format!("{:?}", e))))?;
+            columns.push(Column::from(series));
         }
-        DataFrame::new_infer_height(serieses)
+        DataFrame::new_infer_height(columns)
             .map(CDRMDataFrame)
             .map_err(|e| ErrMode::Cut(ConundrumErrorVariant::TableError(format!("{:?}", e))))
     }
@@ -182,44 +201,71 @@ impl ConundrumComponentResult for MarkdownTable {
     }
 }
 
+/// The cells of the line at the start of `rest`, moving past it, if it's a table's line.
+fn take_row<'a>(rest: &mut &'a str) -> Option<Vec<&'a str>> {
+    let (line, after) = rest.split_once('\n').unwrap_or((rest, ""));
+    let cells = split_row(line)?;
+    *rest = after;
+    Some(cells)
+}
+
+/// A table is a heading line, a rule line with as many cells, and any number of rows, each
+/// starting with `|`. Rows are padded or cut to the heading's width, as in GitHub's Markdown.
 impl ConundrumParser<MarkdownTable> for MarkdownTable {
     fn parse_input_string(input: &mut ConundrumInput) -> ConundrumModalResult<MarkdownTable> {
-        let start = input.input.checkpoint();
+        let not_a_table = || {
+            ErrMode::Backtrack(ConundrumErrorVariant::InternalParserError(
+                ConundrumError::from_message("Not a table."),
+            ))
+        };
+        let mut rest = input.input;
+        let heading = take_row(&mut rest).ok_or_else(not_a_table)?;
+        let alignment = take_row(&mut rest)
+            .filter(|cells| cells.len() == heading.len())
+            .and_then(|cells| MarkdownTableAlignmentRow::from_cells(&cells))
+            .ok_or_else(not_a_table)?;
+        let mut body = Vec::new();
+        while let Some(cells) = take_row(&mut rest) {
+            body.push(cells);
+        }
 
-        let (heading, col_count): (MarkdownTableHeadingRow, usize) =
-            MarkdownTableHeadingRow::parse_input_string
-                .parse_next(input)
-                .inspect_err(|_| {
-                    input.input.reset(&start);
-                })?;
+        // Cells are parsed only now that this is known to be a table: parsing them records
+        // links and components.
+        let state = &input.state;
+        let heading = heading
+            .into_iter()
+            .map(|source| {
+                Ok(MarkdownTableHeadingCell {
+                    data: TableCellData::Conundrum(cell_children(source, Arc::clone(state))?),
+                })
+            })
+            .collect::<ConundrumModalResult<Vec<_>>>()?;
+        let columns = heading.len();
+        let rows = body
+            .into_iter()
+            .map(|mut cells| {
+                if cells.len() > columns && cells[columns..].iter().any(|c| !c.is_empty()) {
+                    state.write_arc().push_warning(ConundrumError::from_msg_and_details(
+                        "Table Warning",
+                        format!(
+                            "A table row has more cells than its heading, so these aren't shown: {}",
+                            cells[columns..].join(" | ")
+                        )
+                        .as_str(),
+                    ));
+                }
+                cells.resize(columns, "");
+                cells
+                    .into_iter()
+                    .map(|source| MarkdownTableCell::from_source(source, Arc::clone(state)))
+                    .collect::<ConundrumModalResult<Vec<_>>>()
+                    .map(MarkdownTableRow)
+            })
+            .collect::<ConundrumModalResult<Vec<_>>>()?;
 
-        // white_space_to_newline.void().parse_next(input).inspect_err(|_| {
-        //
-        // input.input.reset(&start);
-        // })?;
-
-        let alignment = MarkdownTableAlignmentRow::parse_input_string(input, col_count)
-            .inspect_err(|_| {
-                input.input.reset(&start);
-            })?;
-
-        white_space_to_newline
-            .void()
-            .parse_next(input)
-            .inspect_err(|_| {
-                input.input.reset(&start);
-            })?;
-
-        let rows: Vec<MarkdownTableRow> = repeat(1.., |nested_input: &mut ConundrumInput| {
-            MarkdownTableRow::parse_input_string(nested_input, col_count)
-        })
-        .parse_next(input)
-        .inspect_err(|_| {
-            input.input.reset(&start);
-        })?;
-
+        input.input = rest;
         Ok(MarkdownTable {
-            heading,
+            heading: MarkdownTableHeadingRow(heading),
             alignment,
             rows,
         })
@@ -266,6 +312,16 @@ mod tests {
             "Consumes the whole table: {:?}",
             input.input
         );
+    }
+
+    #[test]
+    fn a_dataframe_survives_mixed_columns_and_repeated_headings() {
+        let mut input = wrap_test_conundrum_content(
+            "| n | n | |\n| - | - | - |\n| 1 | 1 | a |\n| two | 2.5 | b |\n",
+        );
+        let table = MarkdownTable::parse_input_string(&mut input).expect("Parses the table");
+        let df = table.to_dataframe(Arc::clone(&input.state)).expect("Makes a dataframe");
+        assert_eq!(df.0.shape(), (2, 3));
     }
 
     #[test]

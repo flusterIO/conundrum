@@ -13,6 +13,13 @@ default:
 fmt:
     cargo fmt --all
 
+commit_both msg:
+    cd {{justfile_directory()}}; git add --all
+    cd {{justfile_directory()}}; git commit -m "{{msg}}"
+    cd {{fluster_repo}}; git add --all
+    cd {{fluster_repo}}; git commit -m "{{msg}}"
+
+
 # Compile currently focused test conundrum from root docs directory.
 compile_test_cdrm:
     rm -rf {{justfile_directory()}}/docs/test_conundrum_content/cdrmx/output/

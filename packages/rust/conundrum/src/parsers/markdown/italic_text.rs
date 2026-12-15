@@ -3,6 +3,8 @@ use std::sync::Arc;
 use winnow::{
     Parser,
     combinator::{alt, delimited},
+    error::ErrMode,
+    stream::Stream,
     token::take_while,
 };
 
@@ -10,7 +12,10 @@ use crate::{
     lang::{
         lib::{ui::ui_types::children::Children},
         runtime::{
-            state::conundrum_error_variant::ConundrumModalResult,
+            state::{
+                conundrum_error::ConundrumError,
+                conundrum_error_variant::{ConundrumErrorVariant, ConundrumModalResult},
+            },
             traits::{
                 conundrum_input::{ArcState, ConundrumInput},
                 html_js_component_result::HtmlJsComponentResult,
@@ -54,10 +59,35 @@ impl MdxComponentResult for MarkdownItalicTextResult {
     }
 }
 
+/// `_text_`, where the closing `_` isn't followed by a letter or digit, so names such as
+/// `user_id and created_at` are left alone.
+fn underscore_emphasis<'a>(input: &mut ConundrumInput<'a>) -> ConundrumModalResult<&'a str> {
+    let start = input.input.checkpoint();
+    '_'.parse_next(input)?;
+    let text = input.input;
+    let line = &text[..text.find('\n').unwrap_or(text.len())];
+    let close = line.match_indices('_')
+                    .map(|(i, _)| i)
+                    .find(|&i| i > 0 && !line[i + 1..].starts_with(char::is_alphanumeric));
+    match close {
+        Some(end) => {
+            let content = input.input.next_slice(end);
+            input.input.next_slice(1);
+            Ok(content)
+        }
+        None => {
+            input.input.reset(&start);
+            Err(ErrMode::Backtrack(ConundrumErrorVariant::InternalParserError(
+                ConundrumError::from_message("Not italic text."),
+            )))
+        }
+    }
+}
+
 impl ConundrumParser<MarkdownItalicTextResult> for MarkdownItalicTextResult {
     fn parse_input_string<'a>(input: &mut ConundrumInput<'a>) -> ConundrumModalResult<MarkdownItalicTextResult> {
         let content = alt((delimited('*', take_while(1.., |c| c != '\n' && c != '*'), '*'),
-                           delimited('_', take_while(1.., |c| c != '\n' && c != '_'), '_'))).parse_next(input)?;
+                           underscore_emphasis)).parse_next(input)?;
 
         let children = Children::inline_from_with_state(content, Arc::clone(&input.state))?;
 

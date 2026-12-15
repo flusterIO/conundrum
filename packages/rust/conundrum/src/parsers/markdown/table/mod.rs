@@ -9,4 +9,4 @@ pub mod markdown_table_model;
 pub mod markdown_table_row;
 pub mod table_cell_data;
 pub mod table_types;
-pub mod table_utility_parsers;
+pub mod split_row;

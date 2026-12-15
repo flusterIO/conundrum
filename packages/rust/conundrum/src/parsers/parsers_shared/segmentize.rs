@@ -242,7 +242,11 @@ pub fn until_paragraph_breaking_element<'a>(input: &mut ConundrumInput<'a>)
                                                                                    }).parse_next(x)
                                                                                },
                                                                                "|" => |x: &mut ConundrumInput<'a>| {
-                                                                                   MarkdownTable::parse_input_string.map(ParsedElement::Table).parse_next(x)
+                                                                                   if ls {
+                                                                                       MarkdownTable::parse_input_string.map(ParsedElement::Table).parse_next(x)
+                                                                                   } else {
+                                                                                       fail.parse_next(x)
+                                                                                   }
                                                                                },
                                                                                _ => |x: &mut ConundrumInput<'a>| {
                                                                                    if ls {

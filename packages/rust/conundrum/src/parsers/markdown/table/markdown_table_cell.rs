@@ -1,5 +1,7 @@
 use std::sync::Arc;
 
+use winnow::{Parser, token::take_while};
+
 use crate::{
     lang::{
         elements::parsed_elements::ParsedElement,
@@ -9,27 +11,21 @@ use crate::{
             state::conundrum_error_variant::ConundrumModalResult,
             traits::{
                 conundrum_input::{ArcState, ConundrumInput},
-                conundrum_template::{HTMLTemplatePossiblyRepresentable, HTMLTemplatePossiblyRepresentableWithParam},
+                conundrum_template::HTMLTemplatePossiblyRepresentableWithParam,
             },
         },
     },
     parsers::{
-        conundrum::{conundrum_logic_parser::ConundrumLogicParser, logic::number::conundrum_number::ConundrumNumber},
-        markdown::table::{
-            html_templates::markdown_table_cell_template::MarkdownTableCellTemplate, table_cell_data::TableCellData,
-            table_types::TableCellAlignment, table_utility_parsers::terminating_whitespace_and_table_separator,
+        conundrum::{
+            conundrum_logic_parser::ConundrumLogicParser,
+            logic::number::conundrum_number::ConundrumNumber,
         },
-        parser_components::consume_white_space::consume_linear_space,
-        parser_trait::ConundrumParser,
+        markdown::table::{
+            html_templates::markdown_table_cell_template::MarkdownTableCellTemplate,
+            split_row::unescape_code_pipes, table_cell_data::TableCellData,
+            table_types::TableCellAlignment,
+        },
     },
-};
-
-use askama::Template;
-use winnow::{
-    Parser,
-    combinator::{alt, not, preceded, repeat_till},
-    stream::Stream,
-    token::one_of,
 };
 
 #[typeshare::typeshare]
@@ -38,52 +34,44 @@ pub struct MarkdownTableCell {
     pub data: TableCellData,
 }
 
-pub fn numeric_markdown_table_cell(input: &mut ConundrumInput) -> ConundrumModalResult<TableCellData> {
-    let start = input.input.checkpoint();
-
-    consume_linear_space(0..).parse_next(input).inspect_err(|_| {
-                                                    input.input.reset(&start);
-                                                })?;
-
-    let n = ConundrumNumber::parse_conundrum.parse_next(input).inspect_err(|_| {
-                                                                   input.input.reset(&start);
-                                                               })?;
-    terminating_whitespace_and_table_separator.parse_next(input).inspect_err(|_| {
-                                                                     input.input.reset(&start);
-                                                                 })?;
-    Ok(TableCellData::Numeric(n))
-}
-
-pub fn conundrum_content_markdown_table_cell(input: &mut ConundrumInput) -> ConundrumModalResult<TableCellData> {
-    let start = input.input.checkpoint();
-
-    consume_linear_space(0..).parse_next(input).inspect_err(|_| {
-                                                    input.input.reset(&start);
-                                                })?;
-    // A cell may be empty (`| |`), like the header of a two-column key/value table. It never
-    // crosses a line break, so the space after a row's last `|` isn't read as another cell.
-    let children: Children =
-        repeat_till(0..,
-                    preceded(not(one_of(['\n', '\r'])), parse_inline_element),
-                    terminating_whitespace_and_table_separator.void())
-                                     .map(|(v, _): (Vec<ParsedElement>, ())| Children(v))
-                                     .parse_next(input)
-                                                                                                 .inspect_err(|_| {
-                                                                                                     input.input
-                                                                                                        .reset(&start);
-                                                                                                 })?;
-
-    Ok(TableCellData::Conundrum(children))
-}
-
-impl ConundrumParser<MarkdownTableCell> for MarkdownTableCell {
-    fn parse_input_string(input: &mut ConundrumInput) -> ConundrumModalResult<MarkdownTableCell> {
-        let data = alt((numeric_markdown_table_cell, conundrum_content_markdown_table_cell)).parse_next(input)?;
-        Ok(MarkdownTableCell { data })
+/// Parses a cell's source as inline content.
+pub fn cell_children(source: &str, state: ArcState) -> ConundrumModalResult<Children> {
+    let source = unescape_code_pipes(source);
+    let mut input = ConundrumInput { input: &source,
+                                     state };
+    let mut elements = Vec::new();
+    let mut after_word = false;
+    while !input.input.is_empty() {
+        // An underscore inside a word (`my_var`) is part of the word, never emphasis.
+        if after_word && input.input.starts_with('_') {
+            let run: &str = take_while(1.., '_').parse_next(&mut input)?;
+            elements.push(ParsedElement::Text(run.to_string()));
+            continue;
+        }
+        let before = input.input;
+        elements.push(parse_inline_element(&mut input)?);
+        after_word = before[..before.len() - input.input.len()].ends_with(char::is_alphanumeric);
     }
+    Ok(Children(elements))
+}
 
-    fn matches_first_char(_: char) -> bool {
-        true
+/// A number, but only when printing it gives back exactly what was written, so `3.50`, `007` and
+/// `1e6` are shown as typed.
+fn as_number(source: &str, state: ArcState) -> Option<ConundrumNumber> {
+    let mut input = ConundrumInput { input: source,
+                                     state };
+    let number = ConundrumNumber::parse_conundrum.parse_next(&mut input)
+                                                 .ok()?;
+    (input.input.is_empty() && number.to_string() == source).then_some(number)
+}
+
+impl MarkdownTableCell {
+    pub fn from_source(source: &str, state: ArcState) -> ConundrumModalResult<Self> {
+        let data = match as_number(source, Arc::clone(&state)) {
+            Some(number) => TableCellData::Numeric(number),
+            None => TableCellData::Conundrum(cell_children(source, state)?),
+        };
+        Ok(MarkdownTableCell { data })
     }
 }
 
