@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.1.13 (2026-12-15)
+
+### Features
+
+- record the assets a note uses (ad1abbf)
+
+### Other changes
+
+- build(swift): flatten the xcframework's nested FFI headers after codegen (6fabe91)
+- Cleanup parser tests (fadecc1)
+- update licenses (0d3da48)
+- AI chat working but too broke to afford claude lol (7417d7e)
+- Add Anthropic key to keychain and chat support for Anthropic models. (9e62c8b)
+- Fix table parser. Tests passing (36cf6a9)
+- Fix table parser, hopefully (2713d7b)
+- Dictionary working, table broken (17a12d9)
+- wip: cdrmx (ef7bca9)
+- CDRMX coming along (bc231ff)
+- Maybe fix dictionary math rendering? (2ba9f34)
+
 ## 0.1.12 (2026-12-10)
 
 ### Other changes
