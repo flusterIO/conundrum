@@ -15,7 +15,7 @@ fmt:
 
 commit_both msg:
     cd {{justfile_directory()}}; git add --all
-    cd {{justfile_directory()}}; git commit -m "{{msg}}"
+    cd {{justfile_directory()}}; git commit -m "{{msg}}" || true
     cd {{fluster_repo}}; git add --all
     cd {{fluster_repo}}; git commit -m "{{msg}}"
 
