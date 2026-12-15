@@ -172,6 +172,7 @@ impl ConundrumComponent for LocalVideoComponent {
         let title = props.get_string("title", None).ok();
         let sizable = SizablePropsGroup::from_jsx_props(&props, "").unwrap_or_default();
 
+        let library_video = src_prop.as_ref().is_none_or(|src| is_library_asset_reference(src));
         let read_state = state.read_arc();
         let (id, src, poster) = match (id, src_prop) {
             // A URL, or a library id written as `src`.
@@ -201,6 +202,10 @@ impl ConundrumComponent for LocalVideoComponent {
             }
         };
         drop(read_state);
+        // Only a library video is an asset; `src` as a URL leaves `poster` unset and isn't one.
+        if let Some(library_id) = id.as_ref().filter(|_| library_video) {
+            state.write_arc().data.add_asset(crate::output::parsing_result::asset_reference_result::AssetType::Video, &library_id.0);
+        }
         Ok(LocalVideoComponent { id,
                                  title,
                                  src,

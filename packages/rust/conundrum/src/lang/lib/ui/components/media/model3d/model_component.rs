@@ -222,6 +222,7 @@ impl ConundrumComponent for ModelComponent {
         let poster = read_state.ui_params.asset_url("model-thumbnail", &id.0);
         let apple_model_element = read_state.contains_modifier(&ConundrumModifier::UseAppleModelElement);
         drop(read_state);
+        state.write_arc().data.add_asset(crate::output::parsing_result::asset_reference_result::AssetType::Model, &id.0);
         Ok(ModelComponent { id,
                             title,
                             src,

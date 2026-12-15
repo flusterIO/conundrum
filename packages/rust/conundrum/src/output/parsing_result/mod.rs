@@ -1,4 +1,5 @@
 pub mod ai_serialization_request;
+pub mod asset_reference_result;
 pub mod cdrmx_parse_state;
 pub mod citation_result;
 pub mod dictionary_result;

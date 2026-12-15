@@ -44,7 +44,7 @@ use crate::{
         },
         html::glue::component_glue_manager::AnyComponentKey,
         output_components::output_utils::javascript_null_prop,
-        parsing_result::note_outgoing_link_result::NoteOutgoingLinkResult,
+        parsing_result::{asset_reference_result::AssetType, note_outgoing_link_result::NoteOutgoingLinkResult},
     },
     parsers::{
         markdown::links::link_destination::{LinkDestination, link_destination},
@@ -100,8 +100,17 @@ impl MarkdownLinkTarget {
         }
     }
 
-    /// What a note's links tell the host: the notes it links to.
+    /// What a note's links tell the host: the notes it links to, and the recordings and videos.
     fn record_in(&self, state: &ArcState) {
+        match self {
+            Self::AudioTimestamp(link) => {
+                state.write_arc().data.add_asset(AssetType::Audio, &link.link.id);
+            }
+            Self::VideoTimestamp(link) => {
+                state.write_arc().data.add_asset(AssetType::Video, &link.link.id);
+            }
+            _ => {}
+        }
         if let Self::NoteId(link) = self {
             let mut state = state.write_arc();
             state.data.append_embeddable_component(&AnyComponentKey::AutoInserted(

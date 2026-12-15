@@ -112,7 +112,7 @@ impl ConundrumComponent for AudioComponent {
         AnyComponentName::UserEmbedded(EmbeddableComponentName::Audio)
     }
 
-    fn from_props(props: ConundrumObject, _: Option<Vec<ParsedElement>>, _: ArcState) -> ConundrumModalResult<Self>
+    fn from_props(props: ConundrumObject, _: Option<Vec<ParsedElement>>, state: ArcState) -> ConundrumModalResult<Self>
         where Self: Sized {
         let id = props.get_string("id",
                                   Some("An `id` is required for the Audio component: the recording's id, from the Assets page."))
@@ -125,6 +125,7 @@ impl ConundrumComponent for AudioComponent {
         }
         let title = props.get_string("title", None).ok();
         let sizable = SizablePropsGroup::from_jsx_props(&props, "").unwrap_or_default();
+        state.write_arc().data.add_asset(crate::output::parsing_result::asset_reference_result::AssetType::Audio, &id.0);
         Ok(AudioComponent { id, title, sizable })
     }
 }

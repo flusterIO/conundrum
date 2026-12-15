@@ -220,6 +220,9 @@ impl ConundrumComponent for Image {
         let cover = ConundrumBoolean::from_jsx_props(&props, "cover").ok();
         let mut write_state = state.write_arc();
         let id = write_state.dom.new_id();
+        if is_library_asset_reference(&src.0) {
+            write_state.data.add_asset(crate::output::parsing_result::asset_reference_result::AssetType::Image, &src.0);
+        }
         drop(write_state);
         let figure_id = ConundrumString::from_jsx_props(&props, "id").ok();
         let figure_index = register_figure(&state, figure_id.as_ref().map(|id| id.0.as_str()));

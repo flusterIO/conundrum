@@ -11,6 +11,7 @@ use crate::{
         html::glue::component_glue_manager::AnyComponentKey,
         parsing_result::{
             ai_serialization_request::AiSerializationRequestPhase1,
+            asset_reference_result::{AssetReferenceResult, AssetType},
             dictionary_result::DictionaryEntryResult,
             front_matter::{FrontMatterParser, FrontMatterResult},
             note_outgoing_link_result::NoteOutgoingLinkResult,
@@ -34,6 +35,9 @@ pub struct MdxParsingResult {
     pub ordered_citation_keys: Vec<String>,
     pub dictionary_entries: Vec<DictionaryEntryResult>,
     pub outgoing_links: Vec<NoteOutgoingLinkResult>,
+    /// The library assets the note uses (recordings, images, videos, 3D models), each once, in
+    /// the order they first appear. Appended as each component and link is parsed.
+    pub assets: Vec<AssetReferenceResult>,
     pub toc: Vec<MarkdownHeadingStringifiedResult>,
     /// Always set to false initially, but can be set to true by certain parsers
     /// to avoid further parsing.
@@ -66,6 +70,7 @@ impl Default for MdxParsingResult {
             toc: Vec::new(),
             footnotes: HashMap::new(),
             outgoing_links: Vec::new(),
+            assets: Vec::new(),
             ignore_all_parsers: false,
             eq_ref_map: HashMap::new(),
             fig_ref_map: HashMap::new(),
@@ -93,6 +98,16 @@ impl MdxParsingResult {
         self.outgoing_links
             .iter()
             .any(|x| x.link_to_note_id == link_note_id)
+    }
+
+    /// Records an asset the note uses. Recording the same one again does nothing, so a component
+    /// parsed more than once is listed once.
+    pub fn add_asset(&mut self, asset_type: AssetType, id: &str) {
+        let id = id.trim();
+        if id.is_empty() || self.assets.iter().any(|a| a.asset_type == asset_type && a.id == id) {
+            return;
+        }
+        self.assets.push(AssetReferenceResult { asset_type, id: id.to_string() });
     }
 
     pub fn get_included_components(&self) -> Vec<AnyComponentKey> {
@@ -135,6 +150,7 @@ impl MdxParsingResult {
             },
             tags: Vec::new(),
             outgoing_links: Vec::new(),
+            assets: Vec::new(),
             toc: Vec::new(),
             ordered_citation_keys: Vec::new(),
             dictionary_entries: Vec::new(),

@@ -253,3 +253,53 @@ mod pipeline_warning_tests {
         assert!(result.warnings.is_empty(), "{:?}", result.warnings);
     }
 }
+
+/// The assets a note uses, recorded while it's parsed, so a host can find (and later bundle) them.
+#[cfg(test)]
+mod asset_reference_tests {
+    use super::*;
+    use crate::output::parsing_result::asset_reference_result::{AssetReferenceResult, AssetType};
+
+    fn assets(content: &str) -> Vec<AssetReferenceResult> {
+        let options = ParseConundrumOptions { content: content.to_string(),
+                                              trusted: true,
+                                              ..Default::default() };
+        run_conundrum(options).expect("Renders").assets
+    }
+
+    fn asset(asset_type: AssetType, id: &str) -> AssetReferenceResult {
+        AssetReferenceResult { asset_type, id: id.to_string() }
+    }
+
+    #[test]
+    fn records_the_assets_a_note_uses() {
+        let found = assets(r#"<Audio id="lecture-4" />
+
+See [the proof](audio:lecture-4@12:30).
+
+<Video id="titration" />
+
+- Watch [the clip](video:intro@1:05).
+
+<Model id="lander" />
+
+<Image src="free-body" />
+
+<Image src="https://example.com/a.png" />
+
+> <Audio id="inner" />
+"#);
+        assert_eq!(found,
+                   vec![asset(AssetType::Audio, "lecture-4"),
+                        asset(AssetType::Video, "titration"),
+                        asset(AssetType::Video, "intro"),
+                        asset(AssetType::Model, "lander"),
+                        asset(AssetType::Image, "free-body"),
+                        asset(AssetType::Audio, "inner"),]);
+    }
+
+    #[test]
+    fn a_video_by_url_is_not_a_library_asset() {
+        assert!(assets(r#"<Video src="https://example.com/a.mp4" />"#).is_empty());
+    }
+}

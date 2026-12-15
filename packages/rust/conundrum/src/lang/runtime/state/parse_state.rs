@@ -267,6 +267,11 @@ impl ParseState {
             .iter()
             .for_each(|ol| self.data.outgoing_links.push(ol.clone()));
 
+        s.data
+            .assets
+            .iter()
+            .for_each(|a| self.data.add_asset(a.asset_type, &a.id));
+
         if s.data.ignore_all_parsers {
             self.data.ignore_all_parsers = true;
         }
