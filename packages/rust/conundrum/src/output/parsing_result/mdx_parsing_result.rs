@@ -4,6 +4,7 @@ use std::collections::HashMap;
 use typeshare::typeshare;
 
 use crate::{
+    cdrmx::presentation_result::CDRMXPresentationResult,
     lang::runtime::state::{
         conundrum_error::ConundrumError, conundrum_error_variant::ConundrumErrorVariant,
     },
@@ -55,6 +56,9 @@ pub struct MdxParsingResult {
     /// so don't rely on this data during parsing *or* compilation. Use the
     /// field on `ParseState` instead.
     pub footnotes: HashMap<i32, RenderedFootnoteResult>,
+    /// Set when the note is a presentation or contains one: whether to show it in the
+    /// presentation view, and the line each slide starts at.
+    pub presentation: Option<CDRMXPresentationResult>,
     included_components: Vec<AnyComponentKey>,
 }
 
@@ -69,6 +73,7 @@ impl Default for MdxParsingResult {
             dictionary_entries: Vec::new(),
             toc: Vec::new(),
             footnotes: HashMap::new(),
+            presentation: None,
             outgoing_links: Vec::new(),
             assets: Vec::new(),
             ignore_all_parsers: false,
@@ -155,6 +160,7 @@ impl MdxParsingResult {
             ordered_citation_keys: Vec::new(),
             dictionary_entries: Vec::new(),
             footnotes: HashMap::new(),
+            presentation: None,
             front_matter: front_matter.clone(),
             ignore_all_parsers: false,
             eq_ref_map: HashMap::new(),

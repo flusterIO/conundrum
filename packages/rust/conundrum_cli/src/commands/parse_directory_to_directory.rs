@@ -13,7 +13,7 @@ use crate::{
 };
 
 /// Source files with these extensions are parsed; everything else is ignored.
-const CONUNDRUM_EXTENSIONS: &[&str] = &["cdrm", "mdx", "md"];
+const CONUNDRUM_EXTENSIONS: &[&str] = &["cdrm", "cdrmx", "mdx", "md"];
 
 /// Lives in the output directory. One `<content hash>\t<relative source path>` line per file that was
 /// successfully parsed on the previous run.

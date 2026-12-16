@@ -17,12 +17,27 @@ use crate::terminal_images::{ImageProtocol, cell_px, detect_protocol, graphics, 
 pub fn print_note(file: &Path, images: bool) -> Result<()> {
     let content = std::fs::read_to_string(file).with_context(|| format!("Couldn't read {}", file.display()))?;
     crate::note_datasets::register_datasets_near(file);
-    print_conundrum(content, images).with_context(|| format!("Conundrum couldn't compile {}", file.display()))
+    print_options(terminal_options(content).for_path(file), images)
+        .with_context(|| format!("Conundrum couldn't compile {}", file.display()))
+}
+
+/// Options for compiling `content` for the terminal.
+fn terminal_options(content: String) -> ParseConundrumOptions {
+    ParseConundrumOptions { content,
+                            target: ConundrumCompileTarget::Terminal,
+                            trusted: true,
+                            ..Default::default() }
 }
 
 /// Renders Conundrum content for the terminal and writes it to standard output, with math as
 /// images where the terminal supports them.
 pub fn print_conundrum(content: String, images: bool) -> Result<()> {
+    print_options(terminal_options(content), images)
+}
+
+/// Compiles with `opts` for the terminal and writes the result to standard output, with math as
+/// images where the terminal supports them.
+fn print_options(opts: ParseConundrumOptions, images: bool) -> Result<()> {
     let protocol = if images && terminal_graphics::AVAILABLE { detect_protocol() } else { None };
     if images && !terminal_graphics::AVAILABLE {
         eprintln!("Showing math as LaTeX: this cdrm was built without the `terminal_graphics` feature. \
@@ -35,10 +50,6 @@ pub fn print_conundrum(content: String, images: bool) -> Result<()> {
         eprintln!("The terminal didn't report its cell size, so inline math is shown as LaTeX.");
     }
     let settings = protocol.map(|_| graphics(cells));
-    let opts = ParseConundrumOptions { content,
-                                       target: ConundrumCompileTarget::Terminal,
-                                       trusted: true,
-                                       ..Default::default() };
     // Tables wrap to the terminal; piped output keeps them at full width.
     let width = terminal_size::terminal_size().map(|(w, _)| w.0 as usize);
     let result = run_conundrum_with(opts, |state| {

@@ -19,6 +19,7 @@ use crate::{
                 admonition::admonition::Admonition, hint::hint::Hint, hl::hl::Highlight, quote::quote_model::Quote,
                 ul::ul::Underline,
             },
+            cdrmx::{cdrmx_presentation_component::CDRMXPresentationComponent, cdrmx_slide_component::CDRMXSlideComponent},
             computation::logic::logic_component::LogicComponent,
             layout::table::table_component::TableComponent,
             documentation::emoji::emoji_docs_demo::EmojiDocsDemo,
@@ -99,6 +100,9 @@ pub enum ConundrumComponentType {
     LinePlot3d(LinePlot3d),
     ScatterPlot3d(ScatterPlot3d),
     SurfacePlot(SurfacePlot),
+    // Presentations
+    CDRMXPresentation(CDRMXPresentationComponent),
+    CDRMXSlide(CDRMXSlideComponent),
 }
 
 impl ConundrumComponentType {
@@ -134,6 +138,8 @@ impl ConundrumComponentType {
             ConundrumComponentType::LinePlot3d(p) => p.is_block_level(),
             ConundrumComponentType::ScatterPlot3d(p) => p.is_block_level(),
             ConundrumComponentType::SurfacePlot(p) => p.is_block_level(),
+            ConundrumComponentType::CDRMXPresentation(_) => true,
+            ConundrumComponentType::CDRMXSlide(_) => true,
             ConundrumComponentType::Image(i) => {
                 i.sizable.as_ref().cloned().is_some_and(|s| s.inline.is_some_and(|b| b.0))
             }
@@ -177,6 +183,8 @@ impl HtmlJsComponentResult for ConundrumComponentType {
             ConundrumComponentType::LinePlot3d(s) => s.to_html_js_component(res),
             ConundrumComponentType::ScatterPlot3d(s) => s.to_html_js_component(res),
             ConundrumComponentType::SurfacePlot(s) => s.to_html_js_component(res),
+            ConundrumComponentType::CDRMXPresentation(s) => s.to_html_js_component(res),
+            ConundrumComponentType::CDRMXSlide(s) => s.to_html_js_component(res),
         }
     }
 }
@@ -215,6 +223,8 @@ impl PlainTextComponentResult for ConundrumComponentType {
             ConundrumComponentType::LinePlot3d(s) => s.to_plain_text(res),
             ConundrumComponentType::ScatterPlot3d(s) => s.to_plain_text(res),
             ConundrumComponentType::SurfacePlot(s) => s.to_plain_text(res),
+            ConundrumComponentType::CDRMXPresentation(s) => s.to_plain_text(res),
+            ConundrumComponentType::CDRMXSlide(s) => s.to_plain_text(res),
         }
     }
 }
@@ -253,6 +263,8 @@ impl MarkdownComponentResult for ConundrumComponentType {
             ConundrumComponentType::LinePlot3d(s) => s.to_markdown(res),
             ConundrumComponentType::ScatterPlot3d(s) => s.to_markdown(res),
             ConundrumComponentType::SurfacePlot(s) => s.to_markdown(res),
+            ConundrumComponentType::CDRMXPresentation(s) => s.to_markdown(res),
+            ConundrumComponentType::CDRMXSlide(s) => s.to_markdown(res),
         }
     }
 }
@@ -291,6 +303,8 @@ impl ConundrumComponentResult for ConundrumComponentType {
             ConundrumComponentType::LinePlot3d(s) => s.to_conundrum_component(res),
             ConundrumComponentType::ScatterPlot3d(s) => s.to_conundrum_component(res),
             ConundrumComponentType::SurfacePlot(s) => s.to_conundrum_component(res),
+            ConundrumComponentType::CDRMXPresentation(s) => s.to_conundrum_component(res),
+            ConundrumComponentType::CDRMXSlide(s) => s.to_conundrum_component(res),
         }
     }
 }

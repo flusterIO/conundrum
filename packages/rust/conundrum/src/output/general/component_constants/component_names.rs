@@ -134,9 +134,9 @@ pub enum EmbeddableComponentName {
     #[serde(rename = "SurfacePlot")]
     #[strum(to_string = "SurfacePlot")]
     SurfacePlot,
-    #[serde(rename = "CDRMX")]
-    #[strum(to_string = "CDRMX")]
-    CDRMX,
+    #[serde(rename = "CDRMXPresentation")]
+    #[strum(to_string = "CDRMXPresentation")]
+    CDRMXPresentation,
     #[serde(rename = "CDRMXSlide")]
     #[strum(to_string = "CDRMXSlide")]
     CDRMXSlide,
@@ -189,7 +189,7 @@ impl EmbeddableComponentName {
             EmbeddableComponentName::LinePlot3D => EmbeddableComponentId::LinePlot3D,
             EmbeddableComponentName::ScatterPlot3D => EmbeddableComponentId::ScatterPlot3D,
             EmbeddableComponentName::SurfacePlot => EmbeddableComponentId::SurfacePlot,
-            EmbeddableComponentName::CDRMX => EmbeddableComponentId::CDRMX,
+            EmbeddableComponentName::CDRMXPresentation => EmbeddableComponentId::CDRMXPresentation,
             EmbeddableComponentName::CDRMXSlide => EmbeddableComponentId::CDRMXSlide,
         }
     }

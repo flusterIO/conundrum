@@ -22,17 +22,79 @@ use crate::{
         footnote_footer_html_templ::FootnoteSectionTemplate, render_footnotes::render_footnotes,
     },
 };
+use crate::{
+    cdrmx::presentation_source::{has_explicit_presentation, split_implicit_slides},
+    lang::lib::ui::components::cdrmx::cdrmx_presentation_component::{CDRMXPresentationComponent, lift_from_paragraphs},
+    parsers::react::{
+        conundrum_component::ConundrumComponentType, react_component_with_children::ReactComponentWithChildrenResult,
+    },
+};
 use askama::Template;
 use std::sync::Arc;
-use winnow::{Parser, error::ErrMode};
+use winnow::{Parser, error::ErrMode, stream::Stream};
 
 #[derive(Debug)]
 pub struct ConundrumDocument(Vec<ParsedElement>);
 
 impl ConundrumDocument {
     pub fn parse_input(input: &mut ConundrumInput) -> ConundrumModalResult<Self> {
+        let presentation_mode = input.state.read_arc().is_presentation_mode();
+        if presentation_mode && !has_explicit_presentation(input.input) {
+            return Self::parse_implicit_presentation(input);
+        }
         let res = parse_elements.parse_next(input)?;
+        // Only the page shows the presentation alone; text output (search, AI, Markdown) keeps the
+        // whole note.
+        if presentation_mode && input.state.read_arc().targets_html_js() {
+            return Ok(Self(Self::presentation_only(res, &input.state)));
+        }
         Ok(Self(res))
+    }
+
+    /// A presentation written without tags (a `.cdrmx` file, or a note with `presentationMode:
+    /// true`): the whole note is one presentation, with a slide between each `---` line.
+    fn parse_implicit_presentation(input: &mut ConundrumInput) -> ConundrumModalResult<Self> {
+        let source: &str = input.input.finish();
+        let state = Arc::clone(&input.state);
+        let mut slides = Vec::new();
+        for slide in split_implicit_slides(source) {
+            let mut slide_input = ConundrumInput { input: slide.source,
+                                                   state: Arc::clone(&state) };
+            slides.push(parse_elements.parse_next(&mut slide_input)?);
+        }
+        let presentation = CDRMXPresentationComponent::implicit(slides, &state);
+        Ok(Self(vec![ParsedElement::ReactComponentWithChildren(ReactComponentWithChildrenResult {
+            full_text: source.to_string(),
+            component: ConundrumComponentType::CDRMXPresentation(presentation),
+        })]))
+    }
+
+    /// In presentation mode, a note shows its first `<CDRMXPresentation>` and nothing else: the
+    /// rest of the note, if it shows anything, gets a warning, as do other presentations.
+    fn presentation_only(elements: Vec<ParsedElement>, state: &ArcState) -> Vec<ParsedElement> {
+        let is_presentation = |e: &ParsedElement| {
+            matches!(e, ParsedElement::ReactComponentWithChildren(c)
+                     if matches!(c.component, ConundrumComponentType::CDRMXPresentation(_)))
+        };
+        let shows_something = |e: &ParsedElement| match e {
+            ParsedElement::Text(s) | ParsedElement::EscapedStr(s) => !s.trim().is_empty(),
+            ParsedElement::Comment(_) => false,
+            ParsedElement::MarkdownParagraph(p) => p.children.0.iter().any(|c| match c {
+                ParsedElement::Text(s) | ParsedElement::EscapedStr(s) => !s.trim().is_empty(),
+                _ => true,
+            }),
+            _ => true,
+        };
+        let elements = lift_from_paragraphs(elements, is_presentation);
+        let presentations = elements.iter().filter(|e| is_presentation(e)).count();
+        let outside = elements.iter().any(|e| !is_presentation(e) && shows_something(e));
+        if presentations > 1 || outside {
+            state.write_arc().push_warning(ConundrumError::from_msg_and_details(
+                "Presentation mode shows one presentation",
+                "In presentation mode only the note's first `<CDRMXPresentation>` is shown. Move the rest of the note into its slides, or turn off `presentationMode` to show the presentation inside the note.",
+            ));
+        }
+        elements.into_iter().filter(is_presentation).take(1).collect()
     }
 
     pub fn elements(&self) -> Vec<ParsedElement> {

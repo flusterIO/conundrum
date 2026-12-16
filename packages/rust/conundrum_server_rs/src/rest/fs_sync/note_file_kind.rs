@@ -14,6 +14,9 @@ pub enum NoteFileKind {
     // -- Notes (UTF-8 text, served by `/contents`) --
     #[serde(rename = "cdrm")]
     Cdrm,
+    /// A presentation (`.cdrmx`): a note always shown as its slides.
+    #[serde(rename = "cdrmx")]
+    Cdrmx,
     #[serde(rename = "md")]
     Markdown,
     #[serde(rename = "mdx")]
@@ -54,7 +57,7 @@ pub enum SyncFileCategory {
 
 impl NoteFileKind {
     pub fn notes() -> Vec<NoteFileKind> {
-        vec![NoteFileKind::Cdrm, NoteFileKind::Markdown, NoteFileKind::Mdx]
+        vec![NoteFileKind::Cdrm, NoteFileKind::Cdrmx, NoteFileKind::Markdown, NoteFileKind::Mdx]
     }
 
     pub fn images() -> Vec<NoteFileKind> {
@@ -78,7 +81,7 @@ impl NoteFileKind {
 
     pub fn category(&self) -> SyncFileCategory {
         match self {
-            NoteFileKind::Cdrm | NoteFileKind::Markdown | NoteFileKind::Mdx => SyncFileCategory::Note,
+            NoteFileKind::Cdrm | NoteFileKind::Cdrmx | NoteFileKind::Markdown | NoteFileKind::Mdx => SyncFileCategory::Note,
             NoteFileKind::Png
             | NoteFileKind::Jpeg
             | NoteFileKind::Gif
@@ -95,6 +98,7 @@ impl NoteFileKind {
     pub fn from_parsable(file_type: ParsableFileType) -> Option<NoteFileKind> {
         match file_type {
             ParsableFileType::Cdrm => Some(NoteFileKind::Cdrm),
+            ParsableFileType::Cdrmx => Some(NoteFileKind::Cdrmx),
             ParsableFileType::Markdown => Some(NoteFileKind::Markdown),
             ParsableFileType::Mdx => Some(NoteFileKind::Mdx),
             _ => None,
@@ -137,6 +141,7 @@ mod tests {
     #[test]
     fn resolves_note_kinds_from_extensions() {
         assert_eq!(NoteFileKind::from_path(Path::new("a/b.cdrm")), Some(NoteFileKind::Cdrm));
+        assert_eq!(NoteFileKind::from_path(Path::new("talk.cdrmx")), Some(NoteFileKind::Cdrmx));
         assert_eq!(NoteFileKind::from_path(Path::new("a/b.MD")), Some(NoteFileKind::Markdown));
         assert_eq!(NoteFileKind::from_path(Path::new("b.mdx")), Some(NoteFileKind::Mdx));
         assert_eq!(NoteFileKind::from_path(Path::new("b.pdf")), None);

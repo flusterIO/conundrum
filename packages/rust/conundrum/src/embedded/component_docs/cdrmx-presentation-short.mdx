@@ -1,0 +1,26 @@
+## CDRMXPresentation
+
+A slideshow: its slides one at a time on a 16:9 stage, changed with the arrow keys. Set `presentationMode: true` in the front matter, or use a `.cdrmx` file, to show the note as a presentation, full window.
+
+### Examples
+
+````tsx -- title="presentation.cdrm"
+<CDRMXPresentation>
+<CDRMXSlide center>
+# Why it works
+</CDRMXSlide>
+<CDRMXSlide>
+## The first point
+</CDRMXSlide>
+</CDRMXPresentation>
+````
+
+````tsx -- title="presentation-rules.cdrm"
+<CDRMXPresentation>
+# Why it works
+
+---
+
+## The first point
+</CDRMXPresentation>
+````

@@ -22,6 +22,7 @@ use crate::{
                 admonition::admonition::Admonition, hint::hint::Hint, hl::hl::Highlight, quote::quote_model::Quote,
                 ul::ul::Underline,
             },
+            cdrmx::{cdrmx_presentation_component::CDRMXPresentationComponent, cdrmx_slide_component::CDRMXSlideComponent},
             component_trait::ConundrumComponent,
             computation::logic::logic_component::LogicComponent,
             layout::table::table_component::TableComponent,
@@ -202,6 +203,14 @@ lazy_static! {
         m.insert(EmbeddableComponentId::SurfacePlot.to_string(),
                  Box::new(|props, children, state| {
                      SurfacePlot::from_props(props, children, state).map(ConundrumComponentType::SurfacePlot)
+                 }));
+        m.insert(EmbeddableComponentId::CDRMXPresentation.to_string(),
+                 Box::new(|props, children, state| {
+                     CDRMXPresentationComponent::from_props(props, children, state).map(ConundrumComponentType::CDRMXPresentation)
+                 }));
+        m.insert(EmbeddableComponentId::CDRMXSlide.to_string(),
+                 Box::new(|props, children, state| {
+                     CDRMXSlideComponent::from_props(props, children, state).map(ConundrumComponentType::CDRMXSlide)
                  }));
         m
     };

@@ -529,6 +529,30 @@ export interface AiSerializationRequestPhase1 {
 	parsing_result: GeneralCodeBlock;
 }
 
+/** The kinds of asset a note can embed from the host's library. */
+export enum AssetType {
+	/** A recording: the `Audio` component and `audio:` links. */
+	Audio = "Audio",
+	/** A library image: the `Image` component with a library name or path as its `src`. */
+	Image = "Image",
+	/** A library video: the `Video` component by id, and `video:` links. */
+	Video = "Video",
+	/** A 3D model: the `Model` component. */
+	Model = "Model",
+	/** A dataset: `<Table data="…">` and the plots' `data="…"`. */
+	Dataset = "Dataset",
+}
+
+/**
+ * One asset a note uses, by the id the note refers to it with. Hosts use these to find a note's
+ * assets, for example to bundle a note with them when it's shared.
+ */
+export interface AssetReferenceResult {
+	asset_type: AssetType;
+	/** The asset's id (or, for images, its library name or path) as the note writes it. */
+	id: string;
+}
+
 /**
  * ## Audio
  * 
@@ -887,9 +911,16 @@ export interface BlogFileSummary {
 	front_matter?: FrontMatterResult;
 }
 
+/** The properties of a `<CDRMXPresentation>`. */
 export interface CDRMXOptions {
+	/**
+	 * `overflowX`: every slide scrolls sideways when its content is too wide, instead of
+	 * clipping it. A slide can also set it for itself.
+	 */
 	default_allow_overflow_x: ConundrumBoolean;
+	/** `overflowY`: every slide scrolls when its content is too tall. */
 	default_allow_overflow_y: ConundrumBoolean;
+	/** `index`: the zero based slide shown first. */
 	initial_slide_index: number;
 }
 
@@ -899,40 +930,91 @@ export interface CDRMXParseState {
 	ordered_slide_ids: DOMId[];
 }
 
-export interface CDRMXPresentationComponent {
-	id: DOMId;
-	options: CDRMXOptions;
-	children: Children;
-}
-
-export interface CDRMXSlideClasses {
-	/** The primary slide container, the section element. */
-	section: string;
-	/** The nested container. Used for centering the nested content when requested. */
-	container: string;
-}
-
 export enum ForcedColorScheme {
 	Light = "Light",
 	Dark = "Dark",
 }
 
+/** The properties of a `<CDRMXSlide>`. */
 export interface CDRMXSlideOptions {
+	/** `overflowX`: the slide scrolls sideways when its content is too wide, instead of clipping it. */
 	allow_overflow_x: ConundrumBoolean;
+	/** `overflowY`: the slide scrolls when its content is too tall. */
 	allow_overflow_y: ConundrumBoolean;
+	/** `dark` or `light`: the slide keeps that color scheme whatever the app's. */
 	force_color_scheme?: ForcedColorScheme;
-	center_body: ConundrumBoolean;
 	/**
-	 * If set, the slide will automatically progress to the next index after this duration in
-	 * seconds.
+	 * `center` (or `centerContent`): the content sits in the middle of the slide, for title and
+	 * section slides. Otherwise it starts at the top left.
 	 */
+	center_body: ConundrumBoolean;
+	/** `duration`: the presentation moves to the next slide after this many seconds. */
 	duration?: number;
 }
 
+/**
+ * One slide of a [`CDRMXPresentationComponent`].
+ * 
+ * ```jsx
+ * <CDRMXPresentation>
+ * <CDRMXSlide center>
+ * # My talk
+ * </CDRMXSlide>
+ * <CDRMXSlide>
+ * ## The first point
+ * </CDRMXSlide>
+ * </CDRMXPresentation>
+ * ```
+ * 
+ * A slide on its own, outside a presentation, is shown as a presentation of one slide.
+ */
 export interface CDRMXSlideComponent {
 	id: DOMId;
 	options: CDRMXSlideOptions;
 	children: Children;
+}
+
+/**
+ * A slideshow: its slides one at a time on a 16:9 stage, changed with the arrow keys or the
+ * buttons under it.
+ * 
+ * In a note it's shown inline like any other component. A note whose front matter sets
+ * `presentationMode: true`, or a `.cdrmx` file, is shown as the presentation, full window.
+ * 
+ * ```jsx
+ * <CDRMXPresentation>
+ * <CDRMXSlide center>
+ * # My talk
+ * </CDRMXSlide>
+ * <CDRMXSlide>
+ * ## The first point
+ * </CDRMXSlide>
+ * </CDRMXPresentation>
+ * ```
+ * 
+ * Without `CDRMXSlide` tags, the content is split into slides at each horizontal rule (`---`).
+ */
+export interface CDRMXPresentationComponent {
+	id: DOMId;
+	options: CDRMXOptions;
+	slides: CDRMXSlideComponent[];
+}
+
+/**
+ * What a host needs to show a note's presentation: whether the note is shown as one, and where
+ * each slide starts, so an editor can show the slide under its cursor.
+ */
+export interface CDRMXPresentationResult {
+	/**
+	 * True when the note is a presentation: a `.cdrmx` file, or front matter with
+	 * `presentationMode: true`. Show it in the presentation view instead of the preview.
+	 */
+	presentation_mode: boolean;
+	/**
+	 * The zero based line, in the whole source with its front matter, each slide of the note's
+	 * first presentation starts at.
+	 */
+	slide_lines: number[];
 }
 
 /**
@@ -1841,6 +1923,11 @@ export interface MdxParsingResult {
 	ordered_citation_keys: string[];
 	dictionary_entries: DictionaryEntryResult[];
 	outgoing_links: NoteOutgoingLinkResult[];
+	/**
+	 * The library assets the note uses (recordings, images, videos, 3D models), each once, in
+	 * the order they first appear. Appended as each component and link is parsed.
+	 */
+	assets: AssetReferenceResult[];
 	toc: MarkdownHeadingStringifiedResult[];
 	/**
 	 * Always set to false initially, but can be set to true by certain parsers
@@ -1866,6 +1953,11 @@ export interface MdxParsingResult {
 	 * field on `ParseState` instead.
 	 */
 	footnotes: Record<number, RenderedFootnoteResult>;
+	/**
+	 * Set when the note is a presentation or contains one: whether to show it in the
+	 * presentation view, and the line each slide starts at.
+	 */
+	presentation?: CDRMXPresentationResult;
 	included_components: AnyComponentKey[];
 }
 
@@ -2068,6 +2160,12 @@ export enum ConundrumModifier {
 	 * is shown as its picture (the host's thumbnail), which opens the host's 3D viewer.
 	 */
 	UseAppleModelElement = "UseAppleModelElement",
+	/**
+	 * Compile the note as a presentation, as if its front matter set `presentationMode: true`.
+	 * Set it for `.cdrmx` files, which are always presentations. A note without a
+	 * `<CDRMXPresentation>` becomes one, split into slides at lines that are exactly `---`.
+	 */
+	PresentationMode = "PresentationMode",
 }
 
 export enum EmbeddableComponentName {
@@ -2105,7 +2203,7 @@ export enum EmbeddableComponentName {
 	LinePlot3D = "LinePlot3D",
 	ScatterPlot3D = "ScatterPlot3D",
 	SurfacePlot = "SurfacePlot",
-	CDRMX = "CDRMX",
+	CDRMXPresentation = "CDRMXPresentation",
 	CDRMXSlide = "CDRMXSlide",
 }
 
@@ -2313,7 +2411,9 @@ export type ConundrumComponentType =
 	| { tag: "PieChart", content: PieChart }
 	| { tag: "LinePlot3d", content: LinePlot3d }
 	| { tag: "ScatterPlot3d", content: ScatterPlot3d }
-	| { tag: "SurfacePlot", content: SurfacePlot };
+	| { tag: "SurfacePlot", content: SurfacePlot }
+	| { tag: "CDRMXPresentation", content: CDRMXPresentationComponent }
+	| { tag: "CDRMXSlide", content: CDRMXSlideComponent };
 
 export interface ReactComponentSelfClosingResult {
 	full_text: string;
@@ -2505,6 +2605,18 @@ export interface TableComponent {
 	delimiter?: string;
 	no_header: boolean;
 	no_filter: boolean;
+	/**
+	 * The most rows to show. 20 for a dataset ([`DEFAULT_DATASET_TABLE_ROWS`]); every row for CSV
+	 * written in the note unless set.
+	 */
+	rows?: number;
+	/** The dataset's name, for `data="…"` tables. */
+	data?: string;
+	/**
+	 * Where the browser loads the dataset from, when the host has an asset library: the table
+	 * isn't embedded in the page, and `<cdrm-table>` reads only its first `rows` rows.
+	 */
+	src?: string;
 	/** A problem with the properties, shown instead of the table. */
 	prop_error?: string;
 }
@@ -3012,7 +3124,7 @@ export enum EmbeddableComponentId {
 	LinePlot3D = "line-plot-3d",
 	ScatterPlot3D = "scatter-plot-3d",
 	SurfacePlot = "surface-plot",
-	CDRMX = "cdrmx-presentation",
+	CDRMXPresentation = "cdrmx-presentation",
 	CDRMXSlide = "cdrmx-slide",
 }
 

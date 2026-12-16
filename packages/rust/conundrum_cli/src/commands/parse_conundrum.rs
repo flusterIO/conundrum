@@ -19,7 +19,7 @@ pub async fn parse_conundrum(file_path: &str, output: &str) -> ConundrumCliResul
         target: ConundrumCompileTarget::Html,
         hide_components: Vec::new(),
         trusted: true,
-    })
+    }.for_path(std::path::Path::new(file_path)))
     .map_err(|e| ConundrumCliError::SerializationError)?;
     fs::write(output, p.content).map_err(|e| ConundrumCliError::FsError(format!("{:?}", e)))?;
     Ok(())

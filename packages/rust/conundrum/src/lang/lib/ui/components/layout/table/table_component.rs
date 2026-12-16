@@ -67,7 +67,7 @@ pub struct TableComponent {
     pub no_filter: bool,
     /// The most rows to show. 20 for a dataset ([`DEFAULT_DATASET_TABLE_ROWS`]); every row for CSV
     /// written in the note unless set.
-    pub rows: Option<usize>,
+    pub rows: Option<u32>,
     /// The dataset's name, for `data="…"` tables.
     pub data: Option<String>,
     /// Where the browser loads the dataset from, when the host has an asset library: the table
@@ -87,7 +87,7 @@ fn csv_cell(value: &str) -> String {
 }
 
 /// How many rows a `data="…"` table shows unless `rows` says otherwise.
-pub const DEFAULT_DATASET_TABLE_ROWS: usize = 20;
+pub const DEFAULT_DATASET_TABLE_ROWS: u32 = 20;
 
 /// A dataset as CSV text, header row first, with at most `max_rows` rows.
 fn dataset_csv(state: &ArcState, name: &str, max_rows: usize) -> Result<String, String> {
@@ -155,7 +155,7 @@ impl TableComponent {
             })
             .collect::<Vec<Vec<String>>>()
             .into_iter()
-            .take(self.rows.map(|r| r + usize::from(!self.no_header)).unwrap_or(usize::MAX))
+            .take(self.rows.map(|r| r as usize + usize::from(!self.no_header)).unwrap_or(usize::MAX))
             .collect()
     }
 }
@@ -168,7 +168,7 @@ impl HtmlJsComponentResult for TableComponent {
             delimiter: self.delimiter.clone(),
             no_header: self.no_header,
             no_filter: self.no_filter,
-            rows: self.rows,
+            rows: self.rows.map(|r| r as usize),
             src: self.src.clone(),
             error: self.prop_error.clone(),
         };
@@ -289,7 +289,7 @@ impl ConundrumComponent for TableComponent {
             _ => String::new(),
         };
         let mut prop_error = None;
-        let rows = get_number(&props, "rows").filter(|n| *n >= 1.0).map(|n| n as usize);
+        let rows = get_number(&props, "rows").filter(|n| *n >= 1.0).map(|n| n as u32);
         let data = string("data").filter(|name| !name.is_empty());
         let (csv, rows, src) = match &data {
             Some(name) => {
@@ -303,7 +303,7 @@ impl ConundrumComponent for TableComponent {
                 match url.filter(|_| !targets_text) {
                     Some(url) => (String::new(), Some(rows), Some(url)),
                     None => {
-                        let csv = dataset_csv(&_state, name, rows).unwrap_or_else(|e| {
+                        let csv = dataset_csv(&_state, name, rows as usize).unwrap_or_else(|e| {
                                                                       prop_error = Some(e);
                                                                       String::new()
                                                                   });

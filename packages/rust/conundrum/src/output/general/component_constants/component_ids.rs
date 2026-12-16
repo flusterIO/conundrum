@@ -120,10 +120,9 @@ pub enum EmbeddableComponentId {
     #[serde(rename = "surface-plot")]
     #[strum(to_string = "surface-plot")]
     SurfacePlot,
-    // AGENT-TO-DO: Document both of these comonents, and generate the component configs.
     #[serde(rename = "cdrmx-presentation")]
     #[strum(to_string = "cdrmx-presentation")]
-    CDRMX,
+    CDRMXPresentation,
     #[serde(rename = "cdrmx-slide")]
     #[strum(to_string = "cdrmx-slide")]
     CDRMXSlide,

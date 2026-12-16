@@ -21,6 +21,10 @@ pub enum ParsableFileType {
     #[serde(rename = "cdrm")]
     #[strum(to_string = "cdrm")]
     Cdrm,
+    /// A presentation: a Conundrum note that is always compiled in presentation mode.
+    #[serde(rename = "cdrmx")]
+    #[strum(to_string = "cdrmx")]
+    Cdrmx,
     #[serde(rename = "md")]
     #[strum(to_string = "md")]
     Markdown,
@@ -53,6 +57,7 @@ impl TryFrom<String> for ParsableFileType {
     fn try_from(value: String) -> Result<Self, Self::Error> {
         match value.to_lowercase().as_str() {
             "cdrm" => Ok(Self::Cdrm),
+            "cdrmx" => Ok(Self::Cdrmx),
             "md" => Ok(Self::Markdown),
             "mdx" => Ok(Self::Mdx),
             "typst" => Ok(Self::Typst),
@@ -66,14 +71,21 @@ impl TryFrom<String> for ParsableFileType {
 }
 
 impl ParsableFileType {
+    /// True for a `.cdrmx` file: a presentation, compiled with
+    /// [`ConundrumModifier::PresentationMode`](crate::lang::runtime::state::parse_state::ConundrumModifier::PresentationMode).
+    pub fn is_presentation_path(path: &std::path::Path) -> bool {
+        path.extension().and_then(|e| e.to_str()).is_some_and(|e| e.eq_ignore_ascii_case("cdrmx"))
+    }
+
     pub fn extension_is_conundrum_file(ext: &str) -> bool {
-        [Self::Cdrm.to_string().as_str(), "mdx", "md"].contains(&ext)
+        [Self::Cdrm.to_string().as_str(), "cdrmx", "mdx", "md"].contains(&ext)
     }
 
     /// Returns the file type name and glob for the ignore crate.
     pub fn to_ignore_types(&self) -> (&'static str, &'static str) {
         match self {
             Self::Cdrm => ("conundrum", "*.cdrm"),
+            Self::Cdrmx => ("cdrmx", "*.cdrmx"),
             Self::Mdx => ("mdx", "*.mdx"),
             Self::Markdown => ("markdown", "*.md"),
             Self::Typst => ("typst", "*.typst"),

@@ -4,6 +4,15 @@ import { CDRMXSlide } from "./cdrmx/components/cdrmx_slide/cdrmx_slide";
 import { CONUNDRUM_LINK_ELEMENTS } from "./links/cdrm_links";
 
 export { ConundrumTable } from "./table/cdrm_table";
+export {
+    CDRMXPresentation,
+    CONTROLS_ATTRIBUTE as CDRMX_CONTROLS_ATTRIBUTE,
+    CONTROLS_HIDDEN as CDRMX_CONTROLS_HIDDEN,
+    SLIDE_ATTRIBUTE as CDRMX_SLIDE_ATTRIBUTE,
+    SLIDE_CHANGE_EVENT as CDRMX_SLIDE_CHANGE_EVENT,
+    type CDRMXSlideChangeDetail,
+} from "./cdrmx/components/cdrmx_presentation/cdrmx_presentation";
+export { CDRMXSlide } from "./cdrmx/components/cdrmx_slide/cdrmx_slide";
 export type {
     CsvTable,
     ParseCsvOptions,
@@ -11,7 +20,7 @@ export type {
     SortState,
 } from "./table/table_data";
 
-/** Registers `<cdrm-table>`. Safe to call more than once, and does nothing without a DOM. */
+/** Registers one element. Safe to call more than once, and does nothing without a DOM. */
 export function defineConundrumElement(
     tagName: string,
     em: CustomElementConstructor,

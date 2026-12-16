@@ -79,6 +79,10 @@ pub enum ConundrumModifier {
     /// Safari 27 (WebKit on iOS, iPadOS and macOS 27) and Safari on visionOS. Without it, a model
     /// is shown as its picture (the host's thumbnail), which opens the host's 3D viewer.
     UseAppleModelElement,
+    /// Compile the note as a presentation, as if its front matter set `presentationMode: true`.
+    /// Set it for `.cdrmx` files, which are always presentations. A note without a
+    /// `<CDRMXPresentation>` becomes one, split into slides at lines that are exactly `---`.
+    PresentationMode,
 }
 
 #[typeshare]
@@ -421,18 +425,20 @@ impl ParseState {
         );
     }
 
+    /// True when the note is a presentation: a `.cdrmx` file (`ConundrumModifier::PresentationMode`)
+    /// or a note whose front matter sets `presentationMode: true`.
+    pub fn is_presentation_mode(&self) -> bool {
+        self.contains_modifier(&ConundrumModifier::PresentationMode)
+        || self.data.front_matter.as_ref().is_some_and(|f| f.presentation_mode == Some(true))
+    }
+
     pub fn cdrmx_get_state(&self) -> CDRMXParseState {
         if let Some(cdrmx) = &self.cdrmx {
             cdrmx.clone()
         } else {
             CDRMXParseState {
                 presentation_id: self.dom.clone().new_id(),
-                presentation_mode: self
-                    .data
-                    .front_matter
-                    .as_ref()
-                    .cloned()
-                    .is_some_and(|x| x.presentation_mode.is_some_and(|x| x)),
+                presentation_mode: self.is_presentation_mode(),
                 ordered_slide_ids: Vec::new(),
             }
         }

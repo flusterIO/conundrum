@@ -4,6 +4,8 @@ pub mod admonition;
 pub mod audio;
 pub mod bar_chart;
 pub mod card;
+pub mod cdrmx_presentation;
+pub mod cdrmx_slide;
 pub mod color;
 pub mod container;
 pub mod emoji;

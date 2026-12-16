@@ -1,16 +1,17 @@
-use crate::{cdrmx::cdrmx_options::CDRMXOptions, output::html::dom::dom_id::DOMId};
+use crate::output::html::dom::dom_id::DOMId;
 
+/// A presentation: a `<cdrmx-presentation>` holding its rendered slides. The web component styles
+/// it in its shadow DOM, so the template carries no classes of its own.
 #[derive(Debug, serde::Serialize, serde::Deserialize, Clone, askama::Template)]
-#[template(
-    ext = "html",
-    escape = "none",
-    path = "web_components/cdrmx/cdrmx_presentation.html"
-)]
+#[template(ext = "html", escape = "none", path = "web_components/cdrmx/cdrmx_presentation.html")]
 pub struct CDRMXPresentationHTMLTemplate {
     pub id: DOMId,
-    #[serde(default = "Default::default")]
-    pub options: CDRMXOptions,
+    /// From [`CDRMXOptions::html_attributes`](crate::cdrmx::cdrmx_options::CDRMXOptions::html_attributes).
+    #[serde(default = "String::new")]
+    pub attributes: String,
+    /// The rendered slides.
     #[serde(default = "String::new")]
     pub children: String,
+    /// Shown full window, as the note's presentation, instead of inline in the note.
     pub is_presentation_mode: bool,
 }

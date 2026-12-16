@@ -1,0 +1,69 @@
+## CDRMXSlide
+
+One slide of a `CDRMXPresentation`. Its content starts at the top left of the slide, at a size that reads from across a room.
+
+````tsx -- title="slide.cdrm"
+<CDRMXPresentation>
+<CDRMXSlide center>
+# Why it works
+</CDRMXSlide>
+<CDRMXSlide>
+## The first point
+
+Some detail.
+</CDRMXSlide>
+</CDRMXPresentation>
+````
+
+A slide on its own, outside a presentation, is shown as a presentation of one slide.
+
+### Properties
+
+- `center`: puts the content in the middle of the slide, for title and section slides.
+- `dark` or `light`: the slide keeps that color scheme whatever the app's.
+- `duration`: moves to the next slide after this many seconds: `duration={10}`.
+- `overflowX`: the slide scrolls sideways when its content is too wide, instead of clipping it.
+- `overflowY`: the slide scrolls when its content is too tall.
+- `id`: a name to link to. `[the results](slide:results)` goes to `<CDRMXSlide id="results">`.
+
+````tsx -- title="slide-link.cdrm"
+<CDRMXPresentation>
+<CDRMXSlide>
+Skip to [the results](slide:results).
+</CDRMXSlide>
+<CDRMXSlide id="results" center>
+## Results
+</CDRMXSlide>
+</CDRMXPresentation>
+````
+
+
+### Reference
+
+| | |
+| --- | --- |
+| Names | `CDRMXSlide` |
+| Categories | Layout |
+| Placement | Block |
+
+### Snippets
+
+`slide`: A slide
+
+```md
+<CDRMXSlide>
+## Heading
+
+
+</CDRMXSlide>
+```
+
+`slide-center`: A centered title slide
+
+```md
+<CDRMXSlide center>
+# Title
+
+</CDRMXSlide>
+```
+

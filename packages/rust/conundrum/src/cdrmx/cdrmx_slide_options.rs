@@ -4,35 +4,31 @@ use crate::{
 };
 
 #[typeshare::typeshare]
-#[derive(serde::Serialize, serde::Deserialize, Clone, Debug)]
+#[derive(serde::Serialize, serde::Deserialize, Clone, Debug, PartialEq, Eq)]
 pub enum ForcedColorScheme {
     Light,
     Dark,
 }
 
-#[typeshare::typeshare]
-#[derive(serde::Serialize, serde::Deserialize, Clone, Debug)]
-pub struct CDRMXSlideClasses {
-    /// The primary slide container, the section element.
-    pub section: String,
-    /// The nested container. Used for centering the nested content when requested.
-    pub container: String,
-}
-
+/// The properties of a `<CDRMXSlide>`.
 #[typeshare::typeshare]
 #[derive(serde::Serialize, serde::Deserialize, Clone, Debug, Default)]
 pub struct CDRMXSlideOptions {
+    /// `overflowX`: the slide scrolls sideways when its content is too wide, instead of clipping it.
     #[serde(default = "SerdeDefaults::default_false_cdrm")]
     pub allow_overflow_x: ConundrumBoolean,
+    /// `overflowY`: the slide scrolls when its content is too tall.
     #[serde(default = "SerdeDefaults::default_false_cdrm")]
     pub allow_overflow_y: ConundrumBoolean,
+    /// `dark` or `light`: the slide keeps that color scheme whatever the app's.
     #[serde(default = "SerdeDefaults::default_none")]
     pub force_color_scheme: Option<ForcedColorScheme>,
-    #[serde(default = "SerdeDefaults::default_true_cdrm")]
+    /// `center` (or `centerContent`): the content sits in the middle of the slide, for title and
+    /// section slides. Otherwise it starts at the top left.
+    #[serde(default = "SerdeDefaults::default_false_cdrm")]
     pub center_body: ConundrumBoolean,
+    /// `duration`: the presentation moves to the next slide after this many seconds.
     #[serde(default = "SerdeDefaults::default_none")]
-    /// If set, the slide will automatically progress to the next index after this duration in
-    /// seconds.
     pub duration: Option<i32>,
 }
 
@@ -45,67 +41,39 @@ impl From<ConundrumObject> for CDRMXSlideOptions {
             force_color_scheme = Some(ForcedColorScheme::Light);
         }
 
-        let duration: Option<i32> = value.get_int("duration", None).ok().map(|x: i64| x as i32);
+        let duration: Option<i32> =
+            value.get_int::<i64>("duration", None).ok().filter(|d| *d > 0).map(|x| x.min(i32::MAX as i64) as i32);
+        let center = ["center", "centerContent"].iter().any(|key| value.get_boolean(key, None).is_ok_and(|b| b.0));
 
-        CDRMXSlideOptions {
-            allow_overflow_x: value.get_boolean("overflowX", None).unwrap_or_default(),
-            allow_overflow_y: value.get_boolean("overflowY", None).unwrap_or_default(),
-            force_color_scheme,
-            center_body: value.get_boolean("centerContent", None).unwrap_or_default(),
-            duration,
-        }
+        CDRMXSlideOptions { allow_overflow_x: value.get_boolean("overflowX", None).unwrap_or_default(),
+                            allow_overflow_y: value.get_boolean("overflowY", None).unwrap_or_default(),
+                            force_color_scheme,
+                            center_body: ConundrumBoolean(center),
+                            duration }
     }
 }
 
 impl CDRMXSlideOptions {
-    pub fn to_html_data_attrs(&self) -> CDRMXSlideClasses {
-        let mut section_attrs: Vec<String> = Vec::new();
-        // let container_attrs: Vec<String> = Vec::new();
-        if let Some(d) = self.duration {
-            section_attrs.push(format!("data-duration=\"{:?}\"", d));
+    /// The slide's attributes, each with a leading space, for the HTML element.
+    pub fn html_attributes(&self) -> String {
+        let mut attrs: Vec<String> = Vec::new();
+        if self.center_body.0 {
+            attrs.push(String::from(" data-center"));
         }
-        CDRMXSlideClasses {
-            section: section_attrs.join(" "),
-            container: String::new(),
-        }
-    }
-
-    pub fn to_css_classes(&self) -> CDRMXSlideClasses {
-        let mut section_classes: Vec<&str> = vec!["w-full", "h-full"];
-        let mut container_classes: Vec<&str> = vec!["w-full", "h-full"];
         if self.allow_overflow_x.0 {
-            section_classes.push("overflow-x-auto");
-            if !self.allow_overflow_y.0 {
-                section_classes.push("overflow-y-hidden");
-                section_classes.push("max-h-screen");
-            }
+            attrs.push(String::from(" data-overflow-x"));
         }
         if self.allow_overflow_y.0 {
-            section_classes.push("overflow-y-auto");
-            if !self.allow_overflow_x.0 {
-                section_classes.push("overflow-x-hidden");
-                section_classes.push("max-w-screen");
-            }
+            attrs.push(String::from(" data-overflow-y"));
         }
-        if let Some(s) = self.force_color_scheme.as_ref() {
-            match s {
-                ForcedColorScheme::Dark => {
-                    section_classes.push("dark");
-                }
-                ForcedColorScheme::Light => {
-                    section_classes.push("light");
-                }
-            }
+        if let Some(d) = self.duration {
+            attrs.push(format!(" data-duration=\"{}\"", d));
         }
-        if self.center_body.0 {
-            container_classes.push("w-fit");
-            container_classes.push("h-fit");
-            container_classes.push("max-h-full");
-            container_classes.push("max-w-full");
+        match self.force_color_scheme {
+            Some(ForcedColorScheme::Dark) => attrs.push(String::from(" class=\"dark\"")),
+            Some(ForcedColorScheme::Light) => attrs.push(String::from(" class=\"light\"")),
+            None => {}
         }
-        CDRMXSlideClasses {
-            section: tw_merge::merge::tw_merge_slice(&section_classes),
-            container: tw_merge::merge::tw_merge_slice(&container_classes),
-        }
+        attrs.concat()
     }
 }

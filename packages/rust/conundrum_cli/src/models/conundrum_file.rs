@@ -53,7 +53,7 @@ impl ConundrumFile {
 
     pub fn from_absolute_path(path: &str, opts: &ProjectConfig) -> ConundrumCliResult<ConundrumFile> {
         let content = std::fs::read_to_string(path).map_err(|_| ConundrumCliError::FsError(path.to_string()))?;
-        let new_opts = opts.opts.duplicate_with_new_content(content);
+        let new_opts = opts.opts.duplicate_with_new_content(content).for_path(std::path::Path::new(path));
         let x = run_conundrum(new_opts).map_err(ConundrumCliError::ConundrumError)?;
         Ok(ConundrumFile { absolute_path: path.into(),
                            results: x.clone() })

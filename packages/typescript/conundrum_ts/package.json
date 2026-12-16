@@ -102,15 +102,11 @@
         "build:mac": "vite build && pnpm copy:globalCSS && pnpm postcodegen",
         "build:macProd": "CDRM_PROD_BUILD=true vite build && pnpm copy:globalCSS && pnpm postcodegen",
         "build:vite": "vite build && pnpm copy:globalCSS && pnpm postcodegen",
-        "build:webComponentCss": "wireit",
         "copy:globalCSS": "mkdir -p ./dist && cp ../../rust/conundrum/src/output/html/standalone/conundrum.css ./dist/styles.css",
         "typecheck": "tsc --noEmit",
         "postcodegen": "tsx ../../../scripts/post_codegen_cleanup/post_codegen_cleanup.ts"
     },
     "wireit": {
-        "build:webComponentCss": {
-            "command": "sass ./src/web_components/cdrmx/components/cdrmx_presentation/presentation.scss ./src/web_components/cdrmx/components/cdrmx_presentation/presentation.css"
-        },
         "build": {
             "command": "vite build && pnpm copy:globalCSS && pnpm postcodegen"
         }

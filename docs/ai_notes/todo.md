@@ -11,6 +11,7 @@ monorepo list; this one is separate.)
 - [ ] Broken syntax highlighting:
   - [ ] Get `[[cite:myCitation]]` syntax highlighting working. Our LSP, like our compiler should be able to reach out to a "provider" server that can give access to available citation id's to provide autocomplete. We'll need to build the Swift provider for Fluster, but this should be well documented so that we can allow access to others in the future.
   - [ ] Inline math is not being highlighted at all, but block math works.
+  - [ ] The content inside of a horizontal rule or the horizontal rule itself should be highlighted, in the `--- My text ---`. I'm not picky about which is highlighted, but currently, this is completely ignored, even if the child is a component.
 - [ ] Missing snippets:
   - dictionary entry that expands to:
   ````
