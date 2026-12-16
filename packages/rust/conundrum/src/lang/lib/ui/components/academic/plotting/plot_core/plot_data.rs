@@ -156,7 +156,7 @@ impl PlotContext {
             Some(runtime.compile_with_library(&functions.join("\n"))?)
         };
         let registered = match dataset {
-            Some(name) => Some(get_dataset(name).ok_or_else(|| {
+            Some(name) => Some(get_dataset(name, None).ok_or_else(|| {
                                                    let known = registered_dataset_names();
                                                    if known.is_empty() {
                                                        format!("There's no dataset named `{}`. Add `{}.csv` next to the note, or import it in Fluster.", name, name)

@@ -78,7 +78,7 @@ fn csv_cell(value: &str) -> String {
 
 /// A registered dataset as CSV text, header row first.
 fn dataset_csv(name: &str) -> Result<String, String> {
-    let registered = get_dataset(name).ok_or_else(|| {
+    let registered = get_dataset(name, None).ok_or_else(|| {
                                           let known = registered_dataset_names();
                                           if known.is_empty() {
                                               format!("There's no dataset named `{}`. Add `{}.csv` next to the note, or import it in Fluster.", name, name)

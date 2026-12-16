@@ -1,7 +1,9 @@
 //! Tabular data that notes can plot by name: `<ScatterPlot data="experiment_1" x="time" y="voltage" />`.
 //!
 //! The compiler can't read files on its own (notes compile inside the iPad and Mac apps' sandboxes
-//! and in the browser), so the host registers datasets by name before compiling: the apps from
-//! their stored data, the CLI from the CSV files next to a note.
+//! and in the browser). The CLI registers the CSV files next to a note before compiling; the apps
+//! give their library's datasets on demand through a [`dataset_provider::DatasetProvider`].
 pub mod dataset;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod dataset_provider;
 pub mod dataset_registry;

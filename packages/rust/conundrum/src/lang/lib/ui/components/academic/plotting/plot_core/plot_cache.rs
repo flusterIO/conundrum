@@ -36,7 +36,7 @@ pub fn plot_cache_key(res: &ArcState, kind: &str, data_props: &str, dataset: Opt
     res.read_arc().logic.fingerprint().hash(&mut hasher);
     if let Some(name) = dataset {
         name.trim().to_lowercase().hash(&mut hasher);
-        get_dataset(name).map(|d| d.fingerprint).hash(&mut hasher);
+        get_dataset(name, None).map(|d| d.fingerprint).hash(&mut hasher);
     }
     hasher.finish()
 }
