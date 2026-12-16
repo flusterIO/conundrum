@@ -1,0 +1,111 @@
+## CDRMXPresentation
+
+A slideshow. Its slides show one at a time on a 16:9 stage that scales to fit, and change with the arrow keys or the buttons under the stage.
+
+In a note, a presentation is shown inline like any other component. Set `presentationMode: true` in the note's front matter to show the note as a presentation instead, full window. A `.cdrmx` file is always shown as a presentation.
+
+### Slides
+
+Write each slide between `CDRMXSlide` tags:
+
+````tsx -- title="presentation.cdrm"
+<CDRMXPresentation>
+<CDRMXSlide center>
+# Why it works
+
+A short talk
+</CDRMXSlide>
+<CDRMXSlide>
+## The first point
+
+- One thing
+- Another thing
+</CDRMXSlide>
+</CDRMXPresentation>
+````
+
+Or leave the slide tags out and separate the slides with `---`:
+
+````tsx -- title="presentation-rules.cdrm"
+<CDRMXPresentation>
+# Why it works
+
+---
+
+## The first point
+</CDRMXPresentation>
+````
+
+A note in presentation mode, or a `.cdrmx` file, doesn't need the `CDRMXPresentation` tags either: the whole note is the presentation, and a line that is exactly `---` starts the next slide.
+
+````tsx -- title="talk.cdrmx"
+---
+title: Why it works
+---
+
+# Why it works
+
+---
+
+## The first point
+````
+
+### Properties
+
+- `index`: the zero based slide shown first: `index={2}`.
+- `overflowX`: slides scroll sideways when their content is too wide, instead of clipping it.
+- `overflowY`: slides scroll when their content is too tall.
+
+### Keys
+
+- Next slide: `→`, `↓`, `Space`, `Page Down`, `l`, `j`
+- Previous slide: `←`, `↑`, `Shift Space`, `Page Up`, `h`, `k`
+- First and last slide: `Home` and `End`
+- A slide by number: type the number, then `Enter`
+
+In a note, click the presentation first so the keys go to it. In presentation mode they always do.
+
+In Fluster, turn off Settings → Editor → Slide buttons, or run "Hide slide buttons" from the command palette, to hide the buttons and change slides with the keys alone.
+
+### In other formats
+
+Markdown output separates the slides with `---`, so it reads back in as the same presentation. In the terminal, each slide is drawn in its own box.
+
+### Reference
+
+| | |
+| --- | --- |
+| Names | `CDRMXPresentation` |
+| Categories | Layout |
+| Placement | Block |
+
+### Snippets
+
+`presentation`: A slideshow with a title slide
+
+```md
+<CDRMXPresentation>
+<CDRMXSlide center>
+# Title
+</CDRMXSlide>
+<CDRMXSlide>
+## Point
+
+
+</CDRMXSlide>
+</CDRMXPresentation>
+```
+
+`presentation-rules`: A slideshow split at each ---
+
+```md
+<CDRMXPresentation>
+# Title
+
+---
+
+## Point
+
+</CDRMXPresentation>
+```
+

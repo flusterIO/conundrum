@@ -128,7 +128,7 @@ impl Preview {
                     let opts = ParseConundrumOptions { content,
                                                        target: ConundrumCompileTarget::Terminal,
                                                        trusted: true,
-                                                       ..Default::default() };
+                                                       ..Default::default() }.for_path(&file);
                     match run_conundrum_with(opts, |state| {
                               state.terminal_graphics = graphics;
                               state.terminal_width = width;

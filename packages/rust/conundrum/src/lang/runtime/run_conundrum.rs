@@ -8,6 +8,8 @@ use typeshare::typeshare;
 #[cfg(feature = "db")]
 use crate::lifted_models::primitives::db_id::DatabaseId;
 use crate::{
+    cdrmx::{presentation_result::CDRMXPresentationResult, presentation_source::slide_start_lines},
+    lang::constants::file_types::ParsableFileType,
     lang::runtime::state::{
         citation_list::CitationList,
         conundrum_error_variant::{ConundrumErrorVariant, ConundrumResult},
@@ -98,6 +100,15 @@ impl ParseConundrumOptions {
                                 target: ConundrumCompileTarget::Html }
     }
 
+    /// These options for the file at `path`: a `.cdrmx` file is compiled as a presentation
+    /// ([`ConundrumModifier::PresentationMode`]).
+    pub fn for_path(mut self, path: &std::path::Path) -> Self {
+        if ParsableFileType::is_presentation_path(path) && !self.modifiers.contains(&ConundrumModifier::PresentationMode) {
+            self.modifiers.push(ConundrumModifier::PresentationMode);
+        }
+        self
+    }
+
     pub fn duplicate_with_new_content(&self, content: String) -> ParseConundrumOptions {
         ParseConundrumOptions { note_id: self.note_id.clone(),
                                 content,
@@ -164,6 +175,12 @@ pub fn run_conundrum_with(opts: ParseConundrumOptions,
         state.data.dictionary_entries = compiled_entries;
 
         state.data.content = rendered_string;
+
+        let presentation_mode = state.is_presentation_mode();
+        let slide_lines = slide_start_lines(&opts.content, presentation_mode);
+        state.data.presentation =
+            (presentation_mode || !slide_lines.is_empty()).then_some(CDRMXPresentationResult { presentation_mode,
+                                                                                               slide_lines });
     }
 
     let x = stateful_input.state.read_arc();

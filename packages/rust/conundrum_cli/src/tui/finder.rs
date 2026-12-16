@@ -14,7 +14,7 @@ use ratatui::{
 };
 
 /// Files the finder lists.
-const NOTE_EXTENSIONS: &[&str] = &["cdrm", "mdx", "md"];
+const NOTE_EXTENSIONS: &[&str] = &["cdrm", "cdrmx", "mdx", "md"];
 
 pub enum FinderAction {
     None,

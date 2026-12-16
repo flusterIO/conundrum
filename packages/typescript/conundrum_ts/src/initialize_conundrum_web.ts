@@ -12,7 +12,17 @@ import { onDictionaryEntryClick } from "./event_handlers/on_dictionary_entry_cli
 import { onTocItemClick } from "./event_handlers/on_toc_item_click";
 import { handleTagClick } from "./event_handlers/on_tag_click";
 export { attachConundrumWasm } from "./conundrum_web";
-export { ConundrumTable, defineConundrumWebComponents } from "./web_components";
+export {
+    CDRMX_CONTROLS_ATTRIBUTE,
+    CDRMX_CONTROLS_HIDDEN,
+    CDRMX_SLIDE_ATTRIBUTE,
+    CDRMX_SLIDE_CHANGE_EVENT,
+    CDRMXPresentation,
+    type CDRMXSlideChangeDetail,
+    CDRMXSlide,
+    ConundrumTable,
+    defineConundrumWebComponents,
+} from "./web_components";
 import { defineConundrumWebComponents } from "./web_components";
 import { type ConundrumWebClient } from "./conundrum_web";
 

@@ -54,7 +54,7 @@ pub async fn sync_workspace(db: DBClient, walk_config: FileWalkConfig) -> Databa
     let mut set = JoinSet::<DatabaseResult<ParsableFileType>>::new();
 
     for (pf, file_paths) in file_paths_group {
-        if !matches!(pf, ParsableFileType::Markdown | ParsableFileType::Cdrm | ParsableFileType::Mdx) {
+        if !matches!(pf, ParsableFileType::Markdown | ParsableFileType::Cdrm | ParsableFileType::Cdrmx | ParsableFileType::Mdx) {
             continue;
         }
         for fp in file_paths {

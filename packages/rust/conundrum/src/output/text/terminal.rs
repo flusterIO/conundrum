@@ -341,6 +341,8 @@ impl TerminalComponentResult for ConundrumComponentType {
             ConundrumComponentType::LinePlot3d(p) => p.to_terminal(res),
             ConundrumComponentType::ScatterPlot3d(p) => p.to_terminal(res),
             ConundrumComponentType::SurfacePlot(p) => p.to_terminal(res),
+            ConundrumComponentType::CDRMXPresentation(p) => p.to_terminal(res),
+            ConundrumComponentType::CDRMXSlide(s) => s.to_terminal(res),
             // No terminal look of its own: its Markdown (a template, a Logic block's output with
             // symbolic math as `$$…$$`) is read again as Conundrum, so it renders for the terminal
             // instead of printing as syntax.

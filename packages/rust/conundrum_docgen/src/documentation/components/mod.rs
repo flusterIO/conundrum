@@ -203,6 +203,8 @@ component_pages! {
     LinePlot3D => LinePlot3dPage, "components/line-plot-3d.md";
     ScatterPlot3D => ScatterPlot3dPage, "components/scatter-plot-3d.md";
     SurfacePlot => SurfacePlotPage, "components/surface-plot.md";
+    CDRMXPresentation => CDRMXPresentationPage, "components/cdrmx-presentation.md";
+    CDRMXSlide => CDRMXSlidePage, "components/cdrmx-slide.md";
 }
 
 fn write_page(dir: &std::path::Path, file_name: &str, content: &str) -> DocGenResult<()> {

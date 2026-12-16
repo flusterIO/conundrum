@@ -41,6 +41,8 @@ lazy_static! {
         map.insert(EmbeddableComponentName::LinePlot3D, EmbeddableComponentId::LinePlot3D);
         map.insert(EmbeddableComponentName::ScatterPlot3D, EmbeddableComponentId::ScatterPlot3D);
         map.insert(EmbeddableComponentName::SurfacePlot, EmbeddableComponentId::SurfacePlot);
+        map.insert(EmbeddableComponentName::CDRMXPresentation, EmbeddableComponentId::CDRMXPresentation);
+        map.insert(EmbeddableComponentName::CDRMXSlide, EmbeddableComponentId::CDRMXSlide);
         map
     };
 }

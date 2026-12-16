@@ -3507,6 +3507,7 @@ dependencies = [
  "axum 0.8.9",
  "base64 0.22.1",
  "bigdecimal",
+ "boxy-cli",
  "cargo-doc-md",
  "cdrm_math",
  "cfg-if",
