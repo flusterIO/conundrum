@@ -7,3 +7,5 @@ pub mod dataset;
 #[cfg(not(target_arch = "wasm32"))]
 pub mod dataset_provider;
 pub mod dataset_registry;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod dataset_view;
