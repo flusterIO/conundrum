@@ -27,6 +27,9 @@
  * (`{ index, count, id }`, bubbling out of shadow roots) whenever the slide shown changes.
  *
  * A link compiled from `[text](slide:my-slide)` goes to the slide with that `id`.
+ *
+ * The element carries the `cdrmx-presentation` class (the compiler writes it, and the element adds
+ * it if it's missing), which `cdrmx_presentation.scss` scopes its rules for the slides' content to.
  */
 import { CDRMXPresentationController } from "../../classes/presentation_controller";
 import type { CDRMXSlide } from "../cdrmx_slide/cdrmx_slide";
@@ -51,6 +54,9 @@ export const CONTROLS_HIDDEN = "hidden";
  * presentation rendered again goes to it too, so it can be set before or after the content.
  */
 export const SLIDE_ATTRIBUTE = "data-cdrmx-slide";
+
+/** The class on every presentation, which the page's presentation-only styles are scoped to. */
+export const PRESENTATION_CLASS = "cdrmx-presentation";
 
 /** The event fired when the slide shown changes. */
 export const SLIDE_CHANGE_EVENT = "cdrmx-slide-change";
@@ -290,6 +296,7 @@ export class CDRMXPresentation extends ElementBase {
     // Lifecycle ------------------------------------------------------------------------------
 
     connectedCallback(): void {
+        this.classList.add(PRESENTATION_CLASS);
         if (!this.hasAttribute("tabindex")) {
             this.tabIndex = 0;
         }

@@ -126,11 +126,14 @@ export class ConundrumTable extends ElementBase {
 
         // The caption is shown here, as the table's title; the `<caption>` itself stays for
         // assistive technology but is visually hidden.
+        // Parts, for a page to restyle the toolbar: a presentation's slides hide the filter.
         this.toolbar = this.make("div", "toolbar");
+        this.toolbar.setAttribute("part", "toolbar");
         this.heading = this.make("div", "title");
         this.heading.setAttribute("aria-hidden", "true");
         const search = this.make("label", "search");
         this.search = search;
+        search.setAttribute("part", "search");
         search.innerHTML = SEARCH_ICON;
         this.input = this.make("input");
         this.input.type = "search";
@@ -141,6 +144,7 @@ export class ConundrumTable extends ElementBase {
         this.input.addEventListener("input", () => this.scheduleFilter());
         search.append(this.input);
         this.count = this.make("span", "count");
+        this.count.setAttribute("part", "count");
         this.count.setAttribute("aria-live", "polite");
         this.toolbar.append(this.heading, this.count, search);
 
@@ -258,6 +262,7 @@ export class ConundrumTable extends ElementBase {
         this.count.hidden = !filterable;
         this.toolbar.hidden = !filterable && caption === "";
         this.toolbar.classList.toggle("titled", caption !== "");
+        this.toolbar.part.toggle("untitled", caption === "");
         this.renderBody();
         // Sorting and filtering move rows around; those changes aren't new content.
         this.textObserver.takeRecords();

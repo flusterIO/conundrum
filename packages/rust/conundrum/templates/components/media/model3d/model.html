@@ -9,7 +9,7 @@
     </a>
     {% endif %}{% endif %}{% endif %}
     {% if let Some(src) = src %}
-    <a href="{{ src|safe }}" class="flex items-center gap-3 px-3 py-2 rounded-lg border bg-fd-card text-fd-card-foreground no-underline cursor-pointer" title="Open {{ self.label() }} in 3D">
+    <a href="{{ src|safe }}" class="cdrm-model-card flex items-center gap-3 px-3 py-2 rounded-lg border bg-fd-card text-fd-card-foreground no-underline cursor-pointer" title="Open {{ self.label() }} in 3D">
         <span class="font-lucide flex items-center justify-center shrink-0 w-9 h-9 rounded-full bg-fd-primary text-fd-primary-foreground" aria-hidden="true">{{ self.icon() }}</span>
         <span class="flex flex-col min-w-0">
             <span class="font-medium truncate">{{ self.label() }}</span>
@@ -17,7 +17,7 @@
         </span>
     </a>
     {% else %}
-    <div class="flex items-center gap-3 px-3 py-2 rounded-lg border bg-fd-card text-fd-card-foreground">
+    <div class="cdrm-model-card flex items-center gap-3 px-3 py-2 rounded-lg border bg-fd-card text-fd-card-foreground">
         <span class="font-lucide flex items-center justify-center shrink-0 w-9 h-9 rounded-full bg-fd-primary text-fd-primary-foreground" aria-hidden="true">{{ self.icon() }}</span>
         <span class="flex flex-col min-w-0">
             <span class="font-medium truncate">{{ self.label() }}</span>

@@ -277,6 +277,22 @@ export interface SizablePropsGroup {
 	gap?: SizableOption;
 	gap_y?: SizableOption;
 	gap_x?: SizableOption;
+	/**
+	 * **Presentations only.** The component's width on a slide, as a share of the space it's in
+	 * (the slide's width, for something placed straight on a slide): `small` 25%, `smedium` 33%,
+	 * `medium` 40%, `large` 50%, `xl` 66%, `xxl` 80%, `full` 100%, `fit` as wide as its content,
+	 * and `none` hides it on slides. It wins over the other sizes while in a presentation and
+	 * does nothing outside one.
+	 */
+	cdrmx_width?: SizableOption;
+	/**
+	 * **Presentations only.** The component's greatest height on a slide, as a share of the
+	 * slide's height (inside its padding): `small` 25%, `smedium` 33%, `medium` 40%, `large` 50%,
+	 * `xl` 66%, `xxl` 80%, `full` 100%, `fit` no limit, and `none` hides it on slides. Pictures,
+	 * videos and 3D models keep their proportions and shrink to fit. It does nothing outside a
+	 * presentation.
+	 */
+	cdrmx_height?: SizableOption;
 }
 
 export interface Admonition {
@@ -2461,6 +2477,12 @@ export interface ResponsiveGrid {
 	responsive?: NumberOrSizable;
 	fit?: ConundrumBoolean;
 	emphasis?: Emphasis;
+	/**
+	 * **Presentations only.** The number of columns on a slide, whatever the breakpoints say
+	 * (from 1 to 12). Without it a slide shows the columns of the widest breakpoint given.
+	 * It does nothing outside a presentation.
+	 */
+	cdrmx_columns?: ConundrumInt;
 }
 
 /** The plot's own properties: its data and how its points are drawn. */

@@ -109,6 +109,18 @@ pub struct SizablePropsGroup {
     pub gap: Option<SizableOption>,
     pub gap_y: Option<SizableOption>,
     pub gap_x: Option<SizableOption>,
+    /// **Presentations only.** The component's width on a slide, as a share of the space it's in
+    /// (the slide's width, for something placed straight on a slide): `small` 25%, `smedium` 33%,
+    /// `medium` 40%, `large` 50%, `xl` 66%, `xxl` 80%, `full` 100%, `fit` as wide as its content,
+    /// and `none` hides it on slides. It wins over the other sizes while in a presentation and
+    /// does nothing outside one.
+    pub cdrmx_width: Option<SizableOption>,
+    /// **Presentations only.** The component's greatest height on a slide, as a share of the
+    /// slide's height (inside its padding): `small` 25%, `smedium` 33%, `medium` 40%, `large` 50%,
+    /// `xl` 66%, `xxl` 80%, `full` 100%, `fit` no limit, and `none` hides it on slides. Pictures,
+    /// videos and 3D models keep their proportions and shrink to fit. It does nothing outside a
+    /// presentation.
+    pub cdrmx_height: Option<SizableOption>,
 }
 
 #[allow(clippy::derivable_impls)]
@@ -146,7 +158,9 @@ impl Default for SizablePropsGroup {
                padding_x: None,
                gap: None,
                gap_y: None,
-               gap_x: None }
+               gap_x: None,
+               cdrmx_width: None,
+               cdrmx_height: None }
     }
 }
 
@@ -189,7 +203,9 @@ impl SizablePropsGroup {
                                               self.padding_x.as_ref().map(|x| x.to_jsx_prop("paddingX")),
                                               self.gap.as_ref().map(|x| x.to_jsx_prop("gap")),
                                               self.gap_y.as_ref().map(|x| x.to_jsx_prop("gapY")),
-                                              self.gap_x.as_ref().map(|x| x.to_jsx_prop("gapX")),];
+                                              self.gap_x.as_ref().map(|x| x.to_jsx_prop("gapX")),
+                                              self.cdrmx_width.as_ref().map(|x| x.to_jsx_prop("cdrmxWidth")),
+                                              self.cdrmx_height.as_ref().map(|x| x.to_jsx_prop("cdrmxHeight")),];
 
         items.iter().filter_map(|c| c.clone()).collect::<Vec<String>>().join(" ")
     }
@@ -208,6 +224,32 @@ impl SizablePropsGroup {
 
         if self.hide_math_labels.is_some_and(|x| x.0) {
             classes.push("hide-math-labels".to_string());
+        }
+        // Names, without styles of their own, for the presentation stylesheet
+        // (`cdrmx_presentation.scss`) to find sidebars and floats by. An image inside a figure
+        // isn't the sidebar; its figure is.
+        if !matches!(output, SizablePropsOutputTarget::ImageNested) {
+            if self.sidebar.is_some_and(|x| x.0) {
+                classes.push("cdrm-sidebar".to_string());
+            }
+            if self.right.is_some_and(|x| x.0) {
+                classes.push("cdrm-float-right".to_string());
+            }
+            if self.left.is_some_and(|x| x.0) {
+                classes.push("cdrm-float-left".to_string());
+            }
+        }
+        // Presentation-only sizes, styled in `cdrmx_presentation.scss` and nowhere else. In a
+        // captioned image the figure takes the width and the picture the height.
+        if let Some(width) = &self.cdrmx_width
+           && !matches!(output, SizablePropsOutputTarget::ImageNested)
+        {
+            classes.push(format!("cdrmx-w-{}", width));
+        }
+        if let Some(height) = &self.cdrmx_height
+           && !matches!(output, SizablePropsOutputTarget::ImageParent)
+        {
+            classes.push(format!("cdrmx-h-{}", height));
         }
         // TODO: Accept a Sizable property as the right and left key to move this
         // `768px` breakpoint.
@@ -710,7 +752,9 @@ impl FromJsxPropsOptional for SizablePropsGroup {
                                padding_x: props.get_sizable_option_at_key("paddingX").ok(),
                                gap: props.get_sizable_option_at_key("gap").ok(),
                                gap_y: props.get_sizable_option_at_key("gapY").ok(),
-                               gap_x: props.get_sizable_option_at_key("gapX").ok() })
+                               gap_x: props.get_sizable_option_at_key("gapX").ok(),
+                               cdrmx_width: props.get_sizable_option_at_key("cdrmxWidth").ok(),
+                               cdrmx_height: props.get_sizable_option_at_key("cdrmxHeight").ok() })
     }
 }
 
@@ -763,6 +807,29 @@ mod size_scale_tests {
                                             ..Default::default() };
             assert!(classes(group, SizablePropsOutputTarget::Image).contains(&format!("w-[{}]", px)));
         }
+    }
+
+    #[test]
+    fn presentation_sizes_are_marked_and_nothing_more() {
+        let group = SizablePropsGroup { cdrmx_width: Some(SizableOption::Large),
+                                        cdrmx_height: Some(SizableOption::Medium),
+                                        ..Default::default() };
+        assert_eq!(classes(group.clone(), SizablePropsOutputTarget::General), "cdrmx-w-large cdrmx-h-medium");
+        assert_eq!(classes(group.clone(), SizablePropsOutputTarget::ImageParent), "cdrmx-w-large");
+        assert_eq!(classes(group, SizablePropsOutputTarget::ImageNested), "cdrmx-h-medium");
+    }
+
+    #[test]
+    fn sidebars_and_floats_are_named() {
+        let group = SizablePropsGroup { sidebar: Some(ConundrumBoolean(true)),
+                                        right: Some(ConundrumBoolean(true)),
+                                        ..Default::default() };
+        let general = classes(group.clone(), SizablePropsOutputTarget::General);
+        assert!(general.contains("cdrm-sidebar") && general.contains("cdrm-float-right"), "{}", general);
+        let image = classes(group.clone(), SizablePropsOutputTarget::Image);
+        assert!(image.contains("cdrm-sidebar") && image.contains("cdrm-float-right"), "{}", image);
+        let nested = classes(group, SizablePropsOutputTarget::ImageNested);
+        assert!(!nested.contains("cdrm-"), "{}", nested);
     }
 
     #[test]

@@ -29,7 +29,9 @@ use crate::{
     output::general::component_constants::{
         any_component_id::AnyComponentName, component_names::EmbeddableComponentName,
     },
-    parsers::conundrum::logic::{bool::boolean::ConundrumBoolean, object::object::ConundrumObject},
+    parsers::conundrum::logic::{
+        bool::boolean::ConundrumBoolean, number::conundrum_int::ConundrumInt, object::object::ConundrumObject,
+    },
 };
 use askama::Template;
 use serde::Serialize;
@@ -68,6 +70,10 @@ pub struct ResponsiveGrid {
     pub responsive: Option<NumberOrSizable>,
     pub fit: Option<ConundrumBoolean>,
     pub emphasis: Option<Emphasis>,
+    /// **Presentations only.** The number of columns on a slide, whatever the breakpoints say
+    /// (from 1 to 12). Without it a slide shows the columns of the widest breakpoint given.
+    /// It does nothing outside a presentation.
+    pub cdrmx_columns: Option<ConundrumInt>,
 }
 
 impl HtmlJsComponentResult for ResponsiveGrid {
@@ -77,6 +83,7 @@ impl HtmlJsComponentResult for ResponsiveGrid {
                                        sizable: self.sizable.clone(),
                                        responsive: self.responsive.clone(),
                                        fit: self.fit.is_some_and(|x| x.0),
+                                       cdrmx_columns: self.cdrmx_columns.map(|n| n.0),
                                        emphasis_classes: self.emphasis
                                                              .as_ref()
                                                              .cloned()
@@ -167,7 +174,9 @@ impl ConundrumComponent for ResponsiveGrid {
         }
         let fit = ConundrumBoolean::from_jsx_props(&props, "fit").ok();
         let emphasis = Emphasis::from_jsx_props(&props, "").ok();
+        let cdrmx_columns = ConundrumInt::from_jsx_props(&props, "cdrmxColumns").ok();
         Ok(ResponsiveGrid { sizable,
+                            cdrmx_columns,
                             columns: columns.ok(),
                             responsive,
                             fit,

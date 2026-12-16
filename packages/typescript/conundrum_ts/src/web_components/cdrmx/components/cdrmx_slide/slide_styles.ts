@@ -2,6 +2,11 @@
  * `<cdrmx-slide>`'s styles, scoped to its shadow root. The slide fills its presentation's stage, a
  * fixed 720 × 405 canvas the presentation scales to fit, so sizes here are in canvas pixels.
  *
+ * The content flows as a document does, so a sidebar or a floated picture sits beside the text;
+ * a centered slide (`data-center`) stacks its content in a centered column instead. The padding
+ * comes from `--cdrmx-slide-padding-y` and `--cdrmx-slide-padding-x`, which
+ * `cdrmx_presentation.scss` sets and measures slide-sized media against.
+ *
  * Colors come from the theme variables (HSL triplets) on the slide itself, so a slide with
  * `class="dark"` or `class="light"` takes that scheme's colors through the page's own theme rules.
  */
@@ -36,11 +41,10 @@ export const SLIDE_CSS = /* css */ `
 
 .body {
     box-sizing: border-box;
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-start;
+    /* A block of its own, so floats stay inside it and margins don't leave it. */
+    display: flow-root;
     min-height: 100%;
-    padding: 40px 52px;
+    padding: var(--cdrmx-slide-padding-y, 40px) var(--cdrmx-slide-padding-x, 52px);
 }
 
 :host([data-overflow-y]) {
@@ -52,6 +56,8 @@ export const SLIDE_CSS = /* css */ `
 }
 
 :host([data-center]) .body {
+    display: flex;
+    flex-direction: column;
     justify-content: center;
     align-items: center;
     text-align: center;
