@@ -7,7 +7,7 @@ use askama::Template;
 /// {% if let Some(e) = error %}
 /// <div class="my-6 rounded-md border border-destructive/40 px-3 py-2 text-sm text-destructive">{{ e }}</div>
 /// {% else %}
-/// <cdrm-table class="block my-6" csv="{{ csv }}"{% if let Some(c) = caption %} caption="{{ c }}"{% endif %}{% if let Some(d) = delimiter %} delimiter="{{ d }}"{% endif %}{% if no_header %} no-header{% endif %}{% if no_filter %} no-filter{% endif %}></cdrm-table>
+/// <cdrm-table class="block my-6"{% if let Some(s) = src %} src="{{ s }}"{% else %} csv="{{ csv }}"{% endif %}{% if let Some(r) = rows %} rows="{{ r }}"{% endif %}{% if let Some(c) = caption %} caption="{{ c }}"{% endif %}{% if let Some(d) = delimiter %} delimiter="{{ d }}"{% endif %}{% if no_header %} no-header{% endif %}{% if no_filter %} no-filter{% endif %}></cdrm-table>
 /// {% endif %}
 /// ```
 #[derive(Template)]
@@ -18,5 +18,7 @@ pub struct TableHtmlTemplate {
     pub delimiter: Option<String>,
     pub no_header: bool,
     pub no_filter: bool,
+    pub rows: Option<usize>,
+    pub src: Option<String>,
     pub error: Option<String>,
 }

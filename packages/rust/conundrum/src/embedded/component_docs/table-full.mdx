@@ -9,6 +9,7 @@ An interactive table from CSV. Click a column heading to sort by it, and type in
 - `delimiter`: a one-character delimiter. Detected from the content when omitted.
 - `noHeader`: the first row is data, not column names.
 - `noFilter`: hides the filter box.
+- `rows`: the most rows to show: `rows={50}`. A dataset table shows 20 unless set; CSV written in the note shows every row.
 
 Columns whose cells are all numbers sort numerically and are right-aligned.
 
@@ -24,4 +25,10 @@ trial,speed (m/s)
 
 ````tsx -- title="table-data.cdrm"
 <Table data="experiment_1" />
+````
+
+In Fluster, a dataset table loads from your Assets → Data library and reads only the rows it shows. A link below it opens the whole dataset, where you can sort and filter every row.
+
+````tsx -- title="table-data-rows.cdrm"
+<Table data="experiment_1" rows={50} />
 ````

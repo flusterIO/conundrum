@@ -14,6 +14,8 @@ pub enum AssetType {
     Video,
     /// A 3D model: the `Model` component.
     Model,
+    /// A dataset: `<Table data="…">` and the plots' `data="…"`.
+    Dataset,
 }
 
 /// One asset a note uses, by the id the note refers to it with. Hosts use these to find a note's

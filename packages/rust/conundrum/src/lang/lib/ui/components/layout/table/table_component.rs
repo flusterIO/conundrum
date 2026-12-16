@@ -24,7 +24,8 @@ use typeshare::typeshare;
 use winnow::error::ErrMode;
 
 use crate::{
-    ecosystem::datasets::dataset_registry::{get_dataset, registered_dataset_names},
+    lang::lib::ui::components::academic::plotting::plot_core::plot_data::get_number,
+    ecosystem::datasets::dataset_registry::{dataset_for, missing_dataset_message},
     lang::{
         elements::parsed_elements::ParsedElement,
         lib::ui::components::{
@@ -44,8 +45,9 @@ use crate::{
             },
         },
     },
-    output::general::component_constants::{
-        any_component_id::AnyComponentName, component_names::EmbeddableComponentName,
+    output::{
+        general::component_constants::{any_component_id::AnyComponentName, component_names::EmbeddableComponentName},
+        parsing_result::asset_reference_result::AssetType,
     },
     parsers::conundrum::logic::object::object::ConundrumObject,
 };
@@ -63,6 +65,14 @@ pub struct TableComponent {
     pub delimiter: Option<String>,
     pub no_header: bool,
     pub no_filter: bool,
+    /// The most rows to show. 20 for a dataset ([`DEFAULT_DATASET_TABLE_ROWS`]); every row for CSV
+    /// written in the note unless set.
+    pub rows: Option<usize>,
+    /// The dataset's name, for `data="…"` tables.
+    pub data: Option<String>,
+    /// Where the browser loads the dataset from, when the host has an asset library: the table
+    /// isn't embedded in the page, and `<cdrm-table>` reads only its first `rows` rows.
+    pub src: Option<String>,
     /// A problem with the properties, shown instead of the table.
     pub prop_error: Option<String>,
 }
@@ -76,18 +86,14 @@ fn csv_cell(value: &str) -> String {
     }
 }
 
-/// A registered dataset as CSV text, header row first.
-fn dataset_csv(name: &str) -> Result<String, String> {
-    let registered = get_dataset(name).ok_or_else(|| {
-                                          let known = registered_dataset_names();
-                                          if known.is_empty() {
-                                              format!("There's no dataset named `{}`. Add `{}.csv` next to the note, or import it in Fluster.", name, name)
-                                          } else {
-                                              format!("There's no dataset named `{}`. Datasets: {}.", name, known.join(", "))
-                                          }
-                                      })?;
+/// How many rows a `data="…"` table shows unless `rows` says otherwise.
+pub const DEFAULT_DATASET_TABLE_ROWS: usize = 20;
+
+/// A dataset as CSV text, header row first, with at most `max_rows` rows.
+fn dataset_csv(state: &ArcState, name: &str, max_rows: usize) -> Result<String, String> {
+    let registered = dataset_for(state, name).ok_or_else(|| missing_dataset_message(state, name))?;
     let columns = &registered.dataset.columns;
-    let rows = registered.dataset.row_count();
+    let rows = registered.dataset.row_count().min(max_rows);
     let mut lines = vec![
         columns
             .iter()
@@ -147,6 +153,9 @@ impl TableComponent {
                     .map(|c| c.trim().trim_matches('"').to_string())
                     .collect()
             })
+            .collect::<Vec<Vec<String>>>()
+            .into_iter()
+            .take(self.rows.map(|r| r + usize::from(!self.no_header)).unwrap_or(usize::MAX))
             .collect()
     }
 }
@@ -159,6 +168,8 @@ impl HtmlJsComponentResult for TableComponent {
             delimiter: self.delimiter.clone(),
             no_header: self.no_header,
             no_filter: self.no_filter,
+            rows: self.rows,
+            src: self.src.clone(),
             error: self.prop_error.clone(),
         };
         templ.render().map_err(|e| {
@@ -234,6 +245,12 @@ impl ConundrumComponentResult for TableComponent {
                 if self.no_filter {
                     props.push_str(" noFilter");
                 }
+                if let Some(rows) = self.rows {
+                    props.push_str(&format!(" rows={{{}}}", rows));
+                }
+                if let Some(data) = &self.data {
+                    return Ok(format!("<{name} data=\"{data}\"{props} />", name = EmbeddableComponentName::Table));
+                }
                 Ok(format!(
                     "<{name}{props}>\n{}\n</{name}>",
                     self.csv,
@@ -272,14 +289,31 @@ impl ConundrumComponent for TableComponent {
             _ => String::new(),
         };
         let mut prop_error = None;
-        let csv = match string("data") {
-            Some(name) if !name.is_empty() => dataset_csv(&name).unwrap_or_else(|e| {
-                prop_error = Some(e);
-                String::new()
-            }),
-            _ => raw,
+        let rows = get_number(&props, "rows").filter(|n| *n >= 1.0).map(|n| n as usize);
+        let data = string("data").filter(|name| !name.is_empty());
+        let (csv, rows, src) = match &data {
+            Some(name) => {
+                _state.write_arc().data.add_asset(AssetType::Dataset, name);
+                let rows = rows.unwrap_or(DEFAULT_DATASET_TABLE_ROWS);
+                let (targets_text, url) = {
+                    let state = _state.read_arc();
+                    (matches!(state.compile_target, ConundrumCompileTarget::Markdown | ConundrumCompileTarget::PlainText),
+                     state.ui_params.asset_url("dataset", name))
+                };
+                match url.filter(|_| !targets_text) {
+                    Some(url) => (String::new(), Some(rows), Some(url)),
+                    None => {
+                        let csv = dataset_csv(&_state, name, rows).unwrap_or_else(|e| {
+                                                                      prop_error = Some(e);
+                                                                      String::new()
+                                                                  });
+                        (csv, Some(rows), None)
+                    }
+                }
+            }
+            None => (raw, rows, None),
         };
-        if prop_error.is_none() && csv.trim().is_empty() {
+        if prop_error.is_none() && src.is_none() && csv.trim().is_empty() {
             prop_error = Some("This `<Table>` has no rows. Put CSV between `<Table>` and `</Table>`, or name a dataset with `data=\"…\"`.".to_string());
         }
         Ok(TableComponent {
@@ -288,6 +322,9 @@ impl ConundrumComponent for TableComponent {
             delimiter: string("delimiter").filter(|s| s.chars().count() == 1),
             no_header: flag("noHeader"),
             no_filter: flag("noFilter"),
+            rows,
+            data,
+            src,
             prop_error,
         })
     }

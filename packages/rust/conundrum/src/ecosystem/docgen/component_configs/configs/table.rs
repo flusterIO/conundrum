@@ -23,5 +23,7 @@ pub fn config() -> EmbeddableComponentConfig {
 fn snippets() -> Vec<ComponentSnippet> {
     vec![ComponentSnippet::component("table", "<Table>\n#{name,value}\n</Table>"),
          ComponentSnippet::component("table-data", "<Table data=\"#{dataset}\" />")
-             .with_detail("A table of a dataset")]
+             .with_detail("A table of a dataset"),
+         ComponentSnippet::component("table-data-rows", "<Table data=\"#{dataset}\" rows={#{50}} />")
+             .with_detail("The first rows of a dataset")]
 }
