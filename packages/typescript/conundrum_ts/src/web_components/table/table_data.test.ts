@@ -1,7 +1,10 @@
 // @vitest-environment node
-import { describe, expect, it } from "vitest";
+import Papa from "papaparse";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
     cellNumber,
+    datasetRowCount,
+    loadCsvTable,
     filterRows,
     matchRuns,
     parseCsvTable,
@@ -132,5 +135,58 @@ describe("filtering", () => {
             { text: "a", match: false },
         ]);
         expect(matchRuns("Red", [])).toEqual([{ text: "Red", match: false }]);
+    });
+});
+
+describe("dataset tables", () => {
+    afterEach(() => {
+        vi.restoreAllMocks();
+        vi.unstubAllGlobals();
+    });
+
+    const hundred = ["n,sq", ...Array.from({ length: 100 }, (_, i) => `${i},${i * i}`)].join("\n");
+
+    it("parseCsvTable respects rows", () => {
+        const table = parseCsvTable(hundred, { rows: 20 });
+        expect(table.headers).toEqual(["n", "sq"]);
+        expect(table.rows.length).toBe(20);
+        expect(table.rows[19]).toEqual(["19", "361"]);
+    });
+
+    it("rows without header", () => {
+        const table = parseCsvTable("1,2\n3,4\n5,6\n7,8\n", { hasHeader: false, rows: 3 });
+        expect(table.rows.length).toBe(3);
+    });
+
+    it("loadCsvTable asks Papa for a bounded download", async () => {
+        const parse = vi.spyOn(Papa, "parse").mockImplementation(((_src: unknown, config: Papa.ParseConfig) => {
+            (config as { complete: (r: unknown) => void }).complete({ data: [["a"], ["1"]], errors: [], meta: {} });
+        }) as unknown as typeof Papa.parse);
+        const table = await loadCsvTable("fluster-asset://dataset/run-4", { rows: 20 });
+        expect(parse).toHaveBeenCalledWith(
+            "fluster-asset://dataset/run-4",
+            expect.objectContaining({ download: true, preview: 21, chunkSize: 65536 }),
+        );
+        expect(table.headers).toEqual(["a"]);
+        expect(table.rows).toEqual([["1"]]);
+    });
+
+    it("loadCsvTable reports a failed load", async () => {
+        vi.spyOn(Papa, "parse").mockImplementation(((_src: unknown, config: Papa.ParseConfig) => {
+            (config as { error: (e: Error) => void }).error(new Error("404"));
+        }) as unknown as typeof Papa.parse);
+        const table = await loadCsvTable("fluster-asset://dataset/missing", { rows: 20 });
+        expect(table.errors).toEqual(["Couldn't load the dataset."]);
+    });
+
+    it("datasetRowCount reads the header", async () => {
+        vi.stubGlobal("fetch", vi.fn(async () => new Response(null, { headers: { "X-Dataset-Rows": "48212" } })));
+        expect(await datasetRowCount("fluster-asset://dataset/run-4")).toBe(48212);
+        vi.stubGlobal("fetch", vi.fn(async () => new Response(null)));
+        expect(await datasetRowCount("fluster-asset://dataset/run-4")).toBeNull();
+        vi.stubGlobal("fetch", vi.fn(async () => new Response(null, { headers: { "X-Dataset-Rows": "lots" } })));
+        expect(await datasetRowCount("fluster-asset://dataset/run-4")).toBeNull();
+        vi.stubGlobal("fetch", vi.fn(async () => { throw new Error("offline"); }));
+        expect(await datasetRowCount("fluster-asset://dataset/run-4")).toBeNull();
     });
 });

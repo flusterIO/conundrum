@@ -104,6 +104,24 @@ export const TABLE_CSS = /* css */ `
     white-space: nowrap;
 }
 
+.dataset-footer {
+    padding: 0.5rem 0.75rem;
+    color: var(--_muted-fg);
+    font-size: 0.75rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.dataset-footer[hidden] {
+    display: none;
+}
+
+.open-full {
+    color: inherit;
+    font-weight: 500;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+}
+
 /* Table ----------------------------------------------------------------------------------- */
 
 .scroll {

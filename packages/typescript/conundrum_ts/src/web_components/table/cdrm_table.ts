@@ -32,6 +32,8 @@ import { TABLE_CSS } from "./table_styles";
 import {
     type CsvTable,
     type SortState,
+    datasetRowCount,
+    loadCsvTable,
     filterRows,
     matchRuns,
     parseCsvTable,
@@ -70,7 +72,7 @@ function styleSheet(): CSSStyleSheet | null {
 
 export class ConundrumTable extends ElementBase {
     static readonly elementName = "cdrm-table";
-    static readonly observedAttributes = ["csv", "delimiter", "no-header", "caption", "no-filter"];
+    static readonly observedAttributes = ["csv", "src", "rows", "delimiter", "no-header", "caption", "no-filter"];
 
     private table: CsvTable = { headers: [], rows: [], numericColumns: [], errors: [] };
     private sort: SortState | null = null;
@@ -78,6 +80,11 @@ export class ConundrumTable extends ElementBase {
     private limit = PAGE_SIZE;
     private filterFrame = 0;
     private dirty = true;
+    /** Set while a `src` dataset is loading; bumped per load so a stale one is ignored. */
+    private loading = false;
+    private loadToken = 0;
+    /** How many rows a `src` dataset has in all, when the host says. */
+    private totalRows: number | null = null;
 
     private readonly root: ShadowRoot;
     private readonly toolbar: HTMLDivElement;
@@ -92,6 +99,9 @@ export class ConundrumTable extends ElementBase {
     private readonly more: HTMLDivElement;
     private readonly moreButton: HTMLButtonElement;
     private readonly errorList: HTMLUListElement;
+    private readonly datasetFooter: HTMLDivElement;
+    private readonly datasetFooterText: HTMLSpanElement;
+    private readonly openFull: HTMLAnchorElement;
     private readonly textObserver: MutationObserver;
     private readonly slotElement: HTMLSlotElement;
     private readonly slotCaption: HTMLDivElement;
@@ -151,14 +161,20 @@ export class ConundrumTable extends ElementBase {
         });
         this.more.append(this.moreButton);
         this.errorList = this.make("ul", "errors");
+        this.datasetFooter = this.make("div", "dataset-footer");
+        this.datasetFooterText = this.make("span");
+        // A plain link: the host opens the whole dataset when it's followed.
+        this.openFull = this.make("a", "open-full");
+        this.openFull.textContent = "Open full table";
+        this.datasetFooter.append(this.datasetFooterText, this.openFull);
 
-        frame.append(this.toolbar, this.scroller, this.notice, this.more, this.errorList);
+        frame.append(this.toolbar, this.scroller, this.notice, this.more, this.datasetFooter, this.errorList);
         this.root.append(frame);
 
         // Without a `csv` attribute the table is read from the element's children, which may
         // arrive (or be filled in by a script) later.
         this.textObserver = new MutationObserver(() => {
-            if (!this.hasAttribute("csv")) {
+            if (!this.hasAttribute("csv") && !this.hasAttribute("src")) {
                 this.dirty = true;
                 this.render();
             }
@@ -180,7 +196,7 @@ export class ConundrumTable extends ElementBase {
         if (previous === next) {
             return;
         }
-        if (name === "csv" || name === "delimiter" || name === "no-header") {
+        if (["csv", "src", "rows", "delimiter", "no-header"].includes(name)) {
             this.dirty = true;
         }
         if (this.isConnected) {
@@ -236,8 +252,21 @@ export class ConundrumTable extends ElementBase {
         this.textObserver.takeRecords();
     }
 
+    /** The `rows` attribute: the most rows to show, or undefined for every row. */
+    private rowLimit(): number | undefined {
+        const rows = Number(this.getAttribute("rows"));
+        return Number.isInteger(rows) && rows >= 1 ? rows : undefined;
+    }
+
     private readSource(): void {
         this.markup?.clearHighlights();
+        const src = this.getAttribute("src");
+        if (src) {
+            this.loadDataset(src);
+            return;
+        }
+        this.loading = false;
+        this.loadToken++;
         const source = this.hasAttribute("csv") ? null : MarkupTable.find(this);
         this.markup = source ? new MarkupTable(source, (column) => this.toggleSort(column)) : null;
         this.tableElement.hidden = this.markup !== null;
@@ -251,6 +280,38 @@ export class ConundrumTable extends ElementBase {
         this.table = parseCsvTable(this.csv, {
             delimiter: delimiter && delimiter.length === 1 ? delimiter : undefined,
             hasHeader: !this.hasAttribute("no-header"),
+            rows: this.rowLimit(),
+        });
+    }
+
+    /** Reads the first `rows` rows of the dataset at `src`, and how many it has in all. */
+    private loadDataset(src: string): void {
+        this.markup = null;
+        this.tableElement.hidden = false;
+        this.slotElement.hidden = true;
+        this.table = { headers: [], rows: [], numericColumns: [], errors: [] };
+        this.totalRows = null;
+        this.loading = true;
+        const token = ++this.loadToken;
+        const delimiter = this.getAttribute("delimiter") ?? undefined;
+        const options = {
+            delimiter: delimiter && delimiter.length === 1 ? delimiter : undefined,
+            hasHeader: !this.hasAttribute("no-header"),
+            rows: this.rowLimit(),
+        };
+        void Promise.all([loadCsvTable(src, options), datasetRowCount(src)]).then(([table, total]) => {
+            if (token !== this.loadToken) {
+                return;
+            }
+            this.loading = false;
+            this.table = table;
+            this.totalRows = total;
+            if (this.sort && this.sort.column >= table.headers.length) {
+                this.sort = null;
+            }
+            this.renderHead();
+            this.renderErrors();
+            this.render();
         });
     }
 
@@ -366,7 +427,10 @@ export class ConundrumTable extends ElementBase {
 
         const hasColumns = headers.length > 0;
         this.scroller.hidden = !hasColumns;
-        if (!hasColumns) {
+        this.renderDatasetFooter(total);
+        if (this.loading) {
+            this.showNotice("Loading…");
+        } else if (!hasColumns) {
             this.showNotice("This table has no data.");
         } else if (visible.length === 0 && this.terms.length > 0) {
             this.showNotice(`No rows match “${this.input.value.trim()}”.`);
@@ -381,6 +445,25 @@ export class ConundrumTable extends ElementBase {
         if (remaining > 0) {
             const next = Math.min(remaining, PAGE_SIZE);
             this.moreButton.textContent = `Show ${next.toLocaleString()} more (${remaining.toLocaleString()} hidden)`;
+        }
+    }
+
+    /** Under a `src` table: how much of the dataset is shown, and the way to all of it. */
+    private renderDatasetFooter(shown: number): void {
+        const src = this.getAttribute("src");
+        this.datasetFooter.hidden = !src || this.loading;
+        if (!src || this.loading) {
+            return;
+        }
+        this.openFull.href = src;
+        const total = this.totalRows;
+        const rows = (n: number) => `${n.toLocaleString()} ${n === 1 ? "row" : "rows"}`;
+        if (total !== null && total <= shown) {
+            this.datasetFooterText.textContent = "";
+        } else if (total !== null) {
+            this.datasetFooterText.textContent = `Showing ${shown.toLocaleString()} of ${rows(total)} · `;
+        } else {
+            this.datasetFooterText.textContent = `Showing the first ${rows(shown)} · `;
         }
     }
 

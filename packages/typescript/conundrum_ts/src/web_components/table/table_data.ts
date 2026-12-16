@@ -18,6 +18,8 @@ export interface CsvTable {
 export interface ParseCsvOptions {
     /** A one-character delimiter. Detected from the content when omitted. */
     delimiter?: string;
+    /** The most rows to read, not counting the header. Every row when omitted. */
+    rows?: number;
     /** Whether the first row is a header row. Defaults to true. */
     hasHeader?: boolean;
 }
@@ -72,13 +74,55 @@ export function numericColumnsOf(rows: string[][], width: number): boolean[] {
 }
 
 export function parseCsvTable(text: string, options: ParseCsvOptions = {}): CsvTable {
-    const hasHeader = options.hasHeader ?? true;
     const result = Papa.parse<string[]>(text, {
         delimiter: options.delimiter ?? "",
         skipEmptyLines: "greedy",
+        preview: previewOf(options),
     });
+    return toCsvTable(result.data, result.errors, options.hasHeader ?? true);
+}
 
-    const parsed = result.data.filter((row) => Array.isArray(row));
+/** PapaParse's `preview`: rows to read including the header, or 0 for every row. */
+function previewOf(options: ParseCsvOptions): number {
+    if (!options.rows || options.rows < 1) {
+        return 0;
+    }
+    return Math.floor(options.rows) + ((options.hasHeader ?? true) ? 1 : 0);
+}
+
+/**
+ * Reads the first rows of the CSV at `src`. PapaParse downloads it in 64 KB byte ranges and stops
+ * once it has `rows` rows, so a large dataset is never read past its top.
+ */
+export function loadCsvTable(src: string, options: ParseCsvOptions = {}): Promise<CsvTable> {
+    return new Promise((resolve) => {
+        Papa.parse<string[]>(src, {
+            download: true,
+            chunkSize: 64 * 1024,
+            delimiter: options.delimiter ?? "",
+            skipEmptyLines: "greedy",
+            preview: previewOf(options),
+            complete: (result) => resolve(toCsvTable(result.data, result.errors, options.hasHeader ?? true)),
+            error: () =>
+                resolve({ headers: [], rows: [], numericColumns: [], errors: ["Couldn't load the dataset."] }),
+        });
+    });
+}
+
+/** How many rows the dataset at `src` has, from its `X-Dataset-Rows` header; null when unknown. */
+export async function datasetRowCount(src: string): Promise<number | null> {
+    try {
+        const response = await fetch(src, { method: "HEAD" });
+        const header = response.headers.get("X-Dataset-Rows");
+        const count = header === null ? NaN : Number(header);
+        return Number.isInteger(count) && count >= 0 ? count : null;
+    } catch {
+        return null;
+    }
+}
+
+function toCsvTable(data: unknown[], parseErrors: Papa.ParseError[], hasHeader: boolean): CsvTable {
+    const parsed = data.filter((row): row is string[] => Array.isArray(row));
     const width = parsed.reduce((max, row) => Math.max(max, row.length), 0);
     const padded = parsed.map((row) =>
         row.length === width ? row : [...row, ...Array<string>(width - row.length).fill("")],
@@ -92,7 +136,7 @@ export function parseCsvTable(text: string, options: ParseCsvOptions = {}): CsvT
 
     const numericColumns = numericColumnsOf(padded, width);
 
-    const errors = result.errors
+    const errors = parseErrors
         // A single-column CSV has no delimiter to detect; that's not a problem.
         .filter((error) => error.code !== "UndetectableDelimiter")
         .map((error) =>
