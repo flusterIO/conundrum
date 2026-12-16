@@ -27,8 +27,10 @@ use crate::{
 /// invalidate the cache):
 ///
 /// - `id`: makes the plot a numbered figure (`Figure n`) that `FigRef` can reference.
-/// - `caption`: text, or markdown, under the plot.
-/// - `title`, `xLabel`, `yLabel`, `zLabel`: off unless given.
+/// - `caption`: Conundrum (markdown, math, …) under the plot.
+/// - `title`: Conundrum above the plot, rendered like the caption rather than by Plotly, so math
+///   and emphasis work.
+/// - `xLabel`, `yLabel`, `zLabel`: off unless given.
 /// - `height` in pixels, `legend` (shown for more than one series by default), `grid`
 ///   (default true), `logX`, `logY`.
 /// - Axis scale: `equalAxes` (one unit is the same length on every axis), `yScale` and `zScale`
@@ -48,7 +50,10 @@ pub struct PlotCommonProps {
     /// The figure's zero based index, when it has an `id`.
     pub figure_index: Option<u32>,
     pub caption: Option<Children>,
-    pub title: Option<String>,
+    /// The title, compiled as Conundrum.
+    pub title: Option<Children>,
+    /// The title as written, for descriptions.
+    pub title_source: Option<String>,
     pub x_label: Option<String>,
     pub y_label: Option<String>,
     pub z_label: Option<String>,
@@ -74,11 +79,8 @@ impl PlotCommonProps {
             Some(id) => figure_dom_id(id),
             None => state.write_arc().dom.new_id().value(),
         };
-        let caption = match Children::from_jsx_props(props, "caption") {
-            Ok(c) => Some(c),
-            Err(_) => ConundrumString::from_jsx_props(props, "caption").ok()
-                                                                        .and_then(|s| s.to_children(Arc::clone(state)).ok()),
-        };
+        let caption = conundrum_prop(props, "caption", state);
+        let title = conundrum_prop(props, "title", state);
         // Recorded while the properties are read, like other assets: rendering runs in parallel
         // and mustn't write to the parse state.
         let dataset = get_string(props, "data");
@@ -89,7 +91,8 @@ impl PlotCommonProps {
                           figure_id,
                           figure_index,
                           caption,
-                          title: get_string(props, "title"),
+                          title,
+                          title_source: get_string(props, "title"),
                           x_label: get_string(props, "xLabel"),
                           y_label: get_string(props, "yLabel"),
                           z_label: get_string(props, "zLabel"),
@@ -101,6 +104,15 @@ impl PlotCommonProps {
                           axis_scale: PlotAxisScale::from_props(props),
                           theme: PlotThemeProps::from_props(props),
                           dataset }
+    }
+}
+
+/// A property written as Conundrum (`caption="An *italic* $x^2$"` or `caption={…}`), compiled.
+fn conundrum_prop(props: &ConundrumObject, key: &str, state: &ArcState) -> Option<Children> {
+    match Children::from_jsx_props(props, key) {
+        Ok(c) => Some(c),
+        Err(_) => ConundrumString::from_jsx_props(props, key).ok()
+                                                             .and_then(|s| s.to_children(Arc::clone(state)).ok()),
     }
 }
 

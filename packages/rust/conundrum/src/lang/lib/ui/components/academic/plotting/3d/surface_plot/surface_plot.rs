@@ -145,7 +145,7 @@ impl PlotlyPlot for SurfacePlot {
     }
 
     fn describe(&self) -> String {
-        let title = self.common.title.clone().map(|t| format!("{} — ", t)).unwrap_or_default();
+        let title = self.common.title_source.clone().map(|t| format!("{} — ", t)).unwrap_or_default();
         let p = &self.props;
         match &p.z {
             Some(PlotInput::Function(f)) => format!("[Surface plot: {}z = {} for x from {} to {} and y from {} to {}]",

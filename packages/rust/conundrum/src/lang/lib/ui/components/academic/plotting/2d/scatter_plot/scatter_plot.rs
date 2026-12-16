@@ -134,7 +134,7 @@ impl PlotlyPlot for ScatterPlot {
     }
 
     fn describe(&self) -> String {
-        let title = self.common.title.clone().map(|t| format!("{} — ", t)).unwrap_or_default();
+        let title = self.common.title_source.clone().map(|t| format!("{} — ", t)).unwrap_or_default();
         let colored = self.props
                           .color_by
                           .as_ref()

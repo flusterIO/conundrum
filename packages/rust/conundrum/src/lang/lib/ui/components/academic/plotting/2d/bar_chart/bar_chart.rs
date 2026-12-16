@@ -110,7 +110,7 @@ impl PlotlyPlot for BarChart {
     }
 
     fn describe(&self) -> String {
-        let title = self.common.title.clone().map(|t| format!("{} — ", t)).unwrap_or_default();
+        let title = self.common.title_source.clone().map(|t| format!("{} — ", t)).unwrap_or_default();
         format!("[Bar chart: {}{}]", title, self.props.data.describe())
     }
 

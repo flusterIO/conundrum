@@ -162,14 +162,11 @@ pub fn plot_layout<P: PlotlyPlot>(plot: &P, figure: &PlotFigure) -> Value {
         "autosize": true,
         "showlegend": c.legend.unwrap_or(figure.traces.len() > 1),
         "legend": { "orientation": "h", "y": -0.15 },
-        "margin": { "l": 48, "r": 16, "t": if c.title.is_some() { 48 } else { 16 }, "b": 40 },
+        "margin": { "l": 48, "r": 16, "t": 16, "b": 40 },
         "hovermode": "closest",
     });
-    if let Some(title) = &c.title {
-        layout["title"] = json!({ "text": title });
-    }
     if plot.is_3d() {
-        layout["margin"] = json!({ "l": 0, "r": 0, "t": if c.title.is_some() { 48 } else { 0 }, "b": 0 });
+        layout["margin"] = json!({ "l": 0, "r": 0, "t": 0, "b": 0 });
         layout["scene"] = json!({
             "xaxis": axis(&c.x_label, c.grid, c.log_x),
             "yaxis": axis(&c.y_label, c.grid, c.log_y),
@@ -199,8 +196,17 @@ fn rendered_caption<P: PlotlyPlot>(plot: &P, res: &ArcState) -> ConundrumModalRe
     }
 }
 
+/// The title, compiled as Conundrum for the output being rendered. `None` when it's empty.
+fn rendered_title<P: PlotlyPlot>(plot: &P, res: &ArcState) -> ConundrumModalResult<Option<String>> {
+    match &plot.common().title {
+        Some(t) => Ok(Some(t.render(Arc::clone(res))?.trim().to_string()).filter(|t| !t.is_empty())),
+        None => Ok(None),
+    }
+}
+
 /// The plot for the web: a plain `<figure>` holding the Plotly spec, which the `plot` glue
-/// script draws. The caption (with `Figure n` for numbered figures) is the only decoration.
+/// script draws. The title above it and the caption (with `Figure n` for numbered figures) below
+/// are compiled Conundrum, not Plotly text, so math and emphasis work in both.
 pub fn render_plot_html<P: PlotlyPlot>(plot: &P, res: ArcState) -> ConundrumModalResult<String> {
     if let Some(problem) = reported_prop_error(plot, &res) {
         return Ok(plot_error_html(plot.plot_name(), problem));
@@ -217,12 +223,13 @@ pub fn render_plot_html<P: PlotlyPlot>(plot: &P, res: ArcState) -> ConundrumModa
         "is3d": plot.is_3d(),
     });
     let caption = figure_caption_html(c.figure_index, rendered_caption(plot, &res)?.as_deref());
-    let mut html = format!(
-        r#"<figure id="{}" class="cdrm-plot not-prose w-full my-4"><div class="cdrm-plot-canvas w-full" style="height: {}px" data-cdrm-plot="{}"></div>"#,
-        escape_html(&c.dom_id),
-        format_float(c.height),
-        escape_html(&spec.to_string())
-    );
+    let mut html = format!(r#"<figure id="{}" class="cdrm-plot not-prose w-full my-4">"#, escape_html(&c.dom_id));
+    if let Some(title) = rendered_title(plot, &res)? {
+        html += &format!(r#"<div class="cdrm-plot-title mb-1 text-center font-semibold">{}</div>"#, title);
+    }
+    html += &format!(r#"<div class="cdrm-plot-canvas w-full" style="height: {}px" data-cdrm-plot="{}"></div>"#,
+                     format_float(c.height),
+                     escape_html(&spec.to_string()));
     if let Some(caption) = caption {
         html += &format!(r#"<figcaption class="mt-2 text-sm text-center">{}</figcaption>"#, caption);
     }
@@ -312,8 +319,8 @@ pub fn render_plot_terminal<P: PlotlyPlot>(plot: &P, res: ArcState) -> Conundrum
         Err(e) => return error(&e),
     };
     let mut out = String::new();
-    if let Some(title) = &plot.common().title {
-        out += &ansi::bold(title);
+    if let Some(title) = rendered_title(plot, &res)? {
+        out += &ansi::bold(&title);
         out += "\n";
     }
     match plot.to_terminal_plot(&res, &figure) {

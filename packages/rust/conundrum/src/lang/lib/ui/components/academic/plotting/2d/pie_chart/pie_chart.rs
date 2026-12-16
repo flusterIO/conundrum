@@ -110,7 +110,7 @@ impl PlotlyPlot for PieChart {
     }
 
     fn describe(&self) -> String {
-        let title = self.common.title.clone().map(|t| format!("{} — ", t)).unwrap_or_default();
+        let title = self.common.title_source.clone().map(|t| format!("{} — ", t)).unwrap_or_default();
         let part = |input: &Option<PlotInput>| input.as_ref().map(|i| i.describe()).unwrap_or_default();
         format!("[Pie chart: {}{} of {}]", title, part(&self.props.values), part(&self.props.labels))
     }
