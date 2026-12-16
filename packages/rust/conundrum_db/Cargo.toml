@@ -10,6 +10,9 @@ license-file.workspace = true
 [features]
 open_ai = []
 gemini = []
+# Stale: nothing uses whisper-rs yet. Kept for planned on-device transcription, off by default so
+# builds (docgen, the CLI) don't compile whisper.cpp with CMake.
+transcription = ["dep:whisper-rs"]
 
 [lints]
 workspace = true
@@ -63,7 +66,8 @@ test-log = "0.2.21"
 chrono-humanize = "0.2.3"
 calamine = { version = "0.36.1", features = ["chrono"] }
 docx-rs = "0.4.22"
-whisper-rs = "0.16.0"
+# Stale: unused until the `transcription` feature is built out.
+whisper-rs = { version = "0.16.0", optional = true }
 rust-mcp-sdk = { version = "1.0.1", features = ["rust-mcp-macros"] }
 html-to-markdown-rs = "3.11.0"
 notify-debouncer-full = "0.7.0"
