@@ -151,7 +151,7 @@ impl YoutubeComponent {
     /// sizable properties.
     pub fn container_classes(&self) -> String {
         tw_merge::tw_merge!(
-            "video-container aspect-video max-w-[768px] w-full my-4",
+            "cdrm-youtube video-container aspect-video max-w-[768px] w-full my-4",
             self.sizable.as_class(SizablePropsOutputTarget::General)
         )
     }

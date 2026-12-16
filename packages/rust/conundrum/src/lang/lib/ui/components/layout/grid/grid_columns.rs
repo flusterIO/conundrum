@@ -40,6 +40,14 @@ impl GridColumnProps {
         classes.join(" ")
     }
 
+    /// The columns at the widest breakpoint given: the layout a large screen shows.
+    pub fn widest_columns(&self) -> Option<i64> {
+        self.0
+            .iter()
+            .max_by_key(|entry| entry.key().to_width_css_breakpoint())
+            .map(|entry| entry.value().0)
+    }
+
     /// From an object when the user inserts a key of `columns` to create a
     /// static, non-responsive layout.
     pub fn from_grid_column_props(data: &ConundrumObject) -> ConundrumModalResult<Self> {

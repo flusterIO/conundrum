@@ -11,8 +11,8 @@ use tw_merge::*;
 
 /// ## Template (HTML)
 /// ```askama
-/// <div class="{{tw_merge!("grid w-full p-4 my-6 grid-cols-1", self.sizable.as_ref().cloned().map(|c| c.as_class(crate::lang::lib::ui::shared_props::sizable::SizablePropsOutputTarget::General)).unwrap_or_default(), self.emphasis_classes.clone(), self.columns.as_ref().cloned().map(|c| c.to_css_classes()).unwrap_or_default()) | safe}}"
-/// style="grid-template-columns: {{self.get_responsive_styles()}};"
+/// <div class="{{tw_merge!("cdrm-grid grid w-full p-4 my-6 grid-cols-1", self.sizable.as_ref().cloned().map(|c| c.as_class(crate::lang::lib::ui::shared_props::sizable::SizablePropsOutputTarget::General)).unwrap_or_default(), self.emphasis_classes.clone(), self.columns.as_ref().cloned().map(|c| c.to_css_classes()).unwrap_or_default()) | safe}}"
+/// style="grid-template-columns: {{self.get_responsive_styles()}};{% if let Some(n) = self.cdrmx_columns() %} --cdrmx-columns: {{n}};{% endif %}"
 /// >
 /// {{children | safe}}
 /// </div>
@@ -30,6 +30,8 @@ pub struct GridHtmlTemplate {
     pub responsive: Option<NumberOrSizable>,
     pub fit: bool,
     pub columns: Option<GridColumnProps>,
+    /// The `cdrmxColumns` property: the columns on a slide.
+    pub cdrmx_columns: Option<i64>,
 }
 
 impl GridHtmlTemplate {
@@ -57,6 +59,21 @@ impl GridHtmlTemplate {
         } else {
             String::from("")
         }
+    }
+
+    /// The columns the grid has on a presentation's slide, which `cdrmx_presentation.scss` reads
+    /// from `--cdrmx-columns` (nothing else does). A slide is a fixed 720px canvas, narrower
+    /// than the breakpoints a note's wide layout starts at, so without `cdrmxColumns` a slide
+    /// shows the columns of the widest breakpoint given: the layout the grid has on a large
+    /// screen. A `responsive` grid without `cdrmxColumns` fits its columns to the slide by itself.
+    pub fn cdrmx_columns(&self) -> Option<i64> {
+        if let Some(n) = self.cdrmx_columns {
+            return Some(n.clamp(1, 12));
+        }
+        if self.responsive.is_some() {
+            return None;
+        }
+        self.columns.as_ref().and_then(|c| c.widest_columns()).map(|n| n.clamp(1, 12))
     }
 
     // pub fn get_grid_styles(&self) -> String {}

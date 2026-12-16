@@ -10,7 +10,7 @@ use crate::{
 /// ```askama
 /// <img
 /// src="{{src | safe}}"
-/// class="{{tw_merge!("max-h-full max-w-full", self.sizable.as_class(crate::lang::lib::ui::shared_props::sizable::SizablePropsOutputTarget::Image), self.get_object_fit_class()) | safe}}"
+/// class="{{tw_merge!("cdrm-image max-h-full max-w-full", self.sizable.as_class(crate::lang::lib::ui::shared_props::sizable::SizablePropsOutputTarget::Image), self.get_object_fit_class()) | safe}}"
 /// id="{{id | safe}}"
 /// ></img>
 /// ```

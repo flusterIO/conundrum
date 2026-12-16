@@ -56,6 +56,26 @@ title: Why it works
 - `overflowX`: slides scroll sideways when their content is too wide, instead of clipping it.
 - `overflowY`: slides scroll when their content is too tall.
 
+### On a slide
+
+A slide is laid out at one size and scaled to fit the screen, so it looks the same in a narrow editor preview and in full screen. Components are sized for it:
+
+- Headings are smaller and closer together than in a note.
+- Pictures, videos and 3D models are no taller than three quarters of the slide, which leaves room for a title, and keep their proportions.
+- Tables are denser, scroll past the same height, and hide the filter box.
+- A `sidebar` takes two fifths of the slide, and `right` and `left` float beside the text, as on a wide screen. On a centered slide the content is stacked, so nothing floats.
+- A `Grid` shows its widest layout: `<Grid small={1} large={3}>` has 3 columns on a slide.
+
+Three properties only apply on slides, and win there over everything else:
+
+- `cdrmxWidth`, on any component that takes sizes: its width as a share of the space it's in, from `small` (25%) to `full` (100%). `none` hides it on slides.
+- `cdrmxHeight`: its greatest height as a share of the slide, from `small` (25%) to `full`, or `fit` for no limit. Pictures, videos and models shrink to fit. `none` hides it on slides.
+- `cdrmxColumns`, on a `Grid`: the number of columns on a slide, whatever the breakpoints say: `<Grid small={1} large={3} cdrmxColumns={2}>`.
+
+```tsx
+<Image src="setup" caption="The setup" cdrmxHeight="large" />
+```
+
 ### Keys
 
 - Next slide: `→`, `↓`, `Space`, `Page Down`, `l`, `j`
