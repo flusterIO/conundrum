@@ -38,3 +38,102 @@ fn empty_table_says_why() {
     let html = compile("<Table>\n</Table>\n", ConundrumCompileTarget::Html);
     assert!(html.contains("has no rows"), "{}", html);
 }
+
+mod library_datasets {
+    use std::sync::{Arc, Once};
+
+    use conundrum_lang::{
+        ecosystem::datasets::{
+            dataset_provider::{DatasetProvider, DatasetProviderError, DatasetSource, set_dataset_provider},
+            dataset_registry::register_dataset_csv,
+        },
+        lang::runtime::{
+            run_conundrum::{ParseConundrumOptions, run_conundrum},
+            state::parse_state::ConundrumCompileTarget,
+        },
+    };
+
+    /// Serves `tbl-hundred`: 100 rows of `n,sq`.
+    struct HundredRows;
+
+    impl DatasetProvider for HundredRows {
+        fn dataset(&self, url: String) -> Result<Option<DatasetSource>, DatasetProviderError> {
+            if url != "fluster-asset://dataset/tbl-hundred" {
+                return Ok(None);
+            }
+            Ok(Some(DatasetSource { bytes: hundred_rows().into_bytes(),
+                                    delimiter: ",".to_string(),
+                                    has_header: true,
+                                    version: "1".to_string() }))
+        }
+    }
+
+    fn hundred_rows() -> String {
+        let mut csv = String::from("n,sq\n");
+        for i in 0..100 {
+            csv.push_str(&format!("{},{}\n", i, i * i));
+        }
+        csv
+    }
+
+    fn install() {
+        static ONCE: Once = Once::new();
+        ONCE.call_once(|| {
+                set_dataset_provider(Arc::new(HundredRows));
+                register_dataset_csv("tbl-pinned".to_string(), hundred_rows()).unwrap();
+            });
+    }
+
+    fn compile(content: &str, target: ConundrumCompileTarget, library: bool) -> String {
+        install();
+        let mut options = ParseConundrumOptions { content: content.to_string(),
+                                                  target,
+                                                  trusted: true,
+                                                  ..Default::default() };
+        if library {
+            options.ui_params.asset_base_url = Some("fluster-asset://".to_string());
+        }
+        run_conundrum(options).expect("Compiles").content
+    }
+
+    #[test]
+    fn library_table_loads_by_url() {
+        let html = compile("<Table data=\"run-4\" />\n", ConundrumCompileTarget::Html, true);
+        assert!(html.contains("src=\"fluster-asset://dataset/run-4\""), "{}", html);
+        assert!(html.contains("rows=\"20\""), "{}", html);
+        assert!(!html.contains("csv="), "{}", html);
+    }
+
+    #[test]
+    fn rows_overrides_default() {
+        let html = compile("<Table data=\"run-4\" rows={50} />\n", ConundrumCompileTarget::Html, true);
+        assert!(html.contains("rows=\"50\""), "{}", html);
+    }
+
+    #[test]
+    fn inline_table_keeps_every_row() {
+        let html = compile("<Table>\na,b\n1,2\n</Table>\n", ConundrumCompileTarget::Html, true);
+        assert!(!html.contains("rows="), "{}", html);
+    }
+
+    #[test]
+    fn inline_table_can_limit_rows() {
+        let html = compile("<Table rows={1}>\na,b\n1,2\n3,4\n</Table>\n", ConundrumCompileTarget::Html, false);
+        assert!(html.contains("rows=\"1\""), "{}", html);
+    }
+
+    #[test]
+    fn dataset_table_without_library_truncates() {
+        let html = compile("<Table data=\"tbl-pinned\" />\n", ConundrumCompileTarget::Html, false);
+        assert!(html.contains("csv=\"n,sq&#10;0,0") || html.contains("csv=\"n,sq\n0,0"), "{}", html);
+        assert!(html.contains("19,361"), "{}", html);
+        assert!(!html.contains("20,400"), "{}", html);
+    }
+
+    #[test]
+    fn plain_text_table_reads_first_rows() {
+        let text = compile("<Table data=\"tbl-hundred\" />\n", ConundrumCompileTarget::PlainText, true);
+        assert!(text.contains("19\t361"), "{}", text);
+        assert!(!text.contains("20\t400"), "{}", text);
+    }
+}
