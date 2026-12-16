@@ -46,6 +46,7 @@ const PAGE_SIZE = 250;
 
 const SEARCH_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>`;
 const ARROW_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>`;
+const EXPAND_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/></svg>`;
 
 /** `HTMLElement`, or a stand-in where there's no DOM (server rendering), so importing is safe. */
 const ElementBase: typeof HTMLElement =
@@ -88,6 +89,8 @@ export class ConundrumTable extends ElementBase {
 
     private readonly root: ShadowRoot;
     private readonly toolbar: HTMLDivElement;
+    private readonly heading: HTMLDivElement;
+    private readonly search: HTMLLabelElement;
     private readonly input: HTMLInputElement;
     private readonly count: HTMLSpanElement;
     private readonly scroller: HTMLDivElement;
@@ -104,7 +107,6 @@ export class ConundrumTable extends ElementBase {
     private readonly openFull: HTMLAnchorElement;
     private readonly textObserver: MutationObserver;
     private readonly slotElement: HTMLSlotElement;
-    private readonly slotCaption: HTMLDivElement;
     /** Set while the table comes from a `<table>` child rather than CSV. */
     private markup: MarkupTable | null = null;
 
@@ -122,8 +124,13 @@ export class ConundrumTable extends ElementBase {
 
         const frame = this.make("div", "frame");
 
+        // The caption is shown here, as the table's title; the `<caption>` itself stays for
+        // assistive technology but is visually hidden.
         this.toolbar = this.make("div", "toolbar");
+        this.heading = this.make("div", "title");
+        this.heading.setAttribute("aria-hidden", "true");
         const search = this.make("label", "search");
+        this.search = search;
         search.innerHTML = SEARCH_ICON;
         this.input = this.make("input");
         this.input.type = "search";
@@ -135,21 +142,20 @@ export class ConundrumTable extends ElementBase {
         search.append(this.input);
         this.count = this.make("span", "count");
         this.count.setAttribute("aria-live", "polite");
-        this.toolbar.append(search, this.count);
+        this.toolbar.append(this.heading, this.count, search);
 
         this.scroller = this.make("div", "scroll");
         this.scroller.tabIndex = 0;
         this.scroller.setAttribute("role", "region");
         this.tableElement = this.make("table");
-        this.captionElement = this.make("caption");
+        this.captionElement = this.make("caption", "visually-hidden");
         const head = this.make("thead");
         this.headRow = this.make("tr");
         head.append(this.headRow);
         this.body = this.make("tbody");
         this.tableElement.append(this.captionElement, head, this.body);
-        this.slotCaption = this.make("div", "markup-caption");
         this.slotElement = this.make("slot");
-        this.scroller.append(this.tableElement, this.slotCaption, this.slotElement);
+        this.scroller.append(this.tableElement, this.slotElement);
 
         this.notice = this.make("div", "notice");
         this.more = this.make("div", "more");
@@ -165,7 +171,8 @@ export class ConundrumTable extends ElementBase {
         this.datasetFooterText = this.make("span");
         // A plain link: the host opens the whole dataset when it's followed.
         this.openFull = this.make("a", "open-full");
-        this.openFull.textContent = "Open full table";
+        this.openFull.innerHTML = EXPAND_ICON;
+        this.openFull.append("Open full table");
         this.datasetFooter.append(this.datasetFooterText, this.openFull);
 
         frame.append(this.toolbar, this.scroller, this.notice, this.more, this.datasetFooter, this.errorList);
@@ -241,12 +248,16 @@ export class ConundrumTable extends ElementBase {
         }
 
         const caption = this.getAttribute("caption")?.trim() ?? "";
-        for (const element of [this.captionElement, this.slotCaption]) {
-            element.textContent = caption;
-            element.hidden = caption === "";
-        }
+        this.captionElement.textContent = caption;
+        this.captionElement.hidden = caption === "";
+        this.heading.textContent = caption;
+        this.heading.hidden = caption === "";
         this.scroller.setAttribute("aria-label", caption || "Table");
-        this.toolbar.hidden = this.hasAttribute("no-filter") || this.table.headers.length === 0;
+        const filterable = !this.hasAttribute("no-filter") && this.table.headers.length > 0;
+        this.search.hidden = !filterable;
+        this.count.hidden = !filterable;
+        this.toolbar.hidden = !filterable && caption === "";
+        this.toolbar.classList.toggle("titled", caption !== "");
         this.renderBody();
         // Sorting and filtering move rows around; those changes aren't new content.
         this.textObserver.takeRecords();
@@ -461,9 +472,9 @@ export class ConundrumTable extends ElementBase {
         if (total !== null && total <= shown) {
             this.datasetFooterText.textContent = "";
         } else if (total !== null) {
-            this.datasetFooterText.textContent = `Showing ${shown.toLocaleString()} of ${rows(total)} · `;
+            this.datasetFooterText.textContent = `Showing ${shown.toLocaleString()} of ${rows(total)}`;
         } else {
-            this.datasetFooterText.textContent = `Showing the first ${rows(shown)} · `;
+            this.datasetFooterText.textContent = `Showing the first ${rows(shown)}`;
         }
     }
 
