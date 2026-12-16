@@ -3,7 +3,7 @@ use std::sync::Arc;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    ecosystem::datasets::dataset_registry::{RegisteredDataset, get_dataset, registered_dataset_names},
+    ecosystem::datasets::dataset_registry::{RegisteredDataset, dataset_for, missing_dataset_message},
     lang::{elements::parsed_elements::ParsedElement, runtime::traits::conundrum_input::ArcState},
     parsers::conundrum::{
         logic::{
@@ -156,14 +156,7 @@ impl PlotContext {
             Some(runtime.compile_with_library(&functions.join("\n"))?)
         };
         let registered = match dataset {
-            Some(name) => Some(get_dataset(name, None).ok_or_else(|| {
-                                                   let known = registered_dataset_names();
-                                                   if known.is_empty() {
-                                                       format!("There's no dataset named `{}`. Add `{}.csv` next to the note, or import it in Fluster.", name, name)
-                                                   } else {
-                                                       format!("There's no dataset named `{}`. Datasets: {}.", name, known.join(", "))
-                                                   }
-                                               })?),
+            Some(name) => Some(dataset_for(res, name).ok_or_else(|| missing_dataset_message(res, name))?),
             None => None,
         };
         Ok(PlotContext { compiled,

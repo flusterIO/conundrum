@@ -212,7 +212,7 @@ pub fn get_dataset(name: &str, url: Option<&str>) -> Option<Arc<RegisteredDatase
     };
     #[cfg(not(target_arch = "wasm32"))]
     {
-        let fetched = fetch(provider?, name, url?);
+        let fetched = fetch_off_the_render_threads(provider?, name, url?);
         {
             let mut registry = REGISTRY.lock();
             if registry.in_flight.get(&key).is_some_and(|f| Arc::ptr_eq(f, &flight)) {
@@ -226,6 +226,55 @@ pub fn get_dataset(name: &str, url: Option<&str>) -> Option<Arc<RegisteredDatase
         }
         flight.finish(fetched.clone());
         fetched
+    }
+}
+
+/// The dataset a component in this note names. With a host asset library
+/// (`UIParams::asset_base_url`), the host's provider is asked for it by its library URL. Reads
+/// what it needs from the parse state and releases it before looking the dataset up, since the
+/// lookup may call the host.
+pub fn dataset_for(res: &crate::lang::runtime::traits::conundrum_input::ArcState,
+                   name: &str)
+                   -> Option<Arc<RegisteredDataset>> {
+    let url = res.read_arc().ui_params.asset_url("dataset", name);
+    get_dataset(name, url.as_deref())
+}
+
+/// What a component shows when the dataset it names isn't there.
+pub fn missing_dataset_message(res: &crate::lang::runtime::traits::conundrum_input::ArcState, name: &str) -> String {
+    let has_library = res.read_arc().ui_params.asset_url("dataset", name).is_some();
+    if has_library {
+        return format!("There's no dataset with the id `{}`. Check its id in Assets → Data.", name);
+    }
+    let known = registered_dataset_names();
+    if known.is_empty() {
+        format!("There's no dataset named `{}`. Add `{}.csv` next to the note, or import it in Fluster.", name, name)
+    } else {
+        format!("There's no dataset named `{}`. Datasets: {}.", name, known.join(", "))
+    }
+}
+
+/// Fetches on a thread of its own and waits for it. Renders run on rayon threads, and a rayon
+/// thread that waits for another pool (Polars parses on its own) runs queued render jobs in the
+/// meantime. One of those can be a plot waiting for this very fetch, nested on this thread's
+/// stack, so the fetch could never finish. A plain thread waiting on a join runs nothing else.
+#[cfg(not(target_arch = "wasm32"))]
+fn fetch_off_the_render_threads(provider: Arc<dyn crate::ecosystem::datasets::dataset_provider::DatasetProvider>,
+                                name: &str,
+                                url: &str)
+                                -> Option<Arc<RegisteredDataset>> {
+    let (name_owned, url_owned) = (name.to_string(), url.to_string());
+    let spawned = std::thread::Builder::new().name("conundrum-dataset-fetch".to_string())
+                                             .spawn(move || fetch(provider, &name_owned, &url_owned));
+    match spawned {
+        Ok(handle) => handle.join().unwrap_or_else(|_| {
+                                       log::warn!("Reading the dataset `{}` failed unexpectedly.", name);
+                                       None
+                                   }),
+        Err(error) => {
+            log::warn!("Couldn't start reading the dataset `{}`: {}", name, error);
+            None
+        }
     }
 }
 
@@ -281,7 +330,7 @@ pub(crate) fn clear_provider_for_tests() {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod test_support {
     use std::{
         collections::HashMap,
         sync::{
@@ -289,7 +338,7 @@ mod tests {
             atomic::{AtomicUsize, Ordering},
         },
         thread,
-        time::{Duration, Instant},
+        time::Duration,
     };
 
     use parking_lot::Mutex;
@@ -345,19 +394,34 @@ mod tests {
         format!("fluster-asset://dataset/{}", name)
     }
 
-    fn get(name: &str) -> Option<Arc<RegisteredDataset>> {
-        get_dataset(name, Some(&url(name)))
-    }
-
     /// Runs `body` with `provider` installed and an empty cache; tests that use the provider run
     /// one at a time.
-    fn with_provider(provider: Arc<FakeProvider>, body: impl FnOnce()) {
+    pub(crate) fn with_provider(provider: Arc<FakeProvider>, body: impl FnOnce()) {
         let _guard = DATASET_TEST_LOCK.lock();
         reset_cache_for_tests();
         set_dataset_provider(provider);
         body();
         clear_provider_for_tests();
         reset_cache_for_tests();
+    }
+
+}
+
+#[cfg(test)]
+mod tests {
+    use std::{
+        collections::HashMap,
+        sync::{Arc, atomic::AtomicUsize},
+        thread,
+        time::{Duration, Instant},
+    };
+
+    use parking_lot::Mutex;
+
+    use super::{test_support::*, *};
+
+    fn get(name: &str) -> Option<Arc<RegisteredDataset>> {
+        get_dataset(name, Some(&url(name)))
     }
 
     #[test]

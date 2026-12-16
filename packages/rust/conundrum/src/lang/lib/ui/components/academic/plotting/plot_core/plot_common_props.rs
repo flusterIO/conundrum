@@ -3,6 +3,7 @@ use std::sync::Arc;
 use serde::{Deserialize, Serialize};
 
 use crate::{
+    output::parsing_result::asset_reference_result::AssetType,
     lang::{
         lib::ui::{
             components::academic::{
@@ -78,6 +79,12 @@ impl PlotCommonProps {
             Err(_) => ConundrumString::from_jsx_props(props, "caption").ok()
                                                                         .and_then(|s| s.to_children(Arc::clone(state)).ok()),
         };
+        // Recorded while the properties are read, like other assets: rendering runs in parallel
+        // and mustn't write to the parse state.
+        let dataset = get_string(props, "data");
+        if let Some(name) = &dataset {
+            state.write_arc().data.add_asset(AssetType::Dataset, name);
+        }
         PlotCommonProps { dom_id,
                           figure_id,
                           figure_index,
@@ -93,7 +100,7 @@ impl PlotCommonProps {
                           log_y: get_bool(props, "logY").unwrap_or(false),
                           axis_scale: PlotAxisScale::from_props(props),
                           theme: PlotThemeProps::from_props(props),
-                          dataset: get_string(props, "data") }
+                          dataset }
     }
 }
 

@@ -24,7 +24,7 @@ use typeshare::typeshare;
 use winnow::error::ErrMode;
 
 use crate::{
-    ecosystem::datasets::dataset_registry::{get_dataset, registered_dataset_names},
+    ecosystem::datasets::dataset_registry::{dataset_for, missing_dataset_message},
     lang::{
         elements::parsed_elements::ParsedElement,
         lib::ui::components::{
@@ -44,8 +44,9 @@ use crate::{
             },
         },
     },
-    output::general::component_constants::{
-        any_component_id::AnyComponentName, component_names::EmbeddableComponentName,
+    output::{
+        general::component_constants::{any_component_id::AnyComponentName, component_names::EmbeddableComponentName},
+        parsing_result::asset_reference_result::AssetType,
     },
     parsers::conundrum::logic::object::object::ConundrumObject,
 };
@@ -76,16 +77,9 @@ fn csv_cell(value: &str) -> String {
     }
 }
 
-/// A registered dataset as CSV text, header row first.
-fn dataset_csv(name: &str) -> Result<String, String> {
-    let registered = get_dataset(name, None).ok_or_else(|| {
-                                          let known = registered_dataset_names();
-                                          if known.is_empty() {
-                                              format!("There's no dataset named `{}`. Add `{}.csv` next to the note, or import it in Fluster.", name, name)
-                                          } else {
-                                              format!("There's no dataset named `{}`. Datasets: {}.", name, known.join(", "))
-                                          }
-                                      })?;
+/// A dataset as CSV text, header row first.
+fn dataset_csv(state: &ArcState, name: &str) -> Result<String, String> {
+    let registered = dataset_for(state, name).ok_or_else(|| missing_dataset_message(state, name))?;
     let columns = &registered.dataset.columns;
     let rows = registered.dataset.row_count();
     let mut lines = vec![
@@ -273,10 +267,13 @@ impl ConundrumComponent for TableComponent {
         };
         let mut prop_error = None;
         let csv = match string("data") {
-            Some(name) if !name.is_empty() => dataset_csv(&name).unwrap_or_else(|e| {
-                prop_error = Some(e);
-                String::new()
-            }),
+            Some(name) if !name.is_empty() => {
+                _state.write_arc().data.add_asset(AssetType::Dataset, &name);
+                dataset_csv(&_state, &name).unwrap_or_else(|e| {
+                                               prop_error = Some(e);
+                                               String::new()
+                                           })
+            }
             _ => raw,
         };
         if prop_error.is_none() && csv.trim().is_empty() {

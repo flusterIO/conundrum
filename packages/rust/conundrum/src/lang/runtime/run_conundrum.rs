@@ -302,4 +302,91 @@ See [the proof](audio:lecture-4@12:30).
     fn a_video_by_url_is_not_a_library_asset() {
         assert!(assets(r#"<Video src="https://example.com/a.mp4" />"#).is_empty());
     }
+    #[test]
+    fn records_datasets_tables_and_plots_use() {
+        let found = assets("<Table data=\"run-4\" />\n\n<LinePlot data=\"trials\" x=\"t\" y=\"v\" />\n");
+        assert!(found.contains(&asset(AssetType::Dataset, "run-4")), "{:?}", found);
+        assert!(found.contains(&asset(AssetType::Dataset, "trials")), "{:?}", found);
+    }
+}
+
+/// Notes that read the host's datasets through its provider, while compiling in parallel.
+#[cfg(test)]
+mod dataset_render_tests {
+    use std::{
+        sync::mpsc,
+        thread,
+        time::{Duration, Instant},
+    };
+
+    use super::*;
+    use crate::ecosystem::datasets::dataset_registry::test_support::{FakeProvider, url, with_provider};
+
+    fn library_options(content: &str) -> ParseConundrumOptions {
+        let mut options = ParseConundrumOptions { content: content.to_string(),
+                                                  trusted: true,
+                                                  ..Default::default() };
+        options.ui_params.asset_base_url = Some("fluster-asset://".to_string());
+        options
+    }
+
+    fn render(content: &str) -> MdxParsingResult {
+        let options = library_options(content);
+        let (sender, receiver) = mpsc::channel();
+        thread::spawn(move || {
+            let _ = sender.send(run_conundrum(options));
+        });
+        receiver.recv_timeout(Duration::from_secs(20)).expect("The render hung").expect("Renders")
+    }
+
+    fn warnings(result: &MdxParsingResult) -> Vec<String> {
+        result.warnings.iter().map(|w| format!("{} {}", w.msg, w.details.clone().unwrap_or_default())).collect()
+    }
+
+    #[test]
+    fn plot_reads_dataset_from_provider() {
+        let provider = FakeProvider::new(Duration::ZERO);
+        provider.put("drt_run", "t,v\n0,1\n1,4\n2,9\n", "1");
+        with_provider(provider.clone(), || {
+            let result = render("<LinePlot data=\"drt_run\" x=\"t\" y=\"v\" />\n");
+            assert!(result.warnings.is_empty(), "{:?}", warnings(&result));
+            assert!(provider.calls() >= 1);
+            assert!(provider.sources.lock().contains_key(&url("drt_run")));
+        });
+    }
+
+    #[test]
+    fn missing_library_dataset_warns() {
+        let provider = FakeProvider::new(Duration::ZERO);
+        with_provider(provider, || {
+            let result = render("<LinePlot data=\"drt_missing\" x=\"t\" y=\"v\" />\n");
+            assert!(warnings(&result).iter().any(|w| w.contains("Assets → Data")), "{:?}", warnings(&result));
+        });
+    }
+
+    #[test]
+    fn concurrent_note_renders_finish() {
+        let provider = FakeProvider::new(Duration::from_millis(20));
+        provider.put("drt_many", "t,v\n0,1\n1,2\n", "1");
+        let note: String = (0..5).map(|i| format!("<LinePlot data=\"drt_many\" x=\"t\" y=\"v\" caption=\"{}\" />\n\n", i))
+                                 .collect();
+        with_provider(provider, || {
+            let start = Instant::now();
+            let (sender, receiver) = mpsc::channel();
+            for _ in 0..32 {
+                let sender = sender.clone();
+                let options = library_options(&note);
+                thread::spawn(move || {
+                    let _ = sender.send(run_conundrum(options).map(|r| r.warnings.len()));
+                });
+            }
+            for _ in 0..32 {
+                let warnings = receiver.recv_timeout(Duration::from_secs(15))
+                                       .expect("A render hung")
+                                       .expect("Renders");
+                assert_eq!(warnings, 0);
+            }
+            assert!(start.elapsed() < Duration::from_secs(15));
+        });
+    }
 }

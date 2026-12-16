@@ -6,7 +6,7 @@ use std::{
 };
 
 use crate::{
-    ecosystem::datasets::dataset_registry::get_dataset, lang::runtime::traits::conundrum_input::ArcState,
+    ecosystem::datasets::dataset_registry::dataset_for, lang::runtime::traits::conundrum_input::ArcState,
 };
 
 /// Cached plot data stays in memory for the life of the process. When it grows past this many
@@ -36,7 +36,7 @@ pub fn plot_cache_key(res: &ArcState, kind: &str, data_props: &str, dataset: Opt
     res.read_arc().logic.fingerprint().hash(&mut hasher);
     if let Some(name) = dataset {
         name.trim().to_lowercase().hash(&mut hasher);
-        get_dataset(name, None).map(|d| d.fingerprint).hash(&mut hasher);
+        dataset_for(res, name).map(|d| d.fingerprint).hash(&mut hasher);
     }
     hasher.finish()
 }
