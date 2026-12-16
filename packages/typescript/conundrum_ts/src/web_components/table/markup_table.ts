@@ -14,6 +14,9 @@ const originalOrder = new WeakMap<HTMLTableRowElement, number>();
 const clickable = new WeakSet<HTMLTableCellElement>();
 const styledRoots = new WeakSet<Node>();
 
+/** The same up arrow as the CSV table's headings, as a mask so it takes the text color. */
+const ARROW_MASK = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 19V5'/%3E%3Cpath d='m5 12 7-7 7 7'/%3E%3C/svg%3E")`;
+
 /** Styles for the light DOM, which the component's shadow stylesheet can't reach. */
 const MARKUP_CSS = /* css */ `
 cdrm-table:defined > table {
@@ -24,8 +27,8 @@ cdrm-table:defined > table {
 }
 cdrm-table:defined > table th,
 cdrm-table:defined > table td {
-    padding: 0.4375rem 0.75rem;
-    border-bottom: 1px solid color-mix(in srgb, var(--_border) 70%, transparent);
+    padding: var(--_cell-y) var(--_cell-x);
+    border-bottom: 1px solid var(--_line-soft);
     text-align: left;
     vertical-align: top;
 }
@@ -33,19 +36,26 @@ cdrm-table:defined > table th {
     position: sticky;
     top: 0;
     z-index: 1;
-    border-bottom-color: var(--_border);
-    background: color-mix(in srgb, var(--_muted) 85%, var(--_card));
-    font-weight: 600;
+    border-bottom-color: var(--_line);
+    background: var(--_card);
+    color: var(--_muted-fg);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    white-space: nowrap;
     cursor: pointer;
+    transition: color 120ms ease;
+}
+cdrm-table:defined > table th:hover,
+cdrm-table:defined > table th[aria-sort] {
+    color: var(--_fg);
 }
 cdrm-table:defined > table tbody tr:last-child td {
     border-bottom: 0;
 }
-cdrm-table:defined > table tbody tr:nth-child(even) td {
-    background: color-mix(in srgb, var(--_muted) 40%, transparent);
-}
-cdrm-table:defined > table tbody tr:hover td {
-    background: color-mix(in srgb, var(--_primary) 7%, transparent);
+@media (hover: hover) {
+    cdrm-table:defined > table tbody tr:hover td {
+        background: var(--_hover);
+    }
 }
 cdrm-table:defined > table tr[hidden] {
     display: none;
@@ -63,31 +73,44 @@ cdrm-table:defined > table td.text-right {
     text-align: right;
 }
 cdrm-table .${SORT_CLASS} {
-    margin-left: 0.375rem;
+    display: inline-block;
+    width: 0.8125rem;
+    height: 0.8125rem;
+    margin-left: 0.3125rem;
     padding: 0;
     border: 0;
-    background: none;
+    border-radius: 2px;
+    background: currentColor;
     color: inherit;
-    font: inherit;
+    vertical-align: -0.125em;
     cursor: pointer;
     opacity: 0;
-}
-cdrm-table .${SORT_CLASS}::after {
-    content: "↑";
+    -webkit-mask: ${ARROW_MASK} center / contain no-repeat;
+    mask: ${ARROW_MASK} center / contain no-repeat;
+    transition: opacity 120ms ease, transform 160ms ease;
 }
 cdrm-table th:hover .${SORT_CLASS},
 cdrm-table .${SORT_CLASS}:focus-visible {
-    opacity: 0.5;
+    opacity: 0.45;
+}
+cdrm-table .${SORT_CLASS}:focus-visible {
+    outline: 2px solid var(--_ring);
+    outline-offset: 2px;
 }
 cdrm-table th[aria-sort] .${SORT_CLASS} {
-    color: var(--_primary);
     opacity: 1;
 }
-cdrm-table th[aria-sort="descending"] .${SORT_CLASS}::after {
-    content: "↓";
+cdrm-table th[aria-sort="descending"] .${SORT_CLASS} {
+    transform: rotate(180deg);
 }
 ::highlight(${HIGHLIGHT_NAME}) {
-    background-color: rgb(25 170 230 / 0.28);
+    background-color: rgb(250 204 21 / 0.38);
+}
+@media (prefers-reduced-motion: reduce) {
+    cdrm-table:defined > table th,
+    cdrm-table .${SORT_CLASS} {
+        transition: none;
+    }
 }
 @media print {
     cdrm-table .${SORT_CLASS} {
