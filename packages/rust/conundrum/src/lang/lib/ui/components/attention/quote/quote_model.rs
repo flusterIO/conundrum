@@ -55,10 +55,14 @@ pub struct Quote {
 
 impl ConundrumComponentResult for Quote {
     fn to_conundrum_component(&self, res: ArcState) -> ConundrumModalResult<String> {
-        let state = res.read_arc();
-        if state.is_plain_text() {
+        // Release the lock before rendering, which compiles children that may write to the state.
+        let (plain_text, html_js) = {
+            let state = res.read_arc();
+            (state.is_plain_text(), state.targets_html_js())
+        };
+        if plain_text {
             self.to_plain_text(res)
-        } else if state.targets_html_js() {
+        } else if html_js {
             self.to_html_js_component(res)
         } else {
             self.to_markdown(res)

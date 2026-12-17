@@ -87,7 +87,7 @@ pub struct GeneralCodeBlock {
 
 impl ConundrumStateModifier<GeneralCodeBlock> for GeneralCodeBlock {
     fn set_state(res: ArcState, data: Option<GeneralCodeBlock>) {
-        let state = res.write_arc();
+        // One write lock: taking a second while holding the first deadlocks.
         let cb = data.unwrap();
         if cb.language == SupportedCodeBlockSyntax::ConundrumAi {
             let mut state = res.write_arc();
@@ -98,7 +98,6 @@ impl ConundrumStateModifier<GeneralCodeBlock> for GeneralCodeBlock {
                     parsing_result: cb.clone(),
                 });
         }
-        drop(state);
     }
 }
 
