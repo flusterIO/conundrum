@@ -42,8 +42,10 @@ impl PlainTextComponentResult for FootnoteFooter {
 
 impl MarkdownComponentResult for FootnoteFooter {
     fn to_markdown(&self, res: ArcState) -> ConundrumModalResult<String> {
-        let state = res.read_arc();
-        if state.contains_modifier(&ConundrumModifier::PreferInlineMarkdownSyntax) {
+        // Read the flag and release the lock before rendering: the children compile on another
+        // thread, and anything they parse (a heading) takes the write lock.
+        let inline = res.read_arc().contains_modifier(&ConundrumModifier::PreferInlineMarkdownSyntax);
+        if inline {
             Ok(String::from(""))
         } else {
             Ok(crate::output::text::markdown_format::block(&format!("[^{}]: {}", self.idx, self.content.render(Arc::clone(&res))?.trim())))
