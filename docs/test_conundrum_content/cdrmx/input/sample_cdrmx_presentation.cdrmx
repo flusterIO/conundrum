@@ -1,7 +1,47 @@
 ---
-title: Why Fluster Is Awesome
+title: Presentation Example
+presentationMode: true
 ---
 
-# My Title
+Container??
 
-Here...
+<CDRMXPresentation>
+<CDRMXSlide>
+<LinePlot title="My Plot $\delta$" caption="Some caption here" y={(x) => x ** 2} />
+</CDRMXSlide>
+
+<CDRMXSlide centerContent>
+# What is a derivative?
+
+$$
+\lim_{x \to 0} f \left( x \right)  = \frac{f \left( x + h \right) - f \left( x \right)}{h}
+$$
+
+A derivative is the rate of change of $y$ as $x \to 0$ 
+</CDRMXSlide>
+<CDRMXSlide centerContent>
+### What is an integral?
+
+$$
+\int f(x)\ dx = F(x) + C
+$$
+
+Taking the sum of the derivatives between $x_1$ and $x_2$ of $f$ gives $\int_{x_1}^{x_2} f(x) \,dx$
+</CDRMXSlide>
+<CDRMXSlide>
+<Grid medium={2} gapX="medium">
+<Container>
+### What is a derivative?
+
+$$
+\lim_{x \to 0} f \left( x \right)  = \frac{f \left( x + h \right) - f \left( x \right)}{h}
+$$
+
+A derivative is the rate of change of $y$ as $x \to 0$ 
+</Container>
+<Container contain centerContent>
+<SurfacePlot maxWidth="none" maxHeight="small" z={(x, y) => x ** 2 - y ** 2} theme="viridis" contours />
+</Container>
+</Grid>
+</CDRMXSlide>
+</CDRMXPresentation>

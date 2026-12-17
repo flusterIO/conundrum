@@ -175,8 +175,8 @@ function themed(spec: PlotSpec, el: HTMLElement): { data: Record<string, unknown
 const config = {
     responsive: true,
     displaylogo: false,
-    modeBarButtonsToRemove: ["lasso2d", "select2d"],
-    toImageButtonOptions: { format: "png", scale: 2 },
+    // toImage is removed: the "download plot as png" button does not work inside the app webviews.
+    modeBarButtonsToRemove: ["lasso2d", "select2d", "toImage"],
 };
 
 function showError(el: HTMLElement, message: string) {
