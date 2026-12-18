@@ -91,14 +91,14 @@ function previewOf(options: ParseCsvOptions): number {
 }
 
 /**
- * Reads the first rows of the CSV at `src`. PapaParse downloads it in 64 KB byte ranges and stops
- * once it has `rows` rows, so a large dataset is never read past its top.
+ * Reads the CSV at `src`. With `rows`, PapaParse downloads it in 64 KB byte ranges and stops once
+ * it has that many, so a large dataset is never read past its top. Without, it's one download.
  */
 export function loadCsvTable(src: string, options: ParseCsvOptions = {}): Promise<CsvTable> {
     return new Promise((resolve) => {
         Papa.parse<string[]>(src, {
             download: true,
-            chunkSize: 64 * 1024,
+            ...(previewOf(options) > 0 ? { chunkSize: 64 * 1024 } : {}),
             delimiter: options.delimiter ?? "",
             skipEmptyLines: "greedy",
             preview: previewOf(options),
@@ -155,21 +155,22 @@ const collator = new Intl.Collator(undefined, { numeric: true, sensitivity: "bas
 export function sortRows(rows: string[][], sort: SortState, numeric: boolean): string[][] {
     const sign = sort.direction === "ascending" ? 1 : -1;
     return rows
-        .map((row, index) => ({ row, index }))
+        .map((row, index) => {
+            const text = row[sort.column] ?? "";
+            return {
+                row,
+                index,
+                text,
+                empty: text.trim() === "",
+                // Read once here rather than on every comparison.
+                number: numeric ? (cellNumber(text) ?? 0) : 0,
+            };
+        })
         .sort((a, b) => {
-            const left = a.row[sort.column] ?? "";
-            const right = b.row[sort.column] ?? "";
-            const leftEmpty = left.trim() === "";
-            const rightEmpty = right.trim() === "";
-            if (leftEmpty || rightEmpty) {
-                return leftEmpty === rightEmpty ? a.index - b.index : leftEmpty ? 1 : -1;
+            if (a.empty || b.empty) {
+                return a.empty === b.empty ? a.index - b.index : a.empty ? 1 : -1;
             }
-            let order = 0;
-            if (numeric) {
-                order = (cellNumber(left) ?? 0) - (cellNumber(right) ?? 0);
-            } else {
-                order = collator.compare(left, right);
-            }
+            const order = numeric ? a.number - b.number : collator.compare(a.text, b.text);
             return order !== 0 ? order * sign : a.index - b.index;
         })
         .map(({ row }) => row);
@@ -180,13 +181,21 @@ export function queryTerms(query: string): string[] {
     return query.toLowerCase().split(/\s+/).filter(Boolean);
 }
 
-/** The rows containing every term, each in any cell, ignoring case. */
-export function filterRows(rows: string[][], terms: string[]): string[][] {
+/**
+ * The rows containing every term, each in any cell, ignoring case. Cells of `hidden` columns
+ * don't count: a match nobody can see looks like a mistake.
+ */
+export function filterRows(
+    rows: string[][],
+    terms: string[],
+    hidden: ReadonlySet<number> = new Set(),
+): string[][] {
     if (terms.length === 0) {
         return rows;
     }
     return rows.filter((row) => {
-        const text = row.join("\u0000").toLowerCase();
+        const cells = hidden.size === 0 ? row : row.filter((_, column) => !hidden.has(column));
+        const text = cells.join("\u0000").toLowerCase();
         return terms.every((term) => text.includes(term));
     });
 }
@@ -226,4 +235,49 @@ export function matchRuns(text: string, terms: string[]): { text: string; match:
         }
     }
     return runs;
+}
+
+/** The names in a `hide` attribute: a JSON list, or names separated by commas. */
+export function columnNames(attribute: string | null): string[] {
+    let names: unknown[] = (attribute ?? "").split(",");
+    try {
+        const list: unknown = JSON.parse(attribute ?? "");
+        if (Array.isArray(list)) {
+            names = list;
+        }
+    } catch {
+        // Not JSON: names separated by commas.
+    }
+    return names.map((name) => String(name).trim()).filter(Boolean);
+}
+
+/** Which columns have one of `names`, ignoring case. One column is always left to show. */
+export function columnsNamed(names: string[], headers: string[]): number[] {
+    const wanted = new Set(names.map((name) => name.toLowerCase()));
+    const found = headers.flatMap((label, i) => (wanted.has(label.trim().toLowerCase()) ? [i] : []));
+    return found.length === headers.length ? found.slice(1) : found;
+}
+
+export interface RowCounts {
+    /** Rows the table has. */
+    loaded: number;
+    /** Rows that match the filter, or null when there's no filter. */
+    matching: number | null;
+    /** Rows in the dataset the table is the top of, or null when that isn't known. */
+    total: number | null;
+    /** Whether the dataset has rows the table doesn't. */
+    partial: boolean;
+}
+
+/** The line under a table: `20 rows`, `3 of 20 rows`, `First 20 of 48,212 rows`. */
+export function rowSummary({ loaded, matching, total, partial }: RowCounts): string {
+    const count = (n: number) => n.toLocaleString();
+    const rows = (n: number) => `${count(n)} ${n === 1 ? "row" : "rows"}`;
+    if (!partial) {
+        return matching === null ? rows(loaded) : `${count(matching)} of ${rows(loaded)}`;
+    }
+    const top = total === null ? `first ${rows(loaded)}` : `first ${count(loaded)} of ${rows(total)}`;
+    return matching === null
+        ? `F${top.slice(1)}`
+        : `${count(matching)} ${matching === 1 ? "match" : "matches"} in the ${top}`;
 }

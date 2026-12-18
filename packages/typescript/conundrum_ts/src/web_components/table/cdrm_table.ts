@@ -1,12 +1,12 @@
 /**
- * `<cdrm-table>`: an interactive table, from a `<table>` inside it or from CSV.
+ * `<cdrm-table>`: a data table, from a `<table>` inside it or from CSV.
  *
  * ```html
  * <cdrm-table><table><thead>…</thead><tbody>…</tbody></table></cdrm-table>
  * ```
  *
- * A `<table>` child (what Markdown tables compile to) is shown as written and gains sorting and
- * filtering; see `markup_table.ts`. Otherwise the table is built from CSV:
+ * A `<table>` child (what Markdown tables compile to) keeps its cells as written; see
+ * `markup_table.ts`. Otherwise the table is built from CSV:
  *
  * ```html
  * <cdrm-table caption="Trials" csv="trial,speed (m/s)&#10;1,3.2&#10;2,4.1"></cdrm-table>
@@ -15,38 +15,48 @@
  * Attributes (`delimiter` and `no-header` apply to CSV only):
  * - `csv`: the CSV text. Without it, the element's own text content is read instead, so
  *   `<cdrm-table>trial,speed …</cdrm-table>` works too.
+ * - `src`: a URL to read the CSV from. With `rows`, only the top of it is downloaded, and a link
+ *   under the table opens the rest.
+ * - `rows`: the most rows to read.
  * - `delimiter`: a one-character delimiter. Detected from the content when omitted.
  * - `no-header`: the first row is data, not column names.
- * - `caption`: a caption above the table, also its accessible name.
- * - `no-filter`: hides the filter box.
+ * - `caption`: a title above the table, also its accessible name.
+ * - `no-filter`: only the table, without the filter box and the Columns menu above it.
+ * - `hide`: names of columns hidden at first, as a JSON list or separated by commas. They can be
+ *   shown from the Columns menu, so it stays even with `no-filter`.
+ * - `page-size`: rows on each page. 20 when omitted.
  *
- * Click a column heading to sort by it: ascending, then descending, then back to the CSV's
+ * Click a column heading to sort by it: ascending, then descending, then back to the original
  * order. Columns whose cells are all numbers sort numerically and are right-aligned. Typing in
- * the filter box keeps the rows containing every word and highlights the matches.
+ * the filter box keeps the rows containing every word and highlights the matches. The Columns
+ * menu hides and shows columns. Printing shows the rows of every page.
  *
- * The CSS custom property `--cdrm-table-max-height` (default `32rem`) sets how tall the table gets
- * before it scrolls; its header row stays in view while scrolling.
+ * The CSS custom property `--cdrm-table-max-height` (default `none`) sets how tall the table gets
+ * before its rows scroll under the headings.
  */
 import { MarkupTable } from "./markup_table";
 import { TABLE_CSS } from "./table_styles";
 import {
     type CsvTable,
     type SortState,
+    columnNames,
+    columnsNamed,
     datasetRowCount,
     loadCsvTable,
     filterRows,
     matchRuns,
     parseCsvTable,
     queryTerms,
+    rowSummary,
     sortRows,
 } from "./table_data";
 
-/** Rows rendered at first, and added by each "Show more". Keeps huge CSVs responsive. */
-const PAGE_SIZE = 250;
-
-const SEARCH_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>`;
-const ARROW_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5"/><path d="m5 12 7-7 7 7"/></svg>`;
-const EXPAND_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="m21 3-7 7"/><path d="m3 21 7-7"/></svg>`;
+/** Rows on a page, unless `page-size` says otherwise. */
+const PAGE_SIZE = 20;
+/** The most CSV rows printed, so printing a huge table can't hang the page. */
+const PRINT_LIMIT = 250;
+/** Cells up to this long aren't wrapped. */
+const SHORT_CELL = 16;
 
 /** `HTMLElement`, or a stand-in where there's no DOM (server rendering), so importing is safe. */
 const ElementBase: typeof HTMLElement =
@@ -71,14 +81,76 @@ function styleSheet(): CSSStyleSheet | null {
     }
 }
 
+function make<K extends keyof HTMLElementTagNameMap>(tag: K, className?: string): HTMLElementTagNameMap[K] {
+    const element = document.createElement(tag);
+    if (className) {
+        element.className = className;
+    }
+    return element;
+}
+
+function makeButton(className: string, label: string, onClick: (event: MouseEvent) => void): HTMLButtonElement {
+    const button = make("button", className);
+    button.type = "button";
+    button.textContent = label;
+    button.addEventListener("click", onClick);
+    return button;
+}
+
+/** The attribute as a whole number of at least 1, or undefined. */
+function countAttribute(element: Element, name: string): number | undefined {
+    const value = Number(element.getAttribute(name));
+    return Number.isInteger(value) && value >= 1 ? value : undefined;
+}
+
+/**
+ * The color painted behind an element. Read from the page rather than from `--background`, which
+ * needn't be what's behind this table: it may be in a card or on a slide.
+ */
+function paintedBehind(element: Element): string {
+    let node: Node | null = element;
+    while (node) {
+        if (node instanceof Element) {
+            const color = getComputedStyle(node).backgroundColor;
+            if (color !== "transparent" && !/(,|\/) ?0\)$/.test(color)) {
+                return color;
+            }
+        }
+        node =
+            (node instanceof Element && node.assignedSlot) ||
+            (node instanceof ShadowRoot ? node.host : node.parentNode);
+    }
+    return "var(--_popover)";
+}
+
+const EMPTY_TABLE: CsvTable = { headers: [], rows: [], numericColumns: [], errors: [] };
+
 export class ConundrumTable extends ElementBase {
     static readonly elementName = "cdrm-table";
-    static readonly observedAttributes = ["csv", "src", "rows", "delimiter", "no-header", "caption", "no-filter"];
+    static readonly observedAttributes = [
+        "csv",
+        "src",
+        "rows",
+        "delimiter",
+        "no-header",
+        "caption",
+        "no-filter",
+        "hide",
+        "page-size",
+    ];
 
-    private table: CsvTable = { headers: [], rows: [], numericColumns: [], errors: [] };
+    private table: CsvTable = EMPTY_TABLE;
+    /** The rows that match the filter, sorted: what the pages are cut from. */
+    private matching: string[][] = [];
     private sort: SortState | null = null;
     private terms: string[] = [];
-    private limit = PAGE_SIZE;
+    private readonly hiddenColumns = new Set<number>();
+    /** The page shown, from 0. */
+    private page = 0;
+    private printing = false;
+    private scrolled = false;
+    /** Where the Columns button was when its menu opened. */
+    private menuAnchor = 0;
     private filterFrame = 0;
     private dirty = true;
     /** Set while a `src` dataset is loading; bumped per load so a stale one is ignored. */
@@ -86,29 +158,29 @@ export class ConundrumTable extends ElementBase {
     private loadToken = 0;
     /** How many rows a `src` dataset has in all, when the host says. */
     private totalRows: number | null = null;
+    /** Set while the table comes from a `<table>` child rather than CSV. */
+    private markup: MarkupTable | null = null;
 
     private readonly root: ShadowRoot;
+    private readonly titleElement: HTMLDivElement;
     private readonly toolbar: HTMLDivElement;
-    private readonly heading: HTMLDivElement;
-    private readonly search: HTMLLabelElement;
     private readonly input: HTMLInputElement;
-    private readonly count: HTMLSpanElement;
+    private readonly columnsButton: HTMLButtonElement;
+    private readonly menu: HTMLDivElement;
     private readonly scroller: HTMLDivElement;
     private readonly tableElement: HTMLTableElement;
     private readonly captionElement: HTMLTableCaptionElement;
     private readonly headRow: HTMLTableRowElement;
     private readonly body: HTMLTableSectionElement;
-    private readonly notice: HTMLDivElement;
-    private readonly more: HTMLDivElement;
-    private readonly moreButton: HTMLButtonElement;
-    private readonly errorList: HTMLUListElement;
-    private readonly datasetFooter: HTMLDivElement;
-    private readonly datasetFooterText: HTMLSpanElement;
-    private readonly openFull: HTMLAnchorElement;
-    private readonly textObserver: MutationObserver;
     private readonly slotElement: HTMLSlotElement;
-    /** Set while the table comes from a `<table>` child rather than CSV. */
-    private markup: MarkupTable | null = null;
+    private readonly notice: HTMLDivElement;
+    private readonly errorList: HTMLUListElement;
+    private readonly count: HTMLSpanElement;
+    private readonly openFull: HTMLAnchorElement;
+    private readonly pageLabel: HTMLSpanElement;
+    private readonly previousButton: HTMLButtonElement;
+    private readonly nextButton: HTMLButtonElement;
+    private readonly contentObserver: MutationObserver;
 
     constructor() {
         super();
@@ -122,69 +194,89 @@ export class ConundrumTable extends ElementBase {
             this.root.append(style);
         }
 
-        const frame = this.make("div", "frame");
+        // The caption is shown as a title; the `<caption>` itself stays for assistive technology
+        // but is visually hidden.
+        this.titleElement = make("div", "title");
+        this.titleElement.setAttribute("aria-hidden", "true");
 
-        // The caption is shown here, as the table's title; the `<caption>` itself stays for
-        // assistive technology but is visually hidden.
-        // Parts, for a page to restyle the toolbar: a presentation's slides hide the filter.
-        this.toolbar = this.make("div", "toolbar");
-        this.toolbar.setAttribute("part", "toolbar");
-        this.heading = this.make("div", "title");
-        this.heading.setAttribute("aria-hidden", "true");
-        const search = this.make("label", "search");
-        this.search = search;
-        search.setAttribute("part", "search");
-        search.innerHTML = SEARCH_ICON;
-        this.input = this.make("input");
+        this.input = make("input");
         this.input.type = "search";
-        this.input.placeholder = "Filter rows";
+        this.input.placeholder = "Filter rows…";
         this.input.autocomplete = "off";
         this.input.spellcheck = false;
         this.input.setAttribute("aria-label", "Filter rows");
         this.input.addEventListener("input", () => this.scheduleFilter());
-        search.append(this.input);
-        this.count = this.make("span", "count");
-        this.count.setAttribute("part", "count");
-        this.count.setAttribute("aria-live", "polite");
-        this.toolbar.append(this.heading, this.count, search);
 
-        this.scroller = this.make("div", "scroll");
+        this.menu = make("div", "menu");
+        this.columnsButton = makeButton("button", "Columns", (event) => this.openMenu(event));
+        this.columnsButton.append(make("span", "chevron"));
+        this.columnsButton.setAttribute("aria-haspopup", "menu");
+        this.columnsButton.setAttribute("aria-expanded", "false");
+        this.setUpMenu();
+
+        // Parts, for a page to restyle these: a presentation's slides hide the first two.
+        this.toolbar = make("div", "toolbar");
+        this.toolbar.setAttribute("part", "toolbar");
+        this.toolbar.append(this.input, this.columnsButton);
+
+        this.scroller = make("div", "scroll");
         this.scroller.tabIndex = 0;
         this.scroller.setAttribute("role", "region");
-        this.tableElement = this.make("table");
-        this.captionElement = this.make("caption", "visually-hidden");
-        const head = this.make("thead");
-        this.headRow = this.make("tr");
+        this.scroller.addEventListener(
+            "scroll",
+            () => {
+                // The headings only need a background while rows pass under them.
+                const scrolled = this.scroller.scrollTop > 0;
+                if (scrolled !== this.scrolled) {
+                    this.scrolled = scrolled;
+                    this.scroller.style.setProperty(
+                        "--_head-bg",
+                        scrolled ? paintedBehind(this) : "transparent",
+                    );
+                }
+            },
+            { passive: true },
+        );
+        this.tableElement = make("table");
+        this.captionElement = make("caption", "visually-hidden");
+        const head = make("thead");
+        this.headRow = make("tr");
         head.append(this.headRow);
-        this.body = this.make("tbody");
+        this.body = make("tbody");
         this.tableElement.append(this.captionElement, head, this.body);
-        this.slotElement = this.make("slot");
+        this.slotElement = make("slot");
         this.scroller.append(this.tableElement, this.slotElement);
+        this.notice = make("div", "notice");
+        const frame = make("div", "frame");
+        frame.setAttribute("part", "frame");
+        frame.append(this.scroller, this.notice);
 
-        this.notice = this.make("div", "notice");
-        this.more = this.make("div", "more");
-        this.moreButton = this.make("button");
-        this.moreButton.type = "button";
-        this.moreButton.addEventListener("click", () => {
-            this.limit += PAGE_SIZE;
-            this.renderBody();
-        });
-        this.more.append(this.moreButton);
-        this.errorList = this.make("ul", "errors");
-        this.datasetFooter = this.make("div", "dataset-footer");
-        this.datasetFooterText = this.make("span");
+        this.errorList = make("ul", "errors");
+        this.errorList.setAttribute("aria-label", "Problems reading this table's CSV");
+
+        this.count = make("span", "count");
+        this.count.setAttribute("part", "count");
+        this.count.setAttribute("aria-live", "polite");
         // A plain link: the host opens the whole dataset when it's followed.
-        this.openFull = this.make("a", "open-full");
-        this.openFull.innerHTML = EXPAND_ICON;
-        this.openFull.append("Open full table");
-        this.datasetFooter.append(this.datasetFooterText, this.openFull);
+        this.openFull = make("a", "button small");
+        this.openFull.textContent = "Open full table";
+        this.pageLabel = make("span", "page");
+        this.pageLabel.setAttribute("aria-live", "polite");
+        this.previousButton = makeButton("button small", "Previous", () => this.turnPage(-1));
+        this.nextButton = makeButton("button small", "Next", () => this.turnPage(1));
+        const actions = make("div", "actions");
+        actions.append(this.openFull, this.pageLabel, this.previousButton, this.nextButton);
+        const footer = make("div", "footer");
+        footer.setAttribute("part", "footer");
+        footer.append(this.count, actions);
 
-        frame.append(this.toolbar, this.scroller, this.notice, this.more, this.datasetFooter, this.errorList);
-        this.root.append(frame);
+        const root = make("div", "root");
+        root.append(this.titleElement, this.toolbar, this.menu, frame, this.errorList, footer);
+        this.root.append(root);
 
         // Without a `csv` attribute the table is read from the element's children, which may
         // arrive (or be filled in by a script) later.
-        this.textObserver = new MutationObserver(() => {
+        this.contentObserver = new MutationObserver(() => {
             if (!this.hasAttribute("csv") && !this.hasAttribute("src")) {
                 this.dirty = true;
                 this.render();
@@ -193,12 +285,17 @@ export class ConundrumTable extends ElementBase {
     }
 
     connectedCallback(): void {
-        this.textObserver.observe(this, { childList: true, characterData: true, subtree: true });
+        this.contentObserver.observe(this, { childList: true, characterData: true, subtree: true });
+        window.addEventListener("beforeprint", this.onBeforePrint);
+        window.addEventListener("afterprint", this.onAfterPrint);
         this.render();
     }
 
     disconnectedCallback(): void {
-        this.textObserver.disconnect();
+        this.contentObserver.disconnect();
+        window.removeEventListener("beforeprint", this.onBeforePrint);
+        window.removeEventListener("afterprint", this.onAfterPrint);
+        window.removeEventListener("scroll", this.onPageScroll, true);
         cancelAnimationFrame(this.filterFrame);
         this.markup?.clearHighlights();
     }
@@ -211,6 +308,10 @@ export class ConundrumTable extends ElementBase {
             this.dirty = true;
         }
         if (this.isConnected) {
+            if (name === "hide") {
+                this.resetHiddenColumns();
+                this.showHiddenColumns();
+            }
             this.render();
         }
     }
@@ -229,133 +330,100 @@ export class ConundrumTable extends ElementBase {
         return this.table;
     }
 
-    private make<K extends keyof HTMLElementTagNameMap>(
-        tag: K,
-        className?: string,
-    ): HTMLElementTagNameMap[K] {
-        const element = document.createElement(tag);
-        if (className) {
-            element.className = className;
-        }
-        return element;
-    }
+    // Reading the table ------------------------------------------------------------------------
 
     private render(): void {
         if (this.dirty) {
             this.dirty = false;
             this.readSource();
-            if (this.sort && this.sort.column >= this.table.headers.length) {
-                this.sort = null;
-            }
-            this.renderHead();
-            this.renderErrors();
         }
-
         const caption = this.getAttribute("caption")?.trim() ?? "";
         this.captionElement.textContent = caption;
         this.captionElement.hidden = caption === "";
-        this.heading.textContent = caption;
-        this.heading.hidden = caption === "";
+        this.titleElement.textContent = caption;
+        this.titleElement.hidden = caption === "";
         this.scroller.setAttribute("aria-label", caption || "Table");
-        const filterable = !this.hasAttribute("no-filter") && this.table.headers.length > 0;
-        this.search.hidden = !filterable;
-        this.count.hidden = !filterable;
-        this.toolbar.hidden = !filterable && caption === "";
-        this.toolbar.classList.toggle("titled", caption !== "");
-        this.toolbar.part.toggle("untitled", caption === "");
-        this.renderBody();
-        // Sorting and filtering move rows around; those changes aren't new content.
-        this.textObserver.takeRecords();
+
+        this.input.hidden = !this.hasControls();
+        // A Markdown table written without headings has no columns to name.
+        this.columnsButton.hidden =
+            // Without its button there'd be no way to see a column hidden by `hide`.
+            (!this.hasControls() && columnNames(this.getAttribute("hide")).length === 0) ||
+            this.table.headers.length < 2 || this.markup?.headless === true || !("popover" in this.menu);
+        this.toolbar.hidden = this.input.hidden && this.columnsButton.hidden;
+        this.arrangeRows();
     }
 
-    /** The `rows` attribute: the most rows to show, or undefined for every row. */
-    private rowLimit(): number | undefined {
-        const rows = Number(this.getAttribute("rows"));
-        return Number.isInteger(rows) && rows >= 1 ? rows : undefined;
+    /** Whether the filter box and the row count are shown. */
+    private hasControls(): boolean {
+        return !this.hasAttribute("no-filter") && this.table.headers.length > 0;
     }
 
     private readSource(): void {
         this.markup?.clearHighlights();
-        const src = this.getAttribute("src");
-        if (src) {
-            this.loadDataset(src);
-            return;
-        }
-        this.loading = false;
-        this.loadToken++;
-        const source = this.hasAttribute("csv") ? null : MarkupTable.find(this);
-        this.markup = source ? new MarkupTable(source, (column) => this.toggleSort(column)) : null;
-        this.tableElement.hidden = this.markup !== null;
-        this.slotElement.hidden = this.markup === null;
-        if (this.markup) {
-            const { headers, rows, numericColumns } = this.markup;
-            this.table = { headers, rows, numericColumns, errors: [] };
-            return;
-        }
-        const delimiter = this.getAttribute("delimiter") ?? undefined;
-        this.table = parseCsvTable(this.csv, {
-            delimiter: delimiter && delimiter.length === 1 ? delimiter : undefined,
-            hasHeader: !this.hasAttribute("no-header"),
-            rows: this.rowLimit(),
-        });
-    }
-
-    /** Reads the first `rows` rows of the dataset at `src`, and how many it has in all. */
-    private loadDataset(src: string): void {
         this.markup = null;
-        this.tableElement.hidden = false;
-        this.slotElement.hidden = true;
-        this.table = { headers: [], rows: [], numericColumns: [], errors: [] };
+        this.loading = false;
         this.totalRows = null;
-        this.loading = true;
         const token = ++this.loadToken;
+
         const delimiter = this.getAttribute("delimiter") ?? undefined;
         const options = {
-            delimiter: delimiter && delimiter.length === 1 ? delimiter : undefined,
+            delimiter: delimiter?.length === 1 ? delimiter : undefined,
             hasHeader: !this.hasAttribute("no-header"),
-            rows: this.rowLimit(),
+            rows: countAttribute(this, "rows"),
         };
-        void Promise.all([loadCsvTable(src, options), datasetRowCount(src)]).then(([table, total]) => {
-            if (token !== this.loadToken) {
-                return;
-            }
-            this.loading = false;
-            this.table = table;
-            this.totalRows = total;
-            if (this.sort && this.sort.column >= table.headers.length) {
-                this.sort = null;
-            }
-            this.renderHead();
-            this.renderErrors();
-            this.render();
-        });
-    }
-
-    private renderHead(): void {
-        if (this.markup) {
-            this.headRow.replaceChildren();
-            this.markup.setSort(this.sort);
+        const src = this.getAttribute("src");
+        if (src) {
+            this.loading = true;
+            this.setTable(EMPTY_TABLE);
+            void Promise.all([loadCsvTable(src, options), datasetRowCount(src)]).then(([table, total]) => {
+                if (token !== this.loadToken) {
+                    return;
+                }
+                this.loading = false;
+                this.totalRows = total;
+                this.setTable(table);
+                this.render();
+            });
             return;
         }
-        const cells = this.table.headers.map((label, column) => {
-            const th = this.make("th");
-            th.scope = "col";
-            if (this.table.numericColumns[column]) {
-                th.classList.add("numeric");
-            }
-            const button = this.make("button");
-            button.type = "button";
-            const text = this.make("span");
-            text.textContent = label;
-            const arrow = this.make("span", "arrow");
-            arrow.innerHTML = ARROW_ICON;
-            button.append(text, arrow);
-            button.addEventListener("click", () => this.toggleSort(column));
-            th.append(button);
-            return th;
-        });
-        this.headRow.replaceChildren(...cells);
-        this.renderSortState();
+
+        const source = this.hasAttribute("csv") ? null : MarkupTable.find(this);
+        if (source) {
+            this.markup = new MarkupTable(source, (column) => this.toggleSort(column));
+            const { headers, rows, numericColumns } = this.markup;
+            this.setTable({ headers, rows, numericColumns, errors: [] });
+        } else {
+            this.setTable(parseCsvTable(this.csv, options));
+        }
+    }
+
+    /** Shows a newly read table. The sort and hidden columns stay if its columns are the same. */
+    private setTable(table: CsvTable): void {
+        const sameColumns = table.headers.join("\u0000") === this.table.headers.join("\u0000");
+        this.table = table;
+        // While a dataset is being read again there are no columns to compare yet.
+        if (!sameColumns && !this.loading) {
+            this.sort = null;
+            this.resetHiddenColumns();
+        }
+        this.tableElement.hidden = this.markup !== null;
+        this.slotElement.hidden = this.markup === null;
+        this.renderHead();
+        this.renderMenu();
+        this.renderErrors();
+    }
+
+    // Choosing rows ----------------------------------------------------------------------------
+
+    /** Filters and sorts. Turning a page doesn't need to do either again. */
+    private arrangeRows(): void {
+        const { rows, numericColumns } = this.table;
+        this.matching = filterRows(rows, this.terms, this.hiddenColumns);
+        if (this.sort) {
+            this.matching = sortRows(this.matching, this.sort, numericColumns[this.sort.column] ?? false);
+        }
+        this.renderRows();
     }
 
     private toggleSort(column: number): void {
@@ -366,159 +434,330 @@ export class ConundrumTable extends ElementBase {
         } else {
             this.sort = null;
         }
-        this.renderSortState();
-        this.renderBody();
-        this.textObserver.takeRecords();
-    }
-
-    private renderSortState(): void {
-        this.markup?.setSort(this.sort);
-        Array.from(this.headRow.cells).forEach((th, column) => {
-            const label = this.table.headers[column];
-            const button = th.querySelector("button");
-            if (this.sort?.column === column) {
-                th.setAttribute("aria-sort", this.sort.direction);
-                button?.setAttribute(
-                    "aria-label",
-                    `${label}, sorted ${this.sort.direction}. Click to ${
-                        this.sort.direction === "ascending" ? "sort descending" : "clear sorting"
-                    }.`,
-                );
-            } else {
-                th.removeAttribute("aria-sort");
-                button?.setAttribute("aria-label", `${label}. Click to sort ascending.`);
-            }
-        });
+        this.renderSort();
+        this.toFirstPage();
+        this.arrangeRows();
     }
 
     private scheduleFilter(): void {
         cancelAnimationFrame(this.filterFrame);
         this.filterFrame = requestAnimationFrame(() => {
             this.terms = queryTerms(this.input.value);
-            this.limit = PAGE_SIZE;
-            this.renderBody();
-            this.textObserver.takeRecords();
+            this.toFirstPage();
+            this.arrangeRows();
         });
     }
 
-    private renderBody(): void {
-        const { headers, rows, numericColumns } = this.table;
-        let visible = filterRows(rows, this.terms);
-        if (this.sort) {
-            visible = sortRows(visible, this.sort, numericColumns[this.sort.column] ?? false);
+    private toFirstPage(): void {
+        this.page = 0;
+        this.scroller.scrollTop = 0;
+    }
+
+    private turnPage(by: number): void {
+        const used = by > 0 ? this.nextButton : this.previousButton;
+        const hadFocus = this.root.activeElement === used;
+        this.page += by;
+        this.scroller.scrollTop = 0;
+        this.renderRows();
+        // The last page disables the button just used, which would drop the keyboard's place.
+        if (hadFocus && used.disabled) {
+            (by > 0 ? this.previousButton : this.nextButton).focus();
+        }
+    }
+
+    private readonly onBeforePrint = (): void => {
+        this.printing = true;
+        this.renderRows();
+    };
+
+    private readonly onAfterPrint = (): void => {
+        this.printing = false;
+        this.renderRows();
+    };
+
+    // Drawing ----------------------------------------------------------------------------------
+
+    private renderHead(): void {
+        const cells = (this.markup ? [] : this.table.headers).map((label, column) => {
+            const th = make("th");
+            th.scope = "col";
+            th.hidden = this.hiddenColumns.has(column);
+            th.classList.toggle("numeric", this.table.numericColumns[column] ?? false);
+            const button = makeButton("", "", () => this.toggleSort(column));
+            const text = make("span");
+            text.textContent = label;
+            button.append(text, make("span", "sort"));
+            th.append(button);
+            return th;
+        });
+        this.headRow.replaceChildren(...cells);
+        this.markup?.setHiddenColumns(this.hiddenColumns);
+        this.renderSort();
+    }
+
+    private renderSort(): void {
+        this.markup?.setSort(this.sort);
+        Array.from(this.headRow.cells).forEach((th, column) => {
+            const label = this.table.headers[column];
+            const direction = this.sort?.column === column ? this.sort.direction : null;
+            if (direction) {
+                th.setAttribute("aria-sort", direction);
+            } else {
+                th.removeAttribute("aria-sort");
+            }
+            th.querySelector("button")?.setAttribute(
+                "aria-label",
+                direction
+                    ? `${label}, sorted ${direction}. Click to ${
+                          direction === "ascending" ? "sort descending" : "clear sorting"
+                      }.`
+                    : `${label}. Click to sort ascending.`,
+            );
+        });
+    }
+
+    private renderRows(): void {
+        const size = countAttribute(this, "page-size") ?? PAGE_SIZE;
+        const pages = Math.max(1, Math.ceil(this.matching.length / size));
+        this.page = Math.min(Math.max(this.page, 0), pages - 1);
+        const start = this.page * size;
+        let shown = this.matching.slice(start, start + size);
+        if (this.printing) {
+            // A Markdown table's rows are all in the page already.
+            shown = this.markup ? this.matching : this.matching.slice(0, Math.max(PRINT_LIMIT, size));
         }
 
-        // A table already in the page is all there; only CSV rows are built a page at a time.
-        const shown = this.markup ? visible : visible.slice(0, this.limit);
         if (this.markup) {
             this.markup.show(shown);
             this.markup.highlight(this.terms);
+        } else {
+            this.body.replaceChildren(...shown.map((row) => this.rowElement(row)));
         }
-        const fragment = document.createDocumentFragment();
-        for (const row of this.markup ? [] : shown) {
-            const tr = this.make("tr");
-            for (let column = 0; column < headers.length; column++) {
-                const td = this.make("td");
-                const cell = row[column] ?? "";
-                if (numericColumns[column]) {
-                    td.classList.add("numeric");
-                }
-                if (cell.trim() === "") {
-                    td.classList.add("empty-cell");
-                } else {
-                    this.fillCell(td, cell);
-                }
-                tr.append(td);
+        this.renderFooter(pages, shown.length);
+        this.renderNotice();
+        // Sorting, filtering and paging move rows around; those changes aren't new content.
+        this.contentObserver.takeRecords();
+    }
+
+    private rowElement(row: string[]): HTMLTableRowElement {
+        const tr = make("tr");
+        for (let column = 0; column < this.table.headers.length; column++) {
+            if (this.hiddenColumns.has(column)) {
+                continue;
             }
-            fragment.append(tr);
-        }
-        this.body.replaceChildren(fragment);
-
-        const total = rows.length;
-        const noun = (n: number) => (n === 1 ? "row" : "rows");
-        this.count.textContent =
-            this.terms.length > 0
-                ? `${visible.length.toLocaleString()} of ${total.toLocaleString()} ${noun(total)}`
-                : `${total.toLocaleString()} ${noun(total)}`;
-
-        const hasColumns = headers.length > 0;
-        this.scroller.hidden = !hasColumns;
-        this.renderDatasetFooter(total);
-        if (this.loading) {
-            this.showNotice("Loading…");
-        } else if (!hasColumns) {
-            this.showNotice("This table has no data.");
-        } else if (visible.length === 0 && this.terms.length > 0) {
-            this.showNotice(`No rows match “${this.input.value.trim()}”.`);
-        } else if (total === 0) {
-            this.showNotice("This table has no rows.");
-        } else {
-            this.notice.hidden = true;
-        }
-
-        const remaining = visible.length - shown.length;
-        this.more.hidden = remaining <= 0;
-        if (remaining > 0) {
-            const next = Math.min(remaining, PAGE_SIZE);
-            this.moreButton.textContent = `Show ${next.toLocaleString()} more (${remaining.toLocaleString()} hidden)`;
-        }
-    }
-
-    /** Under a `src` table: how much of the dataset is shown, and the way to all of it. */
-    private renderDatasetFooter(shown: number): void {
-        const src = this.getAttribute("src");
-        this.datasetFooter.hidden = !src || this.loading;
-        if (!src || this.loading) {
-            return;
-        }
-        this.openFull.href = src;
-        const total = this.totalRows;
-        const rows = (n: number) => `${n.toLocaleString()} ${n === 1 ? "row" : "rows"}`;
-        if (total !== null && total <= shown) {
-            this.datasetFooterText.textContent = "";
-        } else if (total !== null) {
-            this.datasetFooterText.textContent = `Showing ${shown.toLocaleString()} of ${rows(total)}`;
-        } else {
-            this.datasetFooterText.textContent = `Showing the first ${rows(shown)}`;
-        }
-    }
-
-    private fillCell(td: HTMLTableCellElement, cell: string): void {
-        const runs = matchRuns(cell, this.terms);
-        if (runs.length === 1 && !runs[0].match) {
-            td.textContent = cell;
-            return;
-        }
-        for (const run of runs) {
-            if (run.match) {
-                const mark = this.make("mark");
-                mark.textContent = run.text;
-                td.append(mark);
+            const td = make("td");
+            const cell = row[column] ?? "";
+            if (this.table.numericColumns[column]) {
+                td.classList.add("numeric");
+            } else if (cell.length <= SHORT_CELL) {
+                td.classList.add("short");
+            }
+            if (cell.trim() === "") {
+                td.classList.add("empty-cell");
             } else {
-                td.append(run.text);
+                td.append(
+                    ...matchRuns(cell, this.terms).map((run) => {
+                        if (!run.match) {
+                            return run.text;
+                        }
+                        const mark = make("mark");
+                        mark.textContent = run.text;
+                        return mark;
+                    }),
+                );
             }
+            tr.append(td);
         }
+        return tr;
     }
 
-    private showNotice(text: string): void {
+    private renderFooter(pages: number, shown: number): void {
+        const loaded = this.table.rows.length;
+        const src = this.getAttribute("src");
+        const limit = countAttribute(this, "rows");
+        const cutShort = this.printing && shown < this.matching.length;
+        const partial =
+            cutShort ||
+            (src !== null &&
+                (this.totalRows !== null ? this.totalRows > loaded : limit !== undefined && loaded >= limit));
+
+        this.count.hidden = loaded === 0 || (!this.hasControls() && !partial);
+        this.count.classList.toggle("partial", partial);
+        this.count.textContent = cutShort
+            ? rowSummary({ loaded: shown, matching: null, total: this.matching.length, partial: true })
+            : rowSummary({
+                  loaded,
+                  matching: this.terms.length > 0 ? this.matching.length : null,
+                  total: this.totalRows,
+                  partial,
+              });
+
+        this.openFull.hidden = !src || this.loading;
+        if (src) {
+            this.openFull.href = src;
+        }
+        for (const element of [this.pageLabel, this.previousButton, this.nextButton]) {
+            element.hidden = pages === 1;
+        }
+        this.pageLabel.textContent = `Page ${(this.page + 1).toLocaleString()} of ${pages.toLocaleString()}`;
+        this.previousButton.disabled = this.page === 0;
+        this.nextButton.disabled = this.page === pages - 1;
+    }
+
+    private renderNotice(): void {
+        const { headers, rows } = this.table;
+        this.scroller.hidden = headers.length === 0;
+        let text = "";
+        if (this.loading) {
+            text = "Loading…";
+        } else if (headers.length === 0) {
+            text = "This table has no data.";
+        } else if (rows.length === 0) {
+            text = "This table has no rows.";
+        } else if (this.matching.length === 0) {
+            text = "No matching rows.";
+        }
         this.notice.textContent = text;
-        this.notice.hidden = false;
+        this.notice.hidden = text === "";
     }
 
     private renderErrors(): void {
         const errors = this.table.errors;
+        const messages = errors.slice(0, 5);
+        if (errors.length > 5) {
+            messages.push(`…and ${errors.length - 5} more.`);
+        }
         this.errorList.hidden = errors.length === 0;
         this.errorList.replaceChildren(
-            ...errors.slice(0, 5).map((message) => {
-                const item = this.make("li");
-                item.textContent = message;
+            ...messages.map((message) => Object.assign(make("li"), { textContent: message })),
+        );
+    }
+
+    // The Columns menu -------------------------------------------------------------------------
+
+    /**
+     * A native popover: it opens above everything on the page and closes on Escape or a click
+     * elsewhere.
+     */
+    private setUpMenu(): void {
+        const { menu, columnsButton } = this;
+        menu.setAttribute("popover", "auto");
+        menu.setAttribute("role", "menu");
+        menu.setAttribute("aria-label", "Columns");
+        // Makes the button the menu's own: pressing it while the menu is open closes it, rather
+        // than closing it as a click elsewhere and opening it again.
+        if ("popoverTargetElement" in columnsButton) {
+            columnsButton.popoverTargetElement = menu;
+            columnsButton.popoverTargetAction = "hide";
+        }
+        // The browser hands focus back to the element itself, not to a button in its shadow root.
+        menu.addEventListener("beforetoggle", (event) => {
+            if ((event as ToggleEvent).newState === "closed" && menu.contains(this.root.activeElement)) {
+                columnsButton.focus({ preventScroll: true });
+            }
+        });
+        menu.addEventListener("toggle", (event) => {
+            const open = (event as ToggleEvent).newState === "open";
+            columnsButton.setAttribute("aria-expanded", String(open));
+            if (open) {
+                window.addEventListener("scroll", this.onPageScroll, true);
+            } else {
+                window.removeEventListener("scroll", this.onPageScroll, true);
+            }
+        });
+        menu.addEventListener("keydown", (event) => {
+            const items = Array.from(menu.querySelectorAll("button"));
+            const index = items.indexOf(this.root.activeElement as HTMLButtonElement);
+            const target = {
+                ArrowDown: (index + 1) % items.length,
+                ArrowUp: (index - 1 + items.length) % items.length,
+                Home: 0,
+                End: items.length - 1,
+            }[event.key];
+            if (target !== undefined) {
+                event.preventDefault();
+                items[target].focus();
+            } else if (event.key === "Tab") {
+                menu.hidePopover();
+            }
+        });
+    }
+
+    /** The menu is placed once, when it opens, so it closes once its button moves from under it. */
+    private readonly onPageScroll = (): void => {
+        if (Math.abs(this.columnsButton.getBoundingClientRect().bottom - this.menuAnchor) > 4) {
+            this.menu.hidePopover();
+        }
+    };
+
+    private openMenu(event: MouseEvent): void {
+        if (this.menu.matches(":popover-open")) {
+            return;
+        }
+        // Or the click would go on to close the menu it's opening.
+        event.preventDefault();
+        this.menu.showPopover();
+        const button = this.columnsButton.getBoundingClientRect();
+        const menu = this.menu.getBoundingClientRect();
+        const gap = 4;
+        const margin = 8;
+        this.menuAnchor = button.bottom;
+        const below = button.bottom + gap;
+        const fitsBelow = below + menu.height <= window.innerHeight - margin;
+        const above = button.top - gap - menu.height;
+        const top = fitsBelow ? below : above >= margin ? above : window.innerHeight - margin - menu.height;
+        this.menu.style.top = `${Math.max(margin, top)}px`;
+        this.menu.style.left = `${Math.max(margin, button.right - menu.width)}px`;
+        this.menu.querySelector("button")?.focus();
+    }
+
+    private renderMenu(): void {
+        this.menu.replaceChildren(
+            ...this.table.headers.map((label, column) => {
+                const item = makeButton("", label, () => this.toggleColumn(column));
+                item.setAttribute("role", "menuitemcheckbox");
                 return item;
             }),
-            ...(errors.length > 5
-                ? [Object.assign(this.make("li"), { textContent: `…and ${errors.length - 5} more.` })]
-                : []),
         );
-        this.errorList.setAttribute("aria-label", "Problems reading this table's CSV");
+        this.renderMenuState();
+    }
+
+    private renderMenuState(): void {
+        const items = Array.from(this.menu.children);
+        const onlyOneLeft = items.length - this.hiddenColumns.size === 1;
+        items.forEach((item, column) => {
+            const visible = !this.hiddenColumns.has(column);
+            item.setAttribute("aria-checked", String(visible));
+            item.setAttribute("aria-disabled", String(visible && onlyOneLeft));
+        });
+    }
+
+    private toggleColumn(column: number): void {
+        if (this.hiddenColumns.has(column)) {
+            this.hiddenColumns.delete(column);
+        } else if (this.table.headers.length - this.hiddenColumns.size > 1) {
+            this.hiddenColumns.add(column);
+        } else {
+            return;
+        }
+        this.showHiddenColumns();
+        this.arrangeRows();
+    }
+
+    /** Back to the columns `hide` names. */
+    private resetHiddenColumns(): void {
+        this.hiddenColumns.clear();
+        for (const column of columnsNamed(columnNames(this.getAttribute("hide")), this.table.headers)) {
+            this.hiddenColumns.add(column);
+        }
+    }
+
+    private showHiddenColumns(): void {
+        Array.from(this.headRow.cells).forEach((th, i) => {
+            th.hidden = this.hiddenColumns.has(i);
+        });
+        this.markup?.setHiddenColumns(this.hiddenColumns);
+        this.renderMenuState();
     }
 }
 

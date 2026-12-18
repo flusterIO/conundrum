@@ -2,67 +2,75 @@
  * The half of `<cdrm-table>` that works on a `<table>` already in the page, which is what
  * Conundrum emits for a Markdown table. The table stays in the light DOM and its cells are never
  * rewritten, so rendered math, links and formatting (and the page's KaTeX CSS) keep working.
- * Sorting and filtering only reorder and hide rows.
+ * Sorting, filtering and paging only reorder and hide rows, and hiding a column hides its cells.
  */
 import { type SortState, findMatches, numericColumnsOf } from "./table_data";
+import { iconStyle } from "./table_icons";
 
 const HIGHLIGHT_NAME = "cdrm-table-match";
 const SORT_CLASS = "cdrm-sort";
+const SORT_BEFORE_CLASS = "cdrm-sort-before";
 
 /** Each row's place as written, so sorting can be undone even after the table is re-read. */
 const originalOrder = new WeakMap<HTMLTableRowElement, number>();
 const clickable = new WeakSet<HTMLTableCellElement>();
 const styledRoots = new WeakSet<Node>();
 
-/** The same up arrow as the CSV table's headings, as a mask so it takes the text color. */
-const ARROW_MASK = `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 19V5'/%3E%3Cpath d='m5 12 7-7 7 7'/%3E%3C/svg%3E")`;
-
 /** Styles for the light DOM, which the component's shadow stylesheet can't reach. */
 const MARKUP_CSS = /* css */ `
 cdrm-table:defined > table {
     width: 100%;
     margin: 0;
+    border: 0;
     border-collapse: separate;
     border-spacing: 0;
+    color: inherit;
+    font-size: inherit;
+    line-height: inherit;
+}
+cdrm-table:defined > table :is(thead, tbody, tr) {
+    border: 0;
+    background: none;
 }
 cdrm-table:defined > table th,
 cdrm-table:defined > table td {
     padding: var(--_cell-y) var(--_cell-x);
-    border-bottom: 1px solid var(--_line-soft);
+    border: 0;
+    background: none;
+    color: inherit;
+    font-size: inherit;
     text-align: left;
-    vertical-align: top;
+    vertical-align: middle;
 }
 cdrm-table:defined > table th {
     position: sticky;
     top: 0;
     z-index: 1;
-    border-bottom-color: var(--_line);
-    background: var(--_card);
-    color: var(--_muted-fg);
-    font-size: 0.8125rem;
+    height: var(--_head-height);
+    padding-block: 0;
+    border-bottom: 1px solid var(--_line);
+    background: var(--_head-bg);
     font-weight: 500;
     white-space: nowrap;
     cursor: pointer;
-    transition: color 120ms ease;
 }
-cdrm-table:defined > table th:hover,
-cdrm-table:defined > table th[aria-sort] {
-    color: var(--_fg);
-}
-cdrm-table:defined > table tbody tr:last-child td {
-    border-bottom: 0;
+cdrm-table:defined > table tbody tr + tr > td {
+    border-top: 1px solid var(--_line);
 }
 @media (hover: hover) {
     cdrm-table:defined > table tbody tr:hover td {
         background: var(--_hover);
     }
 }
-cdrm-table:defined > table tr[hidden] {
+cdrm-table:defined > table :is(thead, tr, th, td)[hidden] {
     display: none;
 }
 cdrm-table:defined > table .numeric:not(.text-left):not(.text-center) {
     text-align: right;
     font-variant-numeric: tabular-nums;
+}
+cdrm-table:defined > table th.numeric:first-child:not(.text-left):not(.text-center) {
+    width: 1%;
 }
 cdrm-table:defined > table th.text-center,
 cdrm-table:defined > table td.text-center {
@@ -74,9 +82,9 @@ cdrm-table:defined > table td.text-right {
 }
 cdrm-table .${SORT_CLASS} {
     display: inline-block;
-    width: 0.8125rem;
-    height: 0.8125rem;
-    margin-left: 0.3125rem;
+    width: 0.875rem;
+    height: 0.875rem;
+    margin: 0 0 0 0.375rem;
     padding: 0;
     border: 0;
     border-radius: 2px;
@@ -85,29 +93,48 @@ cdrm-table .${SORT_CLASS} {
     vertical-align: -0.125em;
     cursor: pointer;
     opacity: 0;
-    -webkit-mask: ${ARROW_MASK} center / contain no-repeat;
-    mask: ${ARROW_MASK} center / contain no-repeat;
-    transition: opacity 120ms ease, transform 160ms ease;
+    transition: opacity 120ms ease;
+    ${iconStyle("unsorted")}
+}
+/* Before the label in a right-aligned column, so the label lines up with the cells under it. */
+cdrm-table .${SORT_CLASS}.${SORT_BEFORE_CLASS} {
+    margin: 0 0.375rem 0 0;
+}
+/* Takes no room in a centered column, so the label stays centered over its cells. */
+cdrm-table th.text-center .${SORT_CLASS} {
+    margin-right: -1.25rem;
 }
 cdrm-table th:hover .${SORT_CLASS},
-cdrm-table .${SORT_CLASS}:focus-visible {
-    opacity: 0.45;
+cdrm-table th:focus-within .${SORT_CLASS} {
+    opacity: 0.5;
 }
-cdrm-table .${SORT_CLASS}:focus-visible {
+@media (hover: none) {
+    cdrm-table .${SORT_CLASS} {
+        opacity: 0.5;
+    }
+}
+/* The icon is a mask, which would cut off an outline of its own. */
+cdrm-table .${SORT_CLASS}:focus {
+    outline: none;
+}
+cdrm-table:defined > table th:has(.${SORT_CLASS}:focus-visible) {
+    border-radius: var(--_radius-control);
     outline: 2px solid var(--_ring);
-    outline-offset: 2px;
+    outline-offset: -2px;
 }
 cdrm-table th[aria-sort] .${SORT_CLASS} {
     opacity: 1;
 }
+cdrm-table th[aria-sort="ascending"] .${SORT_CLASS} {
+    ${iconStyle("ascending")}
+}
 cdrm-table th[aria-sort="descending"] .${SORT_CLASS} {
-    transform: rotate(180deg);
+    ${iconStyle("descending")}
 }
 ::highlight(${HIGHLIGHT_NAME}) {
     background-color: rgb(250 204 21 / 0.38);
 }
 @media (prefers-reduced-motion: reduce) {
-    cdrm-table:defined > table th,
     cdrm-table .${SORT_CLASS} {
         transition: none;
     }
@@ -158,6 +185,8 @@ export class MarkupTable {
     readonly headers: string[];
     readonly rows: string[][];
     readonly numericColumns: boolean[];
+    /** Written with only blank headings (`| | |`), so there's no header row to show. */
+    readonly headless: boolean;
 
     private readonly head: HTMLTableRowElement;
     private readonly body: HTMLTableSectionElement;
@@ -198,8 +227,8 @@ export class MarkupTable {
             });
         }
 
-        // A table written only for its two columns (`| | |`) has no header row to show.
-        table.tHead!.hidden = headings.every((label) => label === "");
+        this.headless = headings.every((label) => label === "");
+        table.tHead!.hidden = this.headless;
         Array.from(this.head.cells).forEach((th) => this.addSortControl(th, onSort));
     }
 
@@ -213,6 +242,14 @@ export class MarkupTable {
             fragment.append(tr);
         }
         this.body.append(fragment);
+    }
+
+    setHiddenColumns(hidden: ReadonlySet<number>): void {
+        for (const tr of [this.head, ...this.elements.values()]) {
+            Array.from(tr.cells).forEach((cell, column) => {
+                cell.hidden = hidden.has(column);
+            });
+        }
     }
 
     setSort(sort: SortState | null): void {
@@ -237,7 +274,7 @@ export class MarkupTable {
         }
         const walker = document.createTreeWalker(this.body, NodeFilter.SHOW_TEXT);
         for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-            if (node.parentElement?.closest(".katex, tr[hidden]")) {
+            if (node.parentElement?.closest(".katex, [hidden]")) {
                 continue;
             }
             for (const [start, end] of findMatches(node.textContent ?? "", terms)) {
@@ -257,11 +294,23 @@ export class MarkupTable {
     }
 
     private addSortControl(th: HTMLTableCellElement, onSort: (column: number) => void): void {
-        if (!th.querySelector(`:scope > .${SORT_CLASS}`)) {
-            const button = document.createElement("button");
+        let button = th.querySelector<HTMLButtonElement>(`:scope > .${SORT_CLASS}`);
+        if (!button) {
+            button = document.createElement("button");
             button.type = "button";
             button.className = SORT_CLASS;
             button.setAttribute("aria-label", `Sort by ${cellText(th) || "this column"}`);
+        }
+        const { classList } = th;
+        const rightAligned =
+            classList.contains("text-right") ||
+            (classList.contains("numeric") &&
+                !classList.contains("text-left") &&
+                !classList.contains("text-center"));
+        button.classList.toggle(SORT_BEFORE_CLASS, rightAligned);
+        if (rightAligned) {
+            th.prepend(button);
+        } else {
             th.append(button);
         }
         if (!clickable.has(th)) {

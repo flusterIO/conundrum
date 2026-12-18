@@ -123,13 +123,14 @@
     /* Tables ------------------------------------------------------------------------------ */
 
     /*
-     * Denser, and no taller than the media height (it scrolls past that). The filter and row
-     * count are for reading a note, not for an audience, so they're hidden; a table with a
-     * caption keeps it as its title.
+     * Denser, and no taller than the media height (it scrolls past that). The filter, the
+     * Columns menu and the row count are for reading a note, not for an audience, so they're
+     * hidden. The title stays, and so do the page buttons of a table with more than one page.
      */
     & cdrm-table {
         --_cell-x: 0.625rem;
         --_cell-y: 0.3125rem;
+        --_head-height: 1.75rem;
         --cdrm-table-max-height: var(--cdrmx-media-max-height);
 
         font-size: 0.75rem;
@@ -139,9 +140,8 @@
             margin-block: 0.75rem;
         }
 
-        &::part(search),
-        &::part(count),
-        &::part(toolbar untitled) {
+        &::part(toolbar),
+        &::part(count) {
             display: none;
         }
 

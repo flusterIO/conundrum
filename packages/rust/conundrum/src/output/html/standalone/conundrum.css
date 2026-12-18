@@ -3647,13 +3647,14 @@
   & cdrm-table {
     --_cell-x: 0.625rem;
     --_cell-y: 0.3125rem;
+    --_head-height: 1.75rem;
     --cdrm-table-max-height: var(--cdrmx-media-max-height);
     font-size: 0.75rem;
     line-height: 1.35;
     &.my-6 {
       margin-block: 0.75rem;
     }
-    &::part(search), &::part(count), &::part(toolbar untitled) {
+    &::part(toolbar), &::part(count) {
       display: none;
     }
     &:defined > table th {
