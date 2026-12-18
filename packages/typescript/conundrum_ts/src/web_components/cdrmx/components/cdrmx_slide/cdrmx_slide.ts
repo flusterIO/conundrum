@@ -14,8 +14,17 @@
  * - `class="dark"` / `class="light"`: the slide in that color scheme, whatever the page's.
  *
  * The presentation sets `data-active` on the slide shown.
+ *
+ * A slide whose content is too tall makes its pictures (`Image`, `Paper`) smaller until it fits, so
+ * a drawing is never cut off: see `fitPictures`.
  */
+import { largestThatFits } from "./largest_that_fits";
 import { SLIDE_CSS } from "./slide_styles";
+
+/** What `cdrmx_presentation.scss` limits the height of a slide's pictures to. */
+const FIT_HEIGHT = "--cdrmx-fit-height";
+/** The smallest a picture is made to fit, in canvas pixels. Any smaller and it can't be read. */
+const SMALLEST_PICTURE = 64;
 
 /** `HTMLElement`, or a stand-in where there's no DOM (server rendering), so importing is safe. */
 const ElementBase: typeof HTMLElement =
@@ -43,6 +52,9 @@ function styleSheet(): CSSStyleSheet | null {
 export class CDRMXSlide extends ElementBase {
     static readonly elementName = "cdrmx-slide";
 
+    private readonly body: HTMLElement;
+    private resizes: ResizeObserver | null = null;
+
     constructor() {
         super();
         const root = this.attachShadow({ mode: "open" });
@@ -59,6 +71,41 @@ export class CDRMXSlide extends ElementBase {
         body.setAttribute("part", "body");
         body.append(document.createElement("slot"));
         root.append(body);
+        this.body = body;
+    }
+
+    connectedCallback(): void {
+        // The content changes size as pictures and fonts load, and when the note is edited.
+        this.resizes = new ResizeObserver(() => this.fitPictures());
+        this.resizes.observe(this.body);
+    }
+
+    disconnectedCallback(): void {
+        this.resizes?.disconnect();
+        this.resizes = null;
+    }
+
+    /**
+     * Limits the height of the slide's pictures to the most that lets all of its content fit. Does
+     * nothing when the content fits as it is, when the slide scrolls, or when it's the text that's
+     * too tall.
+     */
+    private fitPictures(): void {
+        this.style.removeProperty(FIT_HEIGHT);
+        const height = this.clientHeight;
+        const fits = () => this.body.offsetHeight <= height;
+        if (height === 0 || this.hasAttribute("data-overflow-y") || fits() || !this.querySelector(".cdrm-image")) {
+            return;
+        }
+        const tallest = largestThatFits(SMALLEST_PICTURE, height, (limit) => {
+            this.style.setProperty(FIT_HEIGHT, `${limit}px`);
+            return fits();
+        });
+        if (tallest === null) {
+            this.style.removeProperty(FIT_HEIGHT);
+        } else {
+            this.style.setProperty(FIT_HEIGHT, `${tallest}px`);
+        }
     }
 
     /** Seconds before the presentation moves on from this slide by itself, or null. */

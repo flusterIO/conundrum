@@ -62,7 +62,8 @@ A slide is laid out at one size and scaled to fit the screen, so it looks the sa
 
 - Headings are smaller and closer together than in a note.
 - Pictures, videos and 3D models are no taller than three quarters of the slide, which leaves room for a title, and keep their proportions.
-- Tables are denser, scroll past the same height, and hide the filter box.
+- The whole of an `Image` or `Paper` shows. Alone on a slide, or in a `Grid` that is, it can use the slide's full height, and when there isn't room for it and the text it shrinks until there is. With `cover` it fills the space and is cropped instead.
+- Tables are denser, scroll past the same height, and hide the filter box and the Columns menu.
 - A `sidebar` takes two fifths of the slide, and `right` and `left` float beside the text, as on a wide screen. On a centered slide the content is stacked, so nothing floats.
 - A `Grid` shows its widest layout: `<Grid small={1} large={3}>` has 3 columns on a slide.
 
