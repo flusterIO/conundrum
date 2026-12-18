@@ -39,6 +39,30 @@ fn empty_table_says_why() {
     assert!(html.contains("has no rows"), "{}", html);
 }
 
+/// The `hide` attribute, read back the way a browser would.
+fn hide_attribute(html: &str) -> String {
+    let start = html.find(" hide=\"").expect("a hide attribute") + 7;
+    let end = start + html[start..].find('"').unwrap();
+    html[start..end].replace("&#34;", "\"").replace("&quot;", "\"").replace("&#38;", "&").replace("&amp;", "&")
+}
+
+#[test]
+fn hide_names_the_columns_hidden_at_first() {
+    for prop in ["hide={[\"b\", \"c d\"]}", "hide=\"b, c d\""] {
+        let html = compile(&format!("<Table {prop}>\na,b,c d\n1,2,3\n</Table>\n"), ConundrumCompileTarget::Html);
+        assert_eq!(hide_attribute(&html), "[\"b\",\"c d\"]", "{}", html);
+        // They can be shown again, so their cells are still in the page.
+        assert!(html.contains("1,2,3"), "{}", html);
+    }
+    assert!(!compile(NOTE, ConundrumCompileTarget::Html).contains(" hide="));
+}
+
+#[test]
+fn hide_says_when_it_is_not_a_list_of_names() {
+    let html = compile("<Table hide={[1, 2]}>\na,b\n1,2\n</Table>\n", ConundrumCompileTarget::Html);
+    assert!(html.contains("should be a list of column names"), "{}", html);
+}
+
 mod library_datasets {
     use std::sync::{Arc, Once};
 

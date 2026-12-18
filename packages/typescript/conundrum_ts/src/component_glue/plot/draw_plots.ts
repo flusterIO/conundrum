@@ -146,7 +146,13 @@ function themed(spec: PlotSpec, el: HTMLElement): { data: Record<string, unknown
         applyColorscale(copy, colorscale);
         return copy;
     });
-    const layout = merge(structuredClone(spec.layout), {
+    const spec_layout = structuredClone(spec.layout);
+    // On a slide the canvas is sized by the presentation's styles, so Plotly fills it rather
+    // than drawing at the note's height.
+    if (el.closest(".cdrmx-presentation")) {
+        delete spec_layout.height;
+    }
+    const layout = merge(spec_layout, {
         paper_bgcolor: transparent,
         plot_bgcolor: transparent,
         font: { color: text, family: style.fontFamily },
@@ -169,8 +175,8 @@ function themed(spec: PlotSpec, el: HTMLElement): { data: Record<string, unknown
 const config = {
     responsive: true,
     displaylogo: false,
-    modeBarButtonsToRemove: ["lasso2d", "select2d"],
-    toImageButtonOptions: { format: "png", scale: 2 },
+    // toImage is removed: the "download plot as png" button does not work inside the app webviews.
+    modeBarButtonsToRemove: ["lasso2d", "select2d", "toImage"],
 };
 
 function showError(el: HTMLElement, message: string) {

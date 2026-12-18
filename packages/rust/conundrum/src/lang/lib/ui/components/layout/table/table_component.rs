@@ -65,6 +65,8 @@ pub struct TableComponent {
     pub delimiter: Option<String>,
     pub no_header: bool,
     pub no_filter: bool,
+    /// Names of the columns hidden at first. The reader can show them from the Columns menu.
+    pub hide: Vec<String>,
     /// The most rows to show. 20 for a dataset ([`DEFAULT_DATASET_TABLE_ROWS`]); every row for CSV
     /// written in the note unless set.
     pub rows: Option<u32>,
@@ -111,6 +113,27 @@ fn dataset_csv(state: &ArcState, name: &str, max_rows: usize) -> Result<String, 
         );
     }
     Ok(lines.join("\n"))
+}
+
+/// The `hide` property's column names: `hide={["id", "notes"]}`, or `hide="id, notes"`.
+fn hidden_columns(props: &ConundrumObject) -> Result<Vec<String>, String> {
+    if props.data.get("hide").is_none() {
+        return Ok(vec![]);
+    }
+    let names = match props.get_array("hide") {
+        Some(array) => array.as_strings(),
+        None => props.get_string("hide", None).ok().map(|s| s.0.split(',').map(str::to_string).collect()),
+    };
+    names.map(|names| names.iter().map(|n| n.trim().to_string()).filter(|n| !n.is_empty()).collect())
+         .ok_or_else(|| "`hide` should be a list of column names, like `hide={[\"id\", \"notes\"]}`.".to_string())
+}
+
+/// Column names as a JSON list, which a name with a comma or quote in it can't break.
+fn column_names_json(names: &[String]) -> Option<String> {
+    if names.is_empty() {
+        return None;
+    }
+    serde_json::to_string(names).ok()
 }
 
 /// Removes the indentation every non-blank line shares, and blank lines at either end.
@@ -168,6 +191,7 @@ impl HtmlJsComponentResult for TableComponent {
             delimiter: self.delimiter.clone(),
             no_header: self.no_header,
             no_filter: self.no_filter,
+            hide: column_names_json(&self.hide),
             rows: self.rows.map(|r| r as usize),
             src: self.src.clone(),
             error: self.prop_error.clone(),
@@ -245,6 +269,9 @@ impl ConundrumComponentResult for TableComponent {
                 if self.no_filter {
                     props.push_str(" noFilter");
                 }
+                if let Some(names) = column_names_json(&self.hide) {
+                    props.push_str(&format!(" hide={{{}}}", names));
+                }
                 if let Some(rows) = self.rows {
                     props.push_str(&format!(" rows={{{}}}", rows));
                 }
@@ -316,12 +343,17 @@ impl ConundrumComponent for TableComponent {
         if prop_error.is_none() && src.is_none() && csv.trim().is_empty() {
             prop_error = Some("This `<Table>` has no rows. Put CSV between `<Table>` and `</Table>`, or name a dataset with `data=\"…\"`.".to_string());
         }
+        let hide = hidden_columns(&props).unwrap_or_else(|e| {
+                                             prop_error.get_or_insert(e);
+                                             vec![]
+                                         });
         Ok(TableComponent {
             csv,
             caption: string("caption").filter(|s| !s.is_empty()),
             delimiter: string("delimiter").filter(|s| s.chars().count() == 1),
             no_header: flag("noHeader"),
             no_filter: flag("noFilter"),
+            hide,
             rows,
             data,
             src,

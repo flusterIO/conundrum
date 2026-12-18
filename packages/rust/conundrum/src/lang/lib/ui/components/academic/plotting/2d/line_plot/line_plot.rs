@@ -139,7 +139,7 @@ impl PlotlyPlot for LinePlot {
     }
 
     fn describe(&self) -> String {
-        let title = self.common.title.clone().map(|t| format!("{} — ", t)).unwrap_or_default();
+        let title = self.common.title_source.clone().map(|t| format!("{} — ", t)).unwrap_or_default();
         format!("[Line plot: {}{}]", title, self.props.data.describe())
     }
 
@@ -251,6 +251,17 @@ mod tests {
         assert!(html.contains("data-cdrm-plot") && html.contains("&quot;scatter&quot;"), "{}", html);
         assert!(html.contains("[4.0,1.0,0.0,1.0,4.0]") || html.contains("[4,1,0,1,4]"), "{}", html);
         assert!(!html.contains("figcaption"), "Plain by default: {}", html);
+    }
+
+    #[test]
+    fn title_and_caption_are_conundrum() {
+        let html = render("<LinePlot title=\"Decay *rate* $\\lambda$\" caption=\"An *italic* note with $x^2$.\" y={[1, 2, 4]} />\n");
+        let title = html.split("cdrm-plot-title").nth(1).expect("Has a title").split("cdrm-plot-canvas").next().unwrap();
+        assert!(title.contains("<span class=\"italic\">rate</span>") && title.contains("katex"), "{}", title);
+        let caption = html.split("<figcaption").nth(1).expect("Has a caption");
+        assert!(caption.contains("<span class=\"italic\">italic</span>") && caption.contains("katex"), "{}", caption);
+        // Plotly can't draw compiled Conundrum, so it isn't given the title.
+        assert!(!html.contains("&quot;title&quot;:{&quot;text&quot;"), "{}", html);
     }
 
     #[test]

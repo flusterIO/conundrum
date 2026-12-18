@@ -114,7 +114,7 @@ impl PlotlyPlot for LinePlot3d {
     }
 
     fn describe(&self) -> String {
-        let title = self.common.title.clone().map(|t| format!("{} — ", t)).unwrap_or_default();
+        let title = self.common.title_source.clone().map(|t| format!("{} — ", t)).unwrap_or_default();
         format!("[3D line plot: {}{}]", title, self.props.data.describe())
     }
 }

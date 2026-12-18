@@ -178,7 +178,7 @@ pub fn get_dataset(name: &str, url: Option<&str>) -> Option<Arc<RegisteredDatase
     let key = key(name);
     #[cfg(not(target_arch = "wasm32"))]
     let provider = crate::ecosystem::datasets::dataset_provider::current_provider();
-    let (flight, generation) = {
+    let (flight, generation): (Arc<Flight>, u64) = {
         let mut registry = REGISTRY.lock();
         if let Some(pinned) = registry.pinned.get(&key) {
             return Some(pinned.clone());

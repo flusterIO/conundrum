@@ -3,12 +3,15 @@ import Papa from "papaparse";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
     cellNumber,
+    columnNames,
+    columnsNamed,
     datasetRowCount,
     loadCsvTable,
     filterRows,
     matchRuns,
     parseCsvTable,
     queryTerms,
+    rowSummary,
     sortRows,
 } from "./table_data";
 
@@ -128,6 +131,11 @@ describe("filtering", () => {
         expect(filterRows(rows, queryTerms("purple"))).toEqual([]);
     });
 
+    it("leaves hidden columns out of the search", () => {
+        expect(filterRows(rows, queryTerms("red"), new Set([1]))).toEqual([]);
+        expect(filterRows(rows, queryTerms("apple"), new Set([1]))).toEqual([["Apple", "red"]]);
+    });
+
     it("marks matching runs for highlighting", () => {
         expect(matchRuns("Banana", ["an"])).toEqual([
             { text: "B", match: false },
@@ -171,6 +179,15 @@ describe("dataset tables", () => {
         expect(table.rows).toEqual([["1"]]);
     });
 
+    it("loadCsvTable reads a whole dataset in one download", async () => {
+        const parse = vi.spyOn(Papa, "parse").mockImplementation(((_src: unknown, config: Papa.ParseConfig) => {
+            (config as { complete: (r: unknown) => void }).complete({ data: [["a"], ["1"]], errors: [], meta: {} });
+        }) as unknown as typeof Papa.parse);
+        await loadCsvTable("fluster-asset://dataset/run-4");
+        expect(parse.mock.calls[0][1]).toMatchObject({ download: true, preview: 0 });
+        expect(parse.mock.calls[0][1]).not.toHaveProperty("chunkSize");
+    });
+
     it("loadCsvTable reports a failed load", async () => {
         vi.spyOn(Papa, "parse").mockImplementation(((_src: unknown, config: Papa.ParseConfig) => {
             (config as { error: (e: Error) => void }).error(new Error("404"));
@@ -188,5 +205,40 @@ describe("dataset tables", () => {
         expect(await datasetRowCount("fluster-asset://dataset/run-4")).toBeNull();
         vi.stubGlobal("fetch", vi.fn(async () => { throw new Error("offline"); }));
         expect(await datasetRowCount("fluster-asset://dataset/run-4")).toBeNull();
+    });
+});
+
+describe("hide", () => {
+    it("reads a JSON list, or names separated by commas", () => {
+        expect(columnNames('["a, b"," c "]')).toEqual(["a, b", "c"]);
+        expect(columnNames("id, notes,")).toEqual(["id", "notes"]);
+        expect(columnNames("2024")).toEqual(["2024"]);
+        expect(columnNames(null)).toEqual([]);
+    });
+
+    it("finds columns by name, ignoring case and names that aren't there", () => {
+        expect(columnsNamed(["EMAIL", "nope"], ["id", "Email"])).toEqual([1]);
+    });
+
+    it("always leaves a column to show", () => {
+        expect(columnsNamed(["a", "b"], ["a", "b"])).toEqual([1]);
+        expect(columnsNamed([], [])).toEqual([]);
+    });
+});
+
+describe("rowSummary", () => {
+    const whole = { loaded: 20, matching: null, total: null, partial: false };
+
+    it("counts a whole table's rows", () => {
+        expect(rowSummary(whole)).toBe("20 rows");
+        expect(rowSummary({ ...whole, loaded: 1 })).toBe("1 row");
+        expect(rowSummary({ ...whole, matching: 3 })).toBe("3 of 20 rows");
+    });
+
+    it("says when it's only the top of a dataset", () => {
+        const top = { loaded: 20, matching: null, total: 48212, partial: true };
+        expect(rowSummary(top)).toBe("First 20 of 48,212 rows");
+        expect(rowSummary({ ...top, matching: 1 })).toBe("1 match in the first 20 of 48,212 rows");
+        expect(rowSummary({ ...top, total: null })).toBe("First 20 rows");
     });
 });

@@ -1,43 +1,46 @@
 /**
- * `<cdrm-table>`'s styles, scoped to its shadow root. Colors come from the page's theme variables
- * (`--foreground`, `--card`, `--muted-foreground`, … as HSL triplets), which reach inside the
- * shadow root, so the table follows light and dark mode and the host app's theme. The fallbacks
- * are Conundrum's light theme, for pages that don't define them.
+ * `<cdrm-table>`'s styles, scoped to its shadow root: a plain data table. A row of controls, a
+ * bordered table with thin rules between its rows, and a line of small print under it. Nothing
+ * is filled in, so it sits on any page.
  *
- * Rules and tints are mixed from the theme's foreground into its card color rather than read from
- * `--border` and `--muted`: many dark themes give those two the same value, which flattens a
- * table's header, rows and frame into one another. The custom properties set on `:host` are
- * inherited by a Markdown table in the light DOM too, so `markup_table.ts` uses the same ones.
+ * Colors come from the page's theme variables (`--foreground`, `--muted-foreground`, … as HSL
+ * triplets), which reach inside the shadow root. The fallbacks are Conundrum's light theme.
+ * Borders are the foreground at low opacity rather than `--border`: many dark themes give
+ * `--border`, `--muted` and `--card` the same value, which makes a border disappear.
+ *
+ * The custom properties set here are inherited by a Markdown table in the light DOM too, so
+ * `markup_table.ts` uses the same ones.
  */
+import { iconStyle } from "./table_icons";
+
 export const TABLE_CSS = /* css */ `
 :host {
-    --_card: hsl(var(--card, 0 0% 100%));
     --_fg: hsl(var(--foreground, 222.2 84% 4.9%));
     --_muted-fg: hsl(var(--muted-foreground, 215.4 16.3% 46.9%));
+    --_popover: hsl(var(--popover, var(--background, 0 0% 100%)));
     --_ring: hsl(var(--ring, 221.2 83.2% 53.3%));
     --_danger: color-mix(in srgb, hsl(var(--destructive, 0 84.2% 60.2%)) 75%, var(--_fg));
-    --_radius: var(--radius-lg, 0.5rem);
+    --_radius: 0.5rem;
+    --_radius-control: 0.375rem;
 
-    /* The frame and the rule under the headings. */
-    --_line: color-mix(in srgb, var(--_fg) 11%, var(--_card));
-    /* Between rows, and around the toolbar and footers. */
-    --_line-soft: color-mix(in srgb, var(--_fg) 6.5%, var(--_card));
-    /* Footers, and the filter field at rest. */
-    --_wash: color-mix(in srgb, var(--_fg) 2.5%, var(--_card));
-    --_field: color-mix(in srgb, var(--_fg) 5%, var(--_card));
-    --_hover: color-mix(in srgb, var(--_fg) 3.5%, transparent);
+    --_line: color-mix(in srgb, var(--_fg) 12%, transparent);
+    --_line-control: color-mix(in srgb, var(--_fg) 16%, transparent);
+    --_hover: color-mix(in srgb, var(--_fg) 4%, transparent);
+    --_hover-control: color-mix(in srgb, var(--_fg) 7%, transparent);
     /* A highlighter, the same in every theme, for filter matches. */
     --_mark: rgb(250 204 21 / 0.38);
 
-    --_cell-x: 0.875rem;
+    --_cell-x: 0.75rem;
     --_cell-y: 0.5625rem;
+    --_head-height: 2.5rem;
+    --_head-bg: transparent;
 
     display: block;
     margin-block: 1.5rem;
     color: var(--_fg);
     font: inherit;
     font-size: 0.875rem;
-    line-height: 1.45;
+    line-height: 1.43;
 }
 
 :host([hidden]),
@@ -49,114 +52,187 @@ export const TABLE_CSS = /* css */ `
     box-sizing: border-box;
 }
 
-.frame {
+.root {
     container-type: inline-size;
-    overflow: hidden;
-    border: 1px solid var(--_line);
-    border-radius: calc(var(--_radius) + 0.25rem);
-    background: var(--_card);
-}
-
-/* Toolbar: the title on the left, the row count and the filter on the right -------------- */
-
-.toolbar {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem 0.75rem;
-    padding: 0.625rem 0.625rem 0.625rem var(--_cell-x);
-    border-bottom: 1px solid var(--_line-soft);
 }
 
 .title {
-    flex: 1 1 auto;
-    min-width: 0;
-    font-size: 0.9375rem;
+    margin-bottom: 0.75rem;
+    font-size: 1rem;
     font-weight: 600;
-    letter-spacing: -0.006em;
+    letter-spacing: -0.01em;
     overflow-wrap: anywhere;
 }
 
-/* Without a title, the count takes its place on the left. */
-.toolbar:not(.titled) .count {
-    margin-right: auto;
+/* Controls ------------------------------------------------------------------------------- */
+
+.toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.75rem;
 }
 
-.count {
-    color: var(--_muted-fg);
-    font-size: 0.75rem;
-    font-variant-numeric: tabular-nums;
-    white-space: nowrap;
-}
-
-.search {
-    position: relative;
-    flex: 0 1 14rem;
-    min-width: 9rem;
-}
-
-.search svg {
-    position: absolute;
-    top: 50%;
-    left: 0.5625rem;
-    width: 0.875rem;
-    height: 0.875rem;
-    transform: translateY(-50%);
-    color: var(--_muted-fg);
-    pointer-events: none;
-}
-
-.search input {
-    width: 100%;
-    height: 1.875rem;
-    padding: 0 0.625rem 0 1.875rem;
-    border: 1px solid transparent;
-    border-radius: calc(var(--_radius) - 1px);
-    background: var(--_field);
+input,
+.button {
+    height: 2.25rem;
+    margin: 0;
+    border: 1px solid var(--_line-control);
+    border-radius: var(--_radius-control);
+    background: transparent;
     color: inherit;
     font: inherit;
-    font-size: 0.8125rem;
+    font-size: 0.875rem;
     outline: none;
     transition: border-color 120ms ease, background-color 120ms ease, box-shadow 120ms ease;
 }
 
-.search input::placeholder {
+input {
+    -webkit-appearance: none;
+    appearance: none;
+    flex: 0 1 24rem;
+    min-width: 0;
+    padding: 0 0.75rem;
+}
+
+input::placeholder {
     color: var(--_muted-fg);
+    opacity: 1;
 }
 
-.search input:hover {
-    border-color: var(--_line-soft);
+input::-webkit-search-decoration {
+    -webkit-appearance: none;
 }
 
-.search input:focus-visible {
-    border-color: color-mix(in srgb, var(--_ring) 60%, transparent);
-    background: var(--_card);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--_ring) 16%, transparent);
+.button {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+    padding: 0 0.875rem;
+    font-weight: 500;
+    text-decoration: none;
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+    -webkit-user-select: none;
 }
 
-.search input::-webkit-search-cancel-button {
+.button.small {
+    height: 2rem;
+    padding: 0 0.75rem;
+    font-size: 0.8125rem;
+}
+
+.button:hover,
+.button[aria-expanded="true"] {
+    background: var(--_hover-control);
+}
+
+input:focus-visible,
+.button:focus-visible {
+    border-color: var(--_ring);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--_ring) 30%, transparent);
+}
+
+.button:disabled {
+    background: transparent;
+    opacity: 0.5;
+    cursor: default;
+}
+
+/* On the right, with or without the filter box beside it. */
+.toolbar .button {
+    margin-left: auto;
+}
+
+.chevron {
+    width: 1rem;
+    height: 1rem;
+    margin-right: -0.25rem;
+    background: var(--_muted-fg);
+    ${iconStyle("chevron")}
+}
+
+/* The Columns menu ------------------------------------------------------------------------ */
+
+.menu {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+    min-width: 10rem;
+    max-width: min(20rem, calc(100vw - 1rem));
+    max-height: min(20rem, calc(100vh - 1rem));
+    padding: 0.25rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    border: 1px solid var(--_line);
+    border-radius: var(--_radius);
+    background: var(--_popover);
+    color: var(--_fg);
+    font-size: 0.875rem;
+    box-shadow: 0 4px 12px rgb(0 0 0 / 0.12);
+}
+
+.menu button {
+    display: flex;
+    width: 100%;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.375rem 0.75rem 0.375rem 0.5rem;
+    border: 0;
+    border-radius: calc(var(--_radius) - 0.25rem);
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    overflow-wrap: anywhere;
+    outline: none;
     cursor: pointer;
 }
 
-/* In a narrow note the filter gets a line of its own, the full width. */
-@container (max-width: 28rem) {
-    .titled .search {
-        flex-basis: 100%;
-    }
-    .toolbar:not(.titled) .search {
-        flex-grow: 1;
-    }
+.menu button::before {
+    content: "";
+    flex: none;
+    width: 1rem;
+    height: 1rem;
+    background: currentColor;
+    opacity: 0;
+    ${iconStyle("check")}
+}
+
+.menu button[aria-checked="true"]::before {
+    opacity: 1;
+}
+
+.menu button:hover,
+.menu button:focus-visible {
+    background: var(--_hover-control);
+}
+
+.menu button[aria-disabled="true"] {
+    background: none;
+    opacity: 0.5;
+    cursor: default;
 }
 
 /* Table ----------------------------------------------------------------------------------- */
 
+.frame {
+    overflow: hidden;
+    border: 1px solid var(--_line);
+    border-radius: var(--_radius);
+}
+
 .scroll {
-    max-height: var(--cdrm-table-max-height, 32rem);
+    max-height: var(--cdrm-table-max-height, none);
     overflow: auto;
-    overscroll-behavior: contain;
 }
 
 .scroll:focus-visible {
+    border-radius: calc(var(--_radius) - 1px);
     outline: 2px solid var(--_ring);
     outline-offset: -2px;
 }
@@ -167,15 +243,13 @@ table {
     border-spacing: 0;
 }
 
-thead th {
+th {
     position: sticky;
     top: 0;
     z-index: 1;
     padding: 0;
     border-bottom: 1px solid var(--_line);
-    background: var(--_card);
-    color: var(--_muted-fg);
-    font-size: 0.8125rem;
+    background: var(--_head-bg);
     font-weight: 500;
     text-align: left;
     white-space: nowrap;
@@ -187,66 +261,85 @@ td.numeric {
     font-variant-numeric: tabular-nums;
 }
 
+/* A first column of numbers is usually an index: no wider than it needs, so it isn't pushed away
+   from the table's edge. */
+th.numeric:first-child {
+    width: 1%;
+}
+
 th button {
     display: inline-flex;
     width: 100%;
+    height: var(--_head-height);
     align-items: center;
-    gap: 0.3125rem;
-    padding: 0.5625rem var(--_cell-x);
+    gap: 0.375rem;
+    padding: 0 var(--_cell-x);
     border: 0;
     background: none;
     color: inherit;
     font: inherit;
     text-align: inherit;
     cursor: pointer;
-    transition: color 120ms ease;
 }
 
+/* Before the label, so the label lines up with the numbers under it. */
 th.numeric button {
     flex-direction: row-reverse;
 }
 
-th button:hover,
-th[aria-sort] button {
-    color: var(--_fg);
-}
-
 th button:focus-visible {
+    border-radius: var(--_radius-control);
     outline: 2px solid var(--_ring);
     outline-offset: -2px;
-    border-radius: calc(var(--_radius) - 2px);
 }
 
-.arrow {
-    display: inline-flex;
+.sort {
     flex: none;
-    width: 0.8125rem;
-    height: 0.8125rem;
+    width: 0.875rem;
+    height: 0.875rem;
+    background: currentColor;
     opacity: 0;
-    transition: opacity 120ms ease, transform 160ms ease;
+    transition: opacity 120ms ease;
+    ${iconStyle("unsorted")}
 }
 
-th button:hover .arrow,
-th button:focus-visible .arrow {
-    opacity: 0.45;
+th button:hover .sort,
+th button:focus-visible .sort {
+    opacity: 0.5;
 }
 
-th[aria-sort] .arrow {
+/* Nothing hovers on a touch screen, so the headings say they can be tapped. */
+@media (hover: none) {
+    .sort {
+        opacity: 0.5;
+    }
+}
+
+th[aria-sort] button .sort {
     opacity: 1;
 }
 
-th[aria-sort="descending"] .arrow {
-    transform: rotate(180deg);
+th[aria-sort="ascending"] .sort {
+    ${iconStyle("ascending")}
+}
+
+th[aria-sort="descending"] .sort {
+    ${iconStyle("descending")}
 }
 
 td {
     padding: var(--_cell-y) var(--_cell-x);
-    border-bottom: 1px solid var(--_line-soft);
-    vertical-align: top;
+    vertical-align: middle;
 }
 
-tbody tr:last-child td {
-    border-bottom: 0;
+tr + tr > td {
+    border-top: 1px solid var(--_line);
+}
+
+/* A number, date or name stays on one line; the table scrolls sideways if it must. */
+td.numeric,
+td.short {
+    white-space: nowrap;
 }
 
 @media (hover: hover) {
@@ -258,7 +351,7 @@ tbody tr:last-child td {
 td.empty-cell::after {
     content: "—";
     color: var(--_muted-fg);
-    opacity: 0.45;
+    opacity: 0.5;
 }
 
 mark {
@@ -267,97 +360,69 @@ mark {
     color: inherit;
 }
 
-/* States and footers ---------------------------------------------------------------------- */
-
 .notice {
-    padding: 2rem var(--_cell-x);
+    padding: 2.25rem var(--_cell-x);
     color: var(--_muted-fg);
     text-align: center;
 }
 
-.more {
-    display: flex;
-    justify-content: center;
-    padding: 0.5rem;
-    border-top: 1px solid var(--_line-soft);
-    background: var(--_wash);
-}
-
-.more button {
-    padding: 0.3125rem 0.875rem;
-    border: 1px solid var(--_line);
-    border-radius: calc(var(--_radius) - 1px);
-    background: var(--_card);
-    color: inherit;
-    font: inherit;
-    font-size: 0.75rem;
-    font-weight: 500;
-    cursor: pointer;
-    transition: border-color 120ms ease;
-}
-
-.more button:hover {
-    border-color: color-mix(in srgb, var(--_fg) 22%, var(--_card));
-}
-
-.more button:focus-visible {
-    outline: 2px solid var(--_ring);
-    outline-offset: 1px;
-}
-
-.dataset-footer {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    justify-content: space-between;
-    gap: 0.25rem 1rem;
-    padding: 0.4375rem 0.5rem 0.4375rem var(--_cell-x);
-    border-top: 1px solid var(--_line-soft);
-    background: var(--_wash);
-    color: var(--_muted-fg);
-    font-size: 0.75rem;
-    font-variant-numeric: tabular-nums;
-}
-
-.open-full {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.375rem;
-    margin-left: auto;
-    padding: 0.25rem 0.5rem;
-    border-radius: calc(var(--_radius) - 2px);
-    color: var(--_fg);
-    font-weight: 500;
-    text-decoration: none;
-    transition: background-color 120ms ease;
-}
-
-.open-full svg {
-    width: 0.8125rem;
-    height: 0.8125rem;
-    color: var(--_muted-fg);
-}
-
-.open-full:hover {
-    background: color-mix(in srgb, var(--_fg) 6%, transparent);
-}
-
-.open-full:focus-visible {
-    outline: 2px solid var(--_ring);
-    outline-offset: 0;
-}
+/* Under the table ------------------------------------------------------------------------- */
 
 .errors {
-    margin: 0;
-    padding: 0.625rem var(--_cell-x) 0.625rem calc(var(--_cell-x) + 1.125rem);
-    border-top: 1px solid color-mix(in srgb, var(--_danger) 25%, var(--_card));
-    background: color-mix(in srgb, var(--_danger) 7%, var(--_card));
+    margin: 0.75rem 0 0;
+    padding: 0 0 0 1.125rem;
     color: var(--_danger);
-    font-size: 0.75rem;
+    font-size: 0.8125rem;
 }
 
 .errors li + li {
     margin-top: 0.125rem;
+}
+
+/* The space above belongs to what's in it, so an empty footer takes none. */
+.footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    column-gap: 1rem;
+    color: var(--_muted-fg);
+    font-size: 0.8125rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.footer > * {
+    margin-top: 0.75rem;
+}
+
+.actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-left: auto;
+}
+
+.actions .button {
+    color: var(--_fg);
+}
+
+.page {
+    margin-right: 0.25rem;
+    white-space: nowrap;
+}
+
+@media (pointer: coarse) {
+    /* Safari on iOS zooms the page into a field with smaller text. */
+    input {
+        font-size: 1rem;
+    }
+    .button.small {
+        height: 2.25rem;
+    }
+    .menu button {
+        padding-block: 0.5625rem;
+    }
 }
 
 .visually-hidden {
@@ -376,16 +441,17 @@ mark {
 }
 
 @media print {
-    .search,
-    .count,
-    .more {
+    .toolbar,
+    .actions,
+    .sort,
+    .count:not(.partial) {
         display: none !important;
     }
     .scroll {
         max-height: none;
         overflow: visible;
     }
-    thead th {
+    th {
         position: static;
     }
 }

@@ -201,11 +201,13 @@ export interface InitOutput {
     readonly ffi_conundrum_lang_rustbuffer_from_bytes: (a: number, b: number, c: number) => void;
     readonly ffi_conundrum_lang_rustbuffer_reserve: (a: number, b: number, c: bigint, d: number) => void;
     readonly ffi_conundrum_lang_uniffi_contract_version: () => number;
+    readonly uniffi_conundrum_lang_checksum_func_invalidate_dataset: () => number;
     readonly uniffi_conundrum_lang_checksum_func_register_dataset: () => number;
     readonly uniffi_conundrum_lang_checksum_func_register_dataset_csv: () => number;
     readonly uniffi_conundrum_lang_checksum_func_registered_dataset_names: () => number;
     readonly uniffi_conundrum_lang_checksum_func_remove_dataset: () => number;
     readonly uniffi_conundrum_lang_checksum_func_split_biblatex_to_raw_strings: () => number;
+    readonly uniffi_conundrum_lang_fn_func_invalidate_dataset: (a: number, b: number) => void;
     readonly uniffi_conundrum_lang_fn_func_register_dataset: (a: number, b: number) => void;
     readonly uniffi_conundrum_lang_fn_func_register_dataset_csv: (a: number, b: number, c: number) => void;
     readonly uniffi_conundrum_lang_fn_func_registered_dataset_names: (a: number, b: number) => void;
