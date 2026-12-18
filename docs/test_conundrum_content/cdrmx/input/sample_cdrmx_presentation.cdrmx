@@ -17,7 +17,7 @@ $$
 \lim_{x \to 0} f \left( x \right)  = \frac{f \left( x + h \right) - f \left( x \right)}{h}
 $$
 
-A derivative is the rate of change of $y$ as $x \to 0$ 
+A derivative is the rate of change of $y$ as $x \to 0$
 </CDRMXSlide>
 <CDRMXSlide centerContent>
 ### What is an integral?
@@ -30,14 +30,14 @@ Taking the sum of the derivatives between $x_1$ and $x_2$ of $f$ gives $\int_{x_
 </CDRMXSlide>
 <CDRMXSlide>
 <Grid medium={2} gapX="medium">
-<Container>
+<Container centerContent>
 ### What is a derivative?
 
 $$
 \lim_{x \to 0} f \left( x \right)  = \frac{f \left( x + h \right) - f \left( x \right)}{h}
 $$
 
-A derivative is the rate of change of $y$ as $x \to 0$ 
+A derivative is the rate of change of $y$ as $x \to 0$
 </Container>
 <Container contain centerContent>
 <SurfacePlot maxWidth="none" maxHeight="small" z={(x, y) => x ** 2 - y ** 2} theme="viridis" contours />

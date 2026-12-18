@@ -707,8 +707,10 @@ export interface PlotThemeProps {
  * invalidate the cache):
  * 
  * - `id`: makes the plot a numbered figure (`Figure n`) that `FigRef` can reference.
- * - `caption`: text, or markdown, under the plot.
- * - `title`, `xLabel`, `yLabel`, `zLabel`: off unless given.
+ * - `caption`: Conundrum (markdown, math, …) under the plot.
+ * - `title`: Conundrum above the plot, rendered like the caption rather than by Plotly, so math
+ * and emphasis work.
+ * - `xLabel`, `yLabel`, `zLabel`: off unless given.
  * - `height` in pixels, `legend` (shown for more than one series by default), `grid`
  * (default true), `logX`, `logY`.
  * - Axis scale: `equalAxes` (one unit is the same length on every axis), `yScale` and `zScale`
@@ -727,7 +729,10 @@ export interface PlotCommonProps {
 	/** The figure's zero based index, when it has an `id`. */
 	figure_index?: number;
 	caption?: Children;
-	title?: string;
+	/** The title, compiled as Conundrum. */
+	title?: Children;
+	/** The title as written, for descriptions. */
+	title_source?: string;
 	x_label?: string;
 	y_label?: string;
 	z_label?: string;
