@@ -3591,6 +3591,9 @@
     container-type: inline-size;
     container-name: mdx cdrm;
   }
+  & .cdrm-equation-label {
+    display: none;
+  }
   & :is(h1, h2, h3, h4, h5, h6) {
     --cdrmx-heading-size: 1rem;
     --text-lg: var(--cdrmx-heading-size);
