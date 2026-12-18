@@ -1,5 +1,32 @@
 # Changelog
 
+## 0.1.14 (2026-12-18)
+
+### Features
+
+- plain data table design, pages, column menu and hide prop (26cab22)
+- presentation-only styles under .cdrmx-presentation (caf08e3)
+- cleaner, more modern table styles (8fc27ef)
+- preview and full-table view API (4c73923)
+- load a dataset by URL, show the first rows (c41aed1)
+- rows limit, and library datasets load by URL (35cc3fd)
+- plots and tables find library datasets by URL (6c0ac68)
+- ask the host for datasets, cached under a byte budget (86bcad3)
+- read CSV and TSV with Polars (bffbead)
+
+### Fixes
+
+- release state locks before rendering children (a68e272)
+- release state locks before rendering children (9507d2d)
+- compile titles as Conundrum; fit plots on CDRMX slides (610953a)
+
+### Other changes
+
+- chore: rebuild web assets and wasm, regenerate types, update presentation styles (92fddd1)
+- Create test renderer for working with the UI without 2 hour builds (8da470e)
+- chore(db): whisper-rs is stale; make it an optional transcription feature (d2eb3bf)
+- Update readme (f999994)
+
 ## 0.1.13 (2026-12-15)
 
 ### Features

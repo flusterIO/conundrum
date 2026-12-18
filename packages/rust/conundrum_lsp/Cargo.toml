@@ -14,14 +14,14 @@ miette = "7.6.0"
 # `default-features = false` on every `conundrum_lang` line (Cargo merges them): no UniFFI
 # bindings, since Fluster's Helix library embeds this crate beside ConundrumSwift (see
 # conundrum_lang's `uniffi` feature).
-conundrum_lang = { path = "../conundrum/", features = ["wasm"], version = "0.1.13", default-features = false }
+conundrum_lang = { path = "../conundrum/", features = ["wasm"], version = "0.1.14", default-features = false }
 winnow = { workspace = true }
 tree-sitter = { version = "0.26.7" }
 
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
 tokio = { version = "1.0", features = ["full"] }
 # No `db`: the server only needs the Rhai engine, and it's embedded in Fluster's iOS editor.
-conundrum_lang = { path = "../conundrum/", version = "0.1.13", default-features = false }
+conundrum_lang = { path = "../conundrum/", version = "0.1.14", default-features = false }
 tower-lsp = "0.20.0"
 regex = { workspace = true }
 serde = { workspace = true }
@@ -29,11 +29,11 @@ serde_json = "1"
 # Same features as conundrum_lang's, so both use one Rhai build.
 # `metadata`: function signatures for completion.
 rhai = { version = "1", features = ["sync", "no_time", "metadata"] }
-tree-sitter-conundrum = { path = "../tree_sitter_conundrum", version = "0.1.13" }
+tree-sitter-conundrum = { path = "../tree_sitter_conundrum", version = "0.1.14" }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
 tokio = { version = "1.50.0", features = ["io-util", "macros", "rt", "sync"] }
-conundrum_lang = { path = "../conundrum/", features = ["wasm"], version = "0.1.13", default-features = false }
+conundrum_lang = { path = "../conundrum/", features = ["wasm"], version = "0.1.14", default-features = false }
 
 
 [[bin]]
