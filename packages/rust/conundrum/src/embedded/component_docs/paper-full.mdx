@@ -1,0 +1,66 @@
+## Paper
+
+Embed a page of a note's paper, your handwriting and sketches, as an image with the `<Paper />{:tsx}` component. On its own it shows the first page of the note it's written in; `note` and `page` choose another.
+
+````tsx
+<Paper note="free-body-diagrams" page={2} title="Block on a ramp" />
+````
+
+
+### Properties
+
+| Property | Description |
+| --- | --- |
+| `note` | The `id` in the front matter of the note whose paper to show. Defaults to the current note. |
+| `page` | The page's number. The first page is 1, which is the default. |
+| `title` | Shown above the page. Screen readers also use it to describe the page. |
+| `caption` | Shown below the page. It can contain Conundrum, like math or a citation. |
+| `cover` | On a slide, fill the space and crop the page to it, instead of showing all of it. |
+
+`Paper` also takes the sizable properties (`Sizable??`), like `maxWidth`, `sidebar` and `border`:
+
+```tsx
+<Paper page={3} maxWidth="medium" border rounded="medium" caption="The forces on the block, before friction." />
+```
+
+### Choosing a note
+
+To show another note's paper, give that note an `id` in its front matter:
+
+```md
+---
+id: free-body-diagrams
+---
+```
+
+Then name it with `note="free-body-diagrams"`. A note doesn't need an `id` to show its own paper.
+
+### Keeping up with your drawing
+
+The page is drawn when the note is shown, so it's always the current drawing, not a copy. It's dark ink on white in light mode, and light ink on dark gray in dark mode.
+
+`page` is a position: if you reorder a note's pages, `page={2}` shows whichever page is second now. If there's no such note or page, the image is missing and its title is shown in its place.
+
+### On a slide
+
+In a presentation the whole page always shows, as large as fits. On its own it fills the slide; beside other content it makes room for it:
+
+```tsx
+<CDRMXSlide>
+## Block on a ramp
+
+<Grid columns={2}>
+<Paper page={2} />
+<Container>
+- Gravity pulls it down the ramp
+- Friction holds it back
+</Container>
+</Grid>
+</CDRMXSlide>
+```
+
+Add `cover` to fill the space instead, cropping whatever doesn't fit.
+
+### In other formats
+
+Exported to Markdown, the component becomes its title and caption, `✏️ Block on a ramp`. Without a title, that's `✏️ Paper, page 2`.

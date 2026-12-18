@@ -52,6 +52,8 @@ use crate::{
 pub struct Image {
     pub sizable: Option<SizablePropsGroup>,
     pub src: ConundrumString,
+    /// Shown above the image. Set by components that show their own image, like `Paper`.
+    pub title: Option<ConundrumString>,
     pub caption: Option<Children>,
     pub caption_left: Option<ConundrumBoolean>,
     pub caption_right: Option<ConundrumBoolean>,
@@ -72,8 +74,10 @@ impl HTMLTemplatePossiblyRepresentable<AnyImageHtmlTemplate> for Image {
             Some(caption) => Some(caption.render(Arc::clone(&state))?),
             None => None,
         };
-        if let Some(caption) = figure_caption_html(self.figure_index, rendered_caption.as_deref()) {
+        let caption = figure_caption_html(self.figure_index, rendered_caption.as_deref());
+        if caption.is_some() || self.title.is_some() {
             Ok(AnyImageHtmlTemplate::WithCaption(ImageHtmlTemplateWithCaption { caption,
+                                                                                 title: self.title.clone(),
                                                                                  figure_id: self.figure_id
                                                                                                 .as_ref()
                                                                                                 .map(|id| figure_dom_id(&id.0)),
@@ -120,6 +124,14 @@ impl HTMLTemplatePossiblyRepresentable<AnyImageHtmlTemplate> for Image {
 }
 
 impl Image {
+    /// The `caption` property: Conundrum content, written as content or as a string.
+    pub fn caption_from_props(props: &ConundrumObject, state: &ArcState) -> Option<Children> {
+        Children::from_jsx_props(props, "caption").ok().or_else(|| {
+            ConundrumString::from_jsx_props(props, "caption").ok()
+                                                             .and_then(|s| s.to_children(Arc::clone(state)).ok())
+        })
+    }
+
     /// The `src` for the page: a library name or path (`src="diagram"`) becomes the host's asset
     /// URL when it has an asset library (Fluster's images), and anything else is used as written.
     pub fn html_src(&self, state: &ArcState) -> ConundrumString {
@@ -206,14 +218,7 @@ impl ConundrumComponent for Image {
                 })?;
         let alt = ConundrumString::from_jsx_props(&props, "alt").ok();
         let sizable = SizablePropsGroup::from_jsx_props(&props, "").ok();
-        let caption = match Children::from_jsx_props(&props, "caption") {
-            Ok(r) => Some(r),
-            Err(_) => {
-                ConundrumString::from_jsx_props(&props, "caption").map(|s| s.to_children(Arc::clone(&state)).ok())
-                                                                  .ok()
-                                                                  .flatten()
-            }
-        };
+        let caption = Self::caption_from_props(&props, &state);
         let caption_left = ConundrumBoolean::from_jsx_props(&props, "captionLeft").ok();
         let caption_right = ConundrumBoolean::from_jsx_props(&props, "captionRight").ok();
         let contain = ConundrumBoolean::from_jsx_props(&props, "contain").ok();
@@ -234,6 +239,7 @@ impl ConundrumComponent for Image {
                    contain,
                    cover,
                    src,
+                   title: None,
                    alt,
                    id })
     }

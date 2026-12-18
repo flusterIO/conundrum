@@ -90,6 +90,9 @@ pub enum EmbeddableComponentId {
     #[serde(rename = "model")]
     #[strum(to_string = "model")]
     Model,
+    #[serde(rename = "paper")]
+    #[strum(to_string = "paper")]
+    Paper,
     #[serde(rename = "logic")]
     #[strum(to_string = "logic")]
     Logic,

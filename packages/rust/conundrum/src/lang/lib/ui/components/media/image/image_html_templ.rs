@@ -10,6 +10,7 @@ use crate::{
 /// ```askama
 /// <img
 /// src="{{src | safe}}"
+/// {% if let Some(alt) = alt %}alt="{{alt}}"{% endif %}
 /// class="{{tw_merge!("cdrm-image max-h-full max-w-full", self.sizable.as_class(crate::lang::lib::ui::shared_props::sizable::SizablePropsOutputTarget::Image), self.get_object_fit_class()) | safe}}"
 /// id="{{id | safe}}"
 /// ></img>

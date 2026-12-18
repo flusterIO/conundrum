@@ -21,6 +21,7 @@ pub mod line_plot_3d;
 pub mod logic;
 pub mod table;
 pub mod model;
+pub mod paper;
 pub mod pie_chart;
 pub mod quote;
 pub mod scatter_plot;

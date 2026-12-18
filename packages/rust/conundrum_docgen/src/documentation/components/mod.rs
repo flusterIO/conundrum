@@ -194,6 +194,7 @@ component_pages! {
     LocalVideo => VideoPage, "components/video.md";
     Audio => AudioPage, "components/audio.md";
     Model => ModelPage, "components/model.md";
+    Paper => PaperPage, "components/paper.md";
     Logic => LogicPage, "components/logic.md";
     FigRef => FigRefPage, "components/fig-ref.md";
     LinePlot => LinePlotPage, "components/line-plot.md";

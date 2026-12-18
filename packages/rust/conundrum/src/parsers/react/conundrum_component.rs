@@ -35,6 +35,7 @@ use crate::{
                 image::image::Image,
                 audio::audio_component::AudioComponent,
                 model3d::model_component::ModelComponent,
+                paper::paper_component::PaperComponent,
                 video::{
                     local_video::local_video_component::LocalVideoComponent,
                     youtube::youtube_component::YoutubeComponent,
@@ -89,6 +90,7 @@ pub enum ConundrumComponentType {
     LocalVideo(LocalVideoComponent),
     Audio(AudioComponent),
     Model(ModelComponent),
+    Paper(PaperComponent),
     // Computation
     Logic(LogicComponent),
     Table(TableComponent),
@@ -128,6 +130,9 @@ impl ConundrumComponentType {
             ConundrumComponentType::LocalVideo(_) => true,
             ConundrumComponentType::Audio(_) => true,
             ConundrumComponentType::Model(_) => true,
+            ConundrumComponentType::Paper(p) => {
+                !p.image.sizable.as_ref().is_some_and(|s| s.inline.is_some_and(|b| b.0))
+            }
             ConundrumComponentType::Logic(l) => l.is_block_level(),
             ConundrumComponentType::Table(_) => true,
             ConundrumComponentType::FigRef(_) => false,
@@ -173,6 +178,7 @@ impl HtmlJsComponentResult for ConundrumComponentType {
             ConundrumComponentType::LocalVideo(s) => s.to_html_js_component(res),
             ConundrumComponentType::Audio(s) => s.to_html_js_component(res),
             ConundrumComponentType::Model(s) => s.to_html_js_component(res),
+            ConundrumComponentType::Paper(s) => s.to_html_js_component(res),
             ConundrumComponentType::Logic(s) => s.to_html_js_component(res),
             ConundrumComponentType::Table(s) => s.to_html_js_component(res),
             ConundrumComponentType::FigRef(s) => s.to_html_js_component(res),
@@ -213,6 +219,7 @@ impl PlainTextComponentResult for ConundrumComponentType {
             ConundrumComponentType::LocalVideo(s) => s.to_plain_text(res),
             ConundrumComponentType::Audio(s) => s.to_plain_text(res),
             ConundrumComponentType::Model(s) => s.to_plain_text(res),
+            ConundrumComponentType::Paper(s) => s.to_plain_text(res),
             ConundrumComponentType::Logic(s) => s.to_plain_text(res),
             ConundrumComponentType::Table(s) => s.to_plain_text(res),
             ConundrumComponentType::FigRef(s) => s.to_plain_text(res),
@@ -253,6 +260,7 @@ impl MarkdownComponentResult for ConundrumComponentType {
             ConundrumComponentType::LocalVideo(s) => s.to_markdown(res),
             ConundrumComponentType::Audio(s) => s.to_markdown(res),
             ConundrumComponentType::Model(s) => s.to_markdown(res),
+            ConundrumComponentType::Paper(s) => s.to_markdown(res),
             ConundrumComponentType::Logic(s) => s.to_markdown(res),
             ConundrumComponentType::Table(s) => s.to_markdown(res),
             ConundrumComponentType::FigRef(s) => s.to_markdown(res),
@@ -293,6 +301,7 @@ impl ConundrumComponentResult for ConundrumComponentType {
             ConundrumComponentType::LocalVideo(s) => s.to_conundrum_component(res),
             ConundrumComponentType::Audio(s) => s.to_conundrum_component(res),
             ConundrumComponentType::Model(s) => s.to_conundrum_component(res),
+            ConundrumComponentType::Paper(s) => s.to_conundrum_component(res),
             ConundrumComponentType::Logic(s) => s.to_conundrum_component(res),
             ConundrumComponentType::Table(s) => s.to_conundrum_component(res),
             ConundrumComponentType::FigRef(s) => s.to_conundrum_component(res),

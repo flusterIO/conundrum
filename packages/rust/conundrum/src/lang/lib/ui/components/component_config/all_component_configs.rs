@@ -19,6 +19,7 @@ use crate::lang::lib::ui::components::{
     computation::logic::logic_config::logic_component_config,
     media::{
         audio::audio_config::audio_component_config, model3d::model_config::model_component_config,
+        paper::paper_config::paper_component_config,
         video::{local_video::video_config::video_component_config, youtube::youtube_config::youtube_component_config},
     },
 };
@@ -28,6 +29,7 @@ pub fn get_all_component_configs() -> Vec<ComponentConfig> {
                                            video_component_config(),
                                            audio_component_config(),
                                            model_component_config(),
+                                           paper_component_config(),
                                            logic_component_config(),
                                            figure_reference_component_config(),
                                            line_plot_component_config(),

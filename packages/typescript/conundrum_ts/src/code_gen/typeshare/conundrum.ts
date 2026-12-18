@@ -1437,6 +1437,8 @@ export interface HrWithChildrenResult {
 export interface Image {
 	sizable?: SizablePropsGroup;
 	src: ConundrumString;
+	/** Shown above the image. Set by components that show their own image, like `Paper`. */
+	title?: ConundrumString;
 	caption?: Children;
 	caption_left?: ConundrumBoolean;
 	caption_right?: ConundrumBoolean;
@@ -2118,6 +2120,49 @@ export interface OrderedListModel {
 }
 
 /**
+ * ## Paper
+ * 
+ * Embeds a page of a note's paper (the handwriting and sketches drawn in Fluster) as an image.
+ * 
+ * The compiler never sees the drawing. It writes the page's URL in the host's asset library, and
+ * the host draws the page when the browser asks for it (see `docs/provider_api.md`):
+ * 
+ * ```text
+ * <base>paper/<note>/<page>?appearance=<light|dark>
+ * ```
+ * 
+ * `Paper` is an [`Image`] with that URL, so everything built around images applies to it too.
+ * 
+ * The full user-facing documentation lives in `embedded/component_docs/paper-full.mdx` and is
+ * registered through [`paper_component_config`](super::paper_config::paper_component_config).
+ * 
+ * ### Properties
+ * 
+ * - `note` (optional): the `id` in the front matter of the note whose paper to show. Defaults to
+ * the note being compiled.
+ * - `page` (optional): the page's number, from 1. Defaults to 1.
+ * - `title` (optional): shown above the page, and its description for screen readers.
+ * - `caption` (optional): shown below the page.
+ * - `cover` and `contain` (optional): as for [`Image`]. On a slide the whole page shows unless it's
+ * `cover`.
+ * - Any sizable property.
+ * 
+ * ### Example
+ * 
+ * ```tsx
+ * <Paper note="free-body-diagrams" page={2} title="Block on a ramp" maxWidth="large" />
+ * ```
+ */
+export interface PaperComponent {
+	/** The page's number, from 1. */
+	page: number;
+	/** Why the page can't be shown, when its URL couldn't be made. */
+	problem?: string;
+	/** The image the page is shown with. Its `src` is empty when there's a `problem`. */
+	image: Image;
+}
+
+/**
  * The goal with these modifiers is to have a few different compile targets
  * (markdown, mdx, jsx, eventually straight to html/js, and then to an AST that
  * can be handled by other UI ecosystems), and these modifiers is how we can
@@ -2212,6 +2257,7 @@ export enum EmbeddableComponentName {
 	LocalVideo = "Video",
 	Audio = "Audio",
 	Model = "Model",
+	Paper = "Paper",
 	Logic = "Logic",
 	Table = "Table",
 	/** The original name of `LinePlot`. */
@@ -2424,6 +2470,7 @@ export type ConundrumComponentType =
 	| { tag: "LocalVideo", content: LocalVideoComponent }
 	| { tag: "Audio", content: AudioComponent }
 	| { tag: "Model", content: ModelComponent }
+	| { tag: "Paper", content: PaperComponent }
 	| { tag: "Logic", content: LogicComponent }
 	| { tag: "Table", content: TableComponent }
 	| { tag: "LinePlot", content: LinePlot }
@@ -2632,6 +2679,8 @@ export interface TableComponent {
 	delimiter?: string;
 	no_header: boolean;
 	no_filter: boolean;
+	/** Names of the columns hidden at first. The reader can show them from the Columns menu. */
+	hide: string[];
 	/**
 	 * The most rows to show. 20 for a dataset ([`DEFAULT_DATASET_TABLE_ROWS`]); every row for CSV
 	 * written in the note unless set.
@@ -3141,6 +3190,7 @@ export enum EmbeddableComponentId {
 	LocalVideo = "video",
 	Audio = "audio",
 	Model = "model",
+	Paper = "paper",
 	Logic = "logic",
 	Table = "table",
 	FigRef = "figure-reference",

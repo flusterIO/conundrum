@@ -155,6 +155,8 @@ impl ConundrumCompileTarget {
 
 #[derive(Debug, Clone, Serialize)]
 pub struct ParseState {
+    /// The host's own id for the note being compiled (`ParseConundrumOptions::note_id`).
+    pub note_id: Option<String>,
     pub data: MdxParsingResult,
     pub bib: CitationList,
     // TODO: Convert this to a map. Allow users to pass things in as a list of enums, but it
@@ -200,6 +202,7 @@ pub struct ParseState {
 impl Default for ParseState {
     fn default() -> Self {
         Self {
+            note_id: None,
             data: Default::default(),
             bib: Default::default(),
             modifiers: Default::default(),

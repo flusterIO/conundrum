@@ -39,6 +39,7 @@ use crate::{
                 image::image::Image,
                 audio::audio_component::AudioComponent,
                 model3d::model_component::ModelComponent,
+                paper::paper_component::PaperComponent,
                 video::{
                     local_video::local_video_component::LocalVideoComponent,
                     youtube::youtube_component::YoutubeComponent,
@@ -163,6 +164,10 @@ lazy_static! {
         m.insert(EmbeddableComponentId::Model.to_string(),
                  Box::new(|props, children, state| {
                      ModelComponent::from_props(props, children, state).map(ConundrumComponentType::Model)
+                 }));
+        m.insert(EmbeddableComponentId::Paper.to_string(),
+                 Box::new(|props, children, state| {
+                     PaperComponent::from_props(props, children, state).map(ConundrumComponentType::Paper)
                  }));
         m.insert(EmbeddableComponentId::Table.to_string(),
                  Box::new(|props, children, state| {

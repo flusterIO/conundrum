@@ -130,7 +130,8 @@ pub fn run_conundrum_with(opts: ParseConundrumOptions,
                           configure: impl FnOnce(&mut ParseState))
                           -> ConundrumResult<MdxParsingResult> {
     let response_data = MdxParsingResult::from_initial_mdx_content(&opts.content);
-    let state = Arc::new(RwLock::new(ParseState { data: response_data.clone(),
+    let state = Arc::new(RwLock::new(ParseState { note_id: opts.note_id.clone(),
+                                                  data: response_data.clone(),
                                                   bib: CitationList::default(),
                                                   modifiers: opts.modifiers.clone(),
                                                   eq_count: 0,

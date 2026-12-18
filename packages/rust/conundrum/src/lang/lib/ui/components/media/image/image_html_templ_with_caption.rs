@@ -1,5 +1,8 @@
-use crate::lang::lib::ui::{
-    components::media::image::image_html_templ::ImageHtmlTemplate, shared_props::sizable::SizablePropsGroup,
+use crate::{
+    lang::lib::ui::{
+        components::media::image::image_html_templ::ImageHtmlTemplate, shared_props::sizable::SizablePropsGroup,
+    },
+    parsers::conundrum::logic::string::conundrum_string::ConundrumString,
 };
 use askama::Template;
 use tw_merge::*;
@@ -11,17 +14,21 @@ use tw_merge::*;
 /// {% if let Some(figure_id) = figure_id %}id="{{figure_id}}"{% endif %}
 /// class="{{tw_merge!("cdrm-image-figure w-fit flex flex-col justify-center items-center gap-y-2 overflow-hidden", self.sizable.as_class(crate::lang::lib::ui::shared_props::sizable::SizablePropsOutputTarget::ImageParent)) | safe}}"
 /// >
+/// {% if let Some(title) = title %}<div class="cdrm-image-title w-full text-center font-semibold">{{title}}</div>{% endif %}
 /// <img
 /// src="{{self.img_templ.src | safe}}"
+/// {% if let Some(alt) = self.img_templ.alt %}alt="{{alt}}"{% endif %}
 /// class="{{tw_merge!("cdrm-image max-h-full max-w-full w-full h-auto object-contain", self.sizable.as_class(crate::lang::lib::ui::shared_props::sizable::SizablePropsOutputTarget::ImageNested), match self.cover {
 /// true => "object-cover",
 /// false => "object-contain"
 /// }) | safe}}"
 /// id="{{self.img_templ.id | safe}}"
 /// ></img>
+/// {% if let Some(caption) = caption %}
 /// <div class="cdrm-image-caption w-full text-sm {{self.get_caption_text_alignment_class()}} [&>img]:w-full [&>img]:h-auto">
 /// {{caption | safe}}
 /// </div>
+/// {% endif %}
 /// </div>
 /// ```
 #[derive(Template)]
@@ -29,8 +36,10 @@ use tw_merge::*;
 pub struct ImageHtmlTemplateWithCaption {
     pub img_templ: ImageHtmlTemplate,
     pub sizable: SizablePropsGroup,
+    /// Shown above the image, as plain text.
+    pub title: Option<ConundrumString>,
     /// The rendered caption, with its `Figure n` label when the image is a numbered figure.
-    pub caption: String,
+    pub caption: Option<String>,
     /// The DOM id of a numbered figure, for `FigRef` links.
     pub figure_id: Option<String>,
     pub caption_left: bool,
