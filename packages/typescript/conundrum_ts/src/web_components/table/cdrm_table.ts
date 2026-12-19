@@ -12,7 +12,7 @@
  * <cdrm-table caption="Trials" csv="trial,speed (m/s)&#10;1,3.2&#10;2,4.1"></cdrm-table>
  * ```
  *
- * Attributes (`delimiter` and `no-header` apply to CSV only):
+ * Attributes (`delimiter`, `no-header` and `columns` apply to CSV only):
  * - `csv`: the CSV text. Without it, the element's own text content is read instead, so
  *   `<cdrm-table>trial,speed …</cdrm-table>` works too.
  * - `src`: a URL to read the CSV from. With `rows`, only the top of it is downloaded, and a link
@@ -22,6 +22,8 @@
  * - `no-header`: the first row is data, not column names.
  * - `caption`: a title above the table, also its accessible name.
  * - `no-filter`: only the table, without the filter box and the Columns menu above it.
+ * - `columns`: names of the only columns to show, in that order, written like `hide`. The table
+ *   doesn't have the others: they aren't in the Columns menu, and the filter ignores them.
  * - `hide`: names of columns hidden at first, as a JSON list or separated by commas. They can be
  *   shown from the Columns menu, so it stays even with `no-filter`.
  * - `page-size`: rows on each page. 20 when omitted.
@@ -46,6 +48,7 @@ import {
     filterRows,
     matchRuns,
     parseCsvTable,
+    pickColumns,
     queryTerms,
     rowSummary,
     sortRows,
@@ -135,6 +138,7 @@ export class ConundrumTable extends ElementBase {
         "no-header",
         "caption",
         "no-filter",
+        "columns",
         "hide",
         "page-size",
     ];
@@ -304,7 +308,7 @@ export class ConundrumTable extends ElementBase {
         if (previous === next) {
             return;
         }
-        if (["csv", "src", "rows", "delimiter", "no-header"].includes(name)) {
+        if (["csv", "src", "rows", "delimiter", "no-header", "columns"].includes(name)) {
             this.dirty = true;
         }
         if (this.isConnected) {
@@ -382,7 +386,7 @@ export class ConundrumTable extends ElementBase {
                 }
                 this.loading = false;
                 this.totalRows = total;
-                this.setTable(table);
+                this.setTable(this.pickColumns(table));
                 this.render();
             });
             return;
@@ -394,8 +398,13 @@ export class ConundrumTable extends ElementBase {
             const { headers, rows, numericColumns } = this.markup;
             this.setTable({ headers, rows, numericColumns, errors: [] });
         } else {
-            this.setTable(parseCsvTable(this.csv, options));
+            this.setTable(this.pickColumns(parseCsvTable(this.csv, options)));
         }
+    }
+
+    /** Only the columns `columns` names, when it's set. */
+    private pickColumns(table: CsvTable): CsvTable {
+        return pickColumns(table, columnNames(this.getAttribute("columns")));
     }
 
     /** Shows a newly read table. The sort and hidden columns stay if its columns are the same. */

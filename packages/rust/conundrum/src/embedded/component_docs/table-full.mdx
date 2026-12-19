@@ -9,6 +9,7 @@ A data table from CSV. Click a column heading to sort by it, type in the filter 
 - `delimiter`: a one-character delimiter. Detected from the content when omitted.
 - `noHeader`: the first row is data, not column names.
 - `noFilter`: shows only the table, without the filter box and the Columns menu.
+- `columns`: the names of the only columns to show, in that order: `columns={["trial", "speed (m/s)"]}` or `columns="trial, speed (m/s)"`. The table leaves the others out completely, so they aren't in the Columns menu either. With `noHeader`, columns are named `Column 1`, `Column 2` and so on.
 - `hide`: the names of columns to hide at first: `hide={["id", "notes"]}` or `hide="id, notes"`. They can be shown from the Columns menu, which stays when `noFilter` is set.
 - `rows`: the most rows to show: `rows={50}`. A dataset table shows 20 unless set; CSV written in the note has every row.
 
@@ -32,6 +33,10 @@ In Fluster, a dataset table loads from your Assets → Data library and reads on
 
 ````tsx -- title="table-data-rows.cdrm"
 <Table data="experiment_1" rows={50} />
+````
+
+````tsx -- title="table-columns.cdrm"
+<Table data="experiment_1" columns={["trial", "speed"]} />
 ````
 
 ````tsx -- title="table-hide.cdrm"

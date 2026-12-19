@@ -39,9 +39,10 @@ fn empty_table_says_why() {
     assert!(html.contains("has no rows"), "{}", html);
 }
 
-/// The `hide` attribute, read back the way a browser would.
-fn hide_attribute(html: &str) -> String {
-    let start = html.find(" hide=\"").expect("a hide attribute") + 7;
+/// An attribute, read back the way a browser would.
+fn attribute(html: &str, name: &str) -> String {
+    let opening = format!(" {name}=\"");
+    let start = html.find(&opening).unwrap_or_else(|| panic!("No {name}: {html}")) + opening.len();
     let end = start + html[start..].find('"').unwrap();
     html[start..end].replace("&#34;", "\"").replace("&quot;", "\"").replace("&#38;", "&").replace("&amp;", "&")
 }
@@ -50,7 +51,7 @@ fn hide_attribute(html: &str) -> String {
 fn hide_names_the_columns_hidden_at_first() {
     for prop in ["hide={[\"b\", \"c d\"]}", "hide=\"b, c d\""] {
         let html = compile(&format!("<Table {prop}>\na,b,c d\n1,2,3\n</Table>\n"), ConundrumCompileTarget::Html);
-        assert_eq!(hide_attribute(&html), "[\"b\",\"c d\"]", "{}", html);
+        assert_eq!(attribute(&html, "hide"), "[\"b\",\"c d\"]", "{}", html);
         // They can be shown again, so their cells are still in the page.
         assert!(html.contains("1,2,3"), "{}", html);
     }
@@ -60,6 +61,31 @@ fn hide_names_the_columns_hidden_at_first() {
 #[test]
 fn hide_says_when_it_is_not_a_list_of_names() {
     let html = compile("<Table hide={[1, 2]}>\na,b\n1,2\n</Table>\n", ConundrumCompileTarget::Html);
+    assert!(html.contains("should be a list of column names"), "{}", html);
+}
+
+#[test]
+fn columns_names_the_only_columns() {
+    for prop in ["columns={[\"c d\", \"a\"]}", "columns=\"c d, a\""] {
+        let note = format!("<Table {prop}>\na,b,c d\n1,2,3\n4,5\n</Table>\n");
+        assert_eq!(attribute(&compile(&note, ConundrumCompileTarget::Html), "columns"), "[\"c d\",\"a\"]");
+        let markdown = compile(&note, ConundrumCompileTarget::Markdown);
+        assert!(markdown.contains("| c d | a |\n| --- | --- |\n| 3 | 1 |\n|  | 4 |"), "{}", markdown);
+        let text = compile(&note, ConundrumCompileTarget::PlainText);
+        assert!(text.contains("c d\ta\n3\t1"), "{}", text);
+    }
+    assert!(!compile(NOTE, ConundrumCompileTarget::Html).contains(" columns="));
+}
+
+#[test]
+fn columns_without_a_header_row_are_numbered() {
+    let markdown = compile("<Table noHeader columns=\"Column 2\">\n1,2\n3,4\n</Table>\n", ConundrumCompileTarget::Markdown);
+    assert!(markdown.contains("| Column 2 |\n| --- |\n| 2 |\n| 4 |"), "{}", markdown);
+}
+
+#[test]
+fn columns_says_when_it_is_not_a_list_of_names() {
+    let html = compile("<Table columns={[1, 2]}>\na,b\n1,2\n</Table>\n", ConundrumCompileTarget::Html);
     assert!(html.contains("should be a list of column names"), "{}", html);
 }
 

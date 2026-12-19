@@ -25,6 +25,8 @@ lazy_static! {
         map.insert(EmbeddableComponentName::EqRef, EmbeddableComponentId::EqRef);
         map.insert(EmbeddableComponentName::Toc, EmbeddableComponentId::Toc);
         map.insert(EmbeddableComponentName::Emoji, EmbeddableComponentId::Emoji);
+        map.insert(EmbeddableComponentName::Quote, EmbeddableComponentId::Quote);
+        map.insert(EmbeddableComponentName::Image, EmbeddableComponentId::Image);
         map.insert(EmbeddableComponentName::Color, EmbeddableComponentId::Color);
         map.insert(EmbeddableComponentName::Youtube, EmbeddableComponentId::Youtube);
         map.insert(EmbeddableComponentName::LocalVideo, EmbeddableComponentId::LocalVideo);

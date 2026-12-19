@@ -15,6 +15,7 @@
 
 ## Change guidance
 
+- Adding a component, or changing one's properties: follow `docs/creating_a_component.md` (from the repository root) step by step.
 - Keep core language and portable shared types independent of database implementation details. Put database-owned models and persistence in `conundrum_db`.
 - Preserve crate boundaries: macros belong in `conundrum_macros`, their shared support contracts belong in `conundrum_macro_traits`, MCP tool implementations belong in `conundrum_tools`, and server transport/registration belongs in `conundrum_server_rs`.
 - Preserve native/WASM compatibility. Check target-specific dependencies and feature gates when adding dependencies or APIs.

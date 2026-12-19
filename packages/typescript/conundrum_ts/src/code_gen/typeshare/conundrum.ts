@@ -203,6 +203,8 @@ export interface SizablePropsGroup {
 	 * A utility property that sets a responsive max-width to create sidebar
 	 * like layouts on large screens while allowing for full-width when the
 	 * window is smaller.
+	 * An image with a size of its own, like `maxHeight`, keeps it: the sidebar is only as wide as the
+	 * picture.
 	 */
 	sidebar?: ConundrumBoolean;
 	center_self?: ConundrumBoolean;
@@ -2148,9 +2150,11 @@ export interface OrderedListModel {
  * - `page` (optional): the page's number, from 1. Defaults to 1.
  * - `title` (optional): shown above the page, and its description for screen readers.
  * - `caption` (optional): shown below the page.
- * - `cover` and `contain` (optional): as for [`Image`]. On a slide the whole page shows unless it's
- * `cover`.
- * - Any sizable property.
+ * - Every other property of [`Image`] except `src`: `alt`, `id`, `captionLeft`, `captionRight`,
+ * `cover`, `contain` and the sizable properties. They're read by `Image` itself.
+ * 
+ * In a note a page is as wide as its picture and at most `maxHeight="medium"` tall, unless it's
+ * given another size. On a slide it's as large as fits, like any image.
  * 
  * ### Example
  * 
@@ -2684,6 +2688,11 @@ export interface TableComponent {
 	delimiter?: string;
 	no_header: boolean;
 	no_filter: boolean;
+	/**
+	 * Names of the only columns the table has, in the order they're shown. Every column when empty.
+	 * Unlike `hide`, the reader can't show the others.
+	 */
+	columns: string[];
 	/** Names of the columns hidden at first. The reader can show them from the Columns menu. */
 	hide: string[];
 	/**

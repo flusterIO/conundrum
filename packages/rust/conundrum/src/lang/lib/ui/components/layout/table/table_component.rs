@@ -65,6 +65,9 @@ pub struct TableComponent {
     pub delimiter: Option<String>,
     pub no_header: bool,
     pub no_filter: bool,
+    /// Names of the only columns the table has, in the order they're shown. Every column when empty.
+    /// Unlike `hide`, the reader can't show the others.
+    pub columns: Vec<String>,
     /// Names of the columns hidden at first. The reader can show them from the Columns menu.
     pub hide: Vec<String>,
     /// The most rows to show. 20 for a dataset ([`DEFAULT_DATASET_TABLE_ROWS`]); every row for CSV
@@ -115,17 +118,17 @@ fn dataset_csv(state: &ArcState, name: &str, max_rows: usize) -> Result<String, 
     Ok(lines.join("\n"))
 }
 
-/// The `hide` property's column names: `hide={["id", "notes"]}`, or `hide="id, notes"`.
-fn hidden_columns(props: &ConundrumObject) -> Result<Vec<String>, String> {
-    if props.data.get("hide").is_none() {
+/// A property that lists columns by name: `hide={["id", "notes"]}`, or `hide="id, notes"`.
+fn column_names(props: &ConundrumObject, key: &str) -> Result<Vec<String>, String> {
+    if props.data.get(key).is_none() {
         return Ok(vec![]);
     }
-    let names = match props.get_array("hide") {
+    let names = match props.get_array(key) {
         Some(array) => array.as_strings(),
-        None => props.get_string("hide", None).ok().map(|s| s.0.split(',').map(str::to_string).collect()),
+        None => props.get_string(key, None).ok().map(|s| s.0.split(',').map(str::to_string).collect()),
     };
     names.map(|names| names.iter().map(|n| n.trim().to_string()).filter(|n| !n.is_empty()).collect())
-         .ok_or_else(|| "`hide` should be a list of column names, like `hide={[\"id\", \"notes\"]}`.".to_string())
+         .ok_or_else(|| format!("`{key}` should be a list of column names, like `{key}={{[\"id\", \"notes\"]}}`."))
 }
 
 /// Column names as a JSON list, which a name with a comma or quote in it can't break.
@@ -183,6 +186,51 @@ impl TableComponent {
     }
 }
 
+/// A table's column names and rows, for Markdown and plain text output.
+struct TextTable {
+    headers: Vec<String>,
+    rows: Vec<Vec<String>>,
+}
+
+impl TextTable {
+    /// Only the columns named, in that order, ignoring case: what `pickColumns` does in the browser
+    /// (`table_data.ts`).
+    fn pick(self, names: &[String]) -> Self {
+        let mut picked: Vec<usize> = vec![];
+        for name in names {
+            for (i, header) in self.headers.iter().enumerate() {
+                if header.trim().to_lowercase() == name.to_lowercase() && !picked.contains(&i) {
+                    picked.push(i);
+                }
+            }
+        }
+        let pick = |cells: &Vec<String>| picked.iter().map(|i| cells[*i].clone()).collect::<Vec<_>>();
+        TextTable { headers: pick(&self.headers),
+                    rows: self.rows.iter().map(pick).collect() }
+    }
+}
+
+impl TableComponent {
+    /// The table as text, every row padded to the same width. `None` when there's nothing to show.
+    fn text_table(&self) -> Option<TextTable> {
+        let mut rows = self.rows();
+        let width = rows.iter().map(Vec::len).max()?;
+        for row in &mut rows {
+            row.resize(width, String::new());
+        }
+        let headers = if self.no_header {
+            (1..=width).map(|i| format!("Column {}", i)).collect()
+        } else {
+            rows.remove(0)
+        };
+        let mut table = TextTable { headers, rows };
+        if !self.columns.is_empty() {
+            table = table.pick(&self.columns);
+        }
+        (!table.headers.is_empty()).then_some(table)
+    }
+}
+
 impl HtmlJsComponentResult for TableComponent {
     fn to_html_js_component(&self, _res: ArcState) -> ConundrumModalResult<String> {
         let templ = TableHtmlTemplate {
@@ -191,6 +239,7 @@ impl HtmlJsComponentResult for TableComponent {
             delimiter: self.delimiter.clone(),
             no_header: self.no_header,
             no_filter: self.no_filter,
+            columns: column_names_json(&self.columns),
             hide: column_names_json(&self.hide),
             rows: self.rows.map(|r| r as usize),
             src: self.src.clone(),
@@ -207,45 +256,29 @@ impl HtmlJsComponentResult for TableComponent {
 
 impl MarkdownComponentResult for TableComponent {
     fn to_markdown(&self, _res: ArcState) -> ConundrumModalResult<String> {
-        let rows = self.rows();
-        let Some(first) = rows.first() else {
+        let Some(TextTable { headers, rows }) = self.text_table() else {
             return Ok(String::new());
         };
-        let width = rows.iter().map(Vec::len).max().unwrap_or(0);
-        let line = |cells: &Vec<String>| {
-            let mut padded = cells.clone();
-            padded.resize(width, String::new());
-            format!("| {} |", padded.join(" | "))
-        };
-        let (header, body) = if self.no_header {
-            (
-                (1..=width)
-                    .map(|i| format!("Column {}", i))
-                    .collect::<Vec<_>>(),
-                &rows[..],
-            )
-        } else {
-            (first.clone(), &rows[1..])
-        };
+        let line = |cells: &Vec<String>| format!("| {} |", cells.join(" | "));
         let mut out = vec![];
         if let Some(caption) = &self.caption {
             out.push(format!("**{}**\n", caption));
         }
-        out.push(line(&header));
-        out.push(format!("|{}|", vec![" --- "; width].join("|")));
-        out.extend(body.iter().map(line));
+        out.push(line(&headers));
+        out.push(format!("|{}|", vec![" --- "; headers.len()].join("|")));
+        out.extend(rows.iter().map(line));
         Ok(out.join("\n"))
     }
 }
 
 impl PlainTextComponentResult for TableComponent {
     fn to_plain_text(&self, _res: ArcState) -> ConundrumModalResult<String> {
-        Ok(self
-            .rows()
-            .iter()
-            .map(|r| r.join("\t"))
-            .collect::<Vec<_>>()
-            .join("\n"))
+        let Some(TextTable { headers, rows }) = self.text_table() else {
+            return Ok(String::new());
+        };
+        // Generated names (`Column 1`) aren't the note's own text.
+        let headers = (!self.no_header).then_some(headers);
+        Ok(headers.into_iter().chain(rows).map(|cells| cells.join("\t")).collect::<Vec<_>>().join("\n"))
     }
 }
 
@@ -268,6 +301,9 @@ impl ConundrumComponentResult for TableComponent {
                 }
                 if self.no_filter {
                     props.push_str(" noFilter");
+                }
+                if let Some(names) = column_names_json(&self.columns) {
+                    props.push_str(&format!(" columns={{{}}}", names));
                 }
                 if let Some(names) = column_names_json(&self.hide) {
                     props.push_str(&format!(" hide={{{}}}", names));
@@ -343,16 +379,21 @@ impl ConundrumComponent for TableComponent {
         if prop_error.is_none() && src.is_none() && csv.trim().is_empty() {
             prop_error = Some("This `<Table>` has no rows. Put CSV between `<Table>` and `</Table>`, or name a dataset with `data=\"…\"`.".to_string());
         }
-        let hide = hidden_columns(&props).unwrap_or_else(|e| {
-                                             prop_error.get_or_insert(e);
-                                             vec![]
-                                         });
+        let mut names = |key: &str| {
+            column_names(&props, key).unwrap_or_else(|e| {
+                                         prop_error.get_or_insert(e);
+                                         vec![]
+                                     })
+        };
+        let columns = names("columns");
+        let hide = names("hide");
         Ok(TableComponent {
             csv,
             caption: string("caption").filter(|s| !s.is_empty()),
             delimiter: string("delimiter").filter(|s| s.chars().count() == 1),
             no_header: flag("noHeader"),
             no_filter: flag("noFilter"),
+            columns,
             hide,
             rows,
             data,

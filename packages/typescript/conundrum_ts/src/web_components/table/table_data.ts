@@ -237,7 +237,7 @@ export function matchRuns(text: string, terms: string[]): { text: string; match:
     return runs;
 }
 
-/** The names in a `hide` attribute: a JSON list, or names separated by commas. */
+/** The names in a `columns` or `hide` attribute: a JSON list, or names separated by commas. */
 export function columnNames(attribute: string | null): string[] {
     let names: unknown[] = (attribute ?? "").split(",");
     try {
@@ -249,6 +249,34 @@ export function columnNames(attribute: string | null): string[] {
         // Not JSON: names separated by commas.
     }
     return names.map((name) => String(name).trim()).filter(Boolean);
+}
+
+/**
+ * The table with only the columns named, in that order, ignoring case. A name the table doesn't
+ * have is reported with its errors. Every column when there are no names.
+ */
+export function pickColumns(table: CsvTable, names: string[]): CsvTable {
+    // A table without columns couldn't be read, and says so already.
+    if (names.length === 0 || table.headers.length === 0) {
+        return table;
+    }
+    const labels = table.headers.map((label) => label.trim().toLowerCase());
+    const picked = new Set<number>();
+    const errors = [...table.errors];
+    for (const name of names) {
+        const found = labels.flatMap((label, i) => (label === name.toLowerCase() ? [i] : []));
+        if (found.length === 0) {
+            errors.push(`There's no column named “${name}”.`);
+        }
+        found.forEach((column) => picked.add(column));
+    }
+    const pick = <T>(cells: T[]): T[] => Array.from(picked, (column) => cells[column]);
+    return {
+        headers: pick(table.headers),
+        rows: table.rows.map(pick),
+        numericColumns: pick(table.numericColumns),
+        errors,
+    };
 }
 
 /** Which columns have one of `names`, ignoring case. One column is always left to show. */

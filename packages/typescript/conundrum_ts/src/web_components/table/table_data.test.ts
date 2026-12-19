@@ -10,6 +10,7 @@ import {
     filterRows,
     matchRuns,
     parseCsvTable,
+    pickColumns,
     queryTerms,
     rowSummary,
     sortRows,
@@ -205,6 +206,34 @@ describe("dataset tables", () => {
         expect(await datasetRowCount("fluster-asset://dataset/run-4")).toBeNull();
         vi.stubGlobal("fetch", vi.fn(async () => { throw new Error("offline"); }));
         expect(await datasetRowCount("fluster-asset://dataset/run-4")).toBeNull();
+    });
+});
+
+describe("columns", () => {
+    const table = parseCsvTable("id,Name,speed\na1,x,3\nb2,y,4");
+
+    it("keeps only the columns named, in that order, ignoring case", () => {
+        const picked = pickColumns(table, ["speed", "name", "Speed"]);
+        expect(picked.headers).toEqual(["speed", "Name"]);
+        expect(picked.rows).toEqual([["3", "x"], ["4", "y"]]);
+        expect(picked.numericColumns).toEqual([true, false]);
+        expect(picked.errors).toEqual([]);
+    });
+
+    it("keeps every column when none are named", () => {
+        expect(pickColumns(table, [])).toBe(table);
+    });
+
+    it("names the columns that aren't there", () => {
+        const picked = pickColumns(table, ["id", "sped"]);
+        expect(picked.headers).toEqual(["id"]);
+        expect(picked.errors).toEqual(["There's no column named “sped”."]);
+        expect(pickColumns(table, ["sped"]).headers).toEqual([]);
+    });
+
+    it("leaves the errors of a table that couldn't be read alone", () => {
+        const failed = { headers: [], rows: [], numericColumns: [], errors: ["Couldn't load the dataset."] };
+        expect(pickColumns(failed, ["id"])).toBe(failed);
     });
 });
 

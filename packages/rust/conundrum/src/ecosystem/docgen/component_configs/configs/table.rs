@@ -25,5 +25,7 @@ fn snippets() -> Vec<ComponentSnippet> {
          ComponentSnippet::component("table-data", "<Table data=\"#{dataset}\" />")
              .with_detail("A table of a dataset"),
          ComponentSnippet::component("table-data-rows", "<Table data=\"#{dataset}\" rows={#{50}} />")
-             .with_detail("The first rows of a dataset")]
+             .with_detail("The first rows of a dataset"),
+         ComponentSnippet::component("table-data-columns", "<Table data=\"#{dataset}\" columns=\"#{name, value}\" />")
+             .with_detail("Only some columns of a dataset")]
 }

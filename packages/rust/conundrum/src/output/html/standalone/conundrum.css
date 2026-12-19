@@ -1454,6 +1454,9 @@
   .min-h-screen {
     min-height: 100vh;
   }
+  .w-0 {
+    width: calc(var(--spacing) * 0);
+  }
   .w-3 {
     width: calc(var(--spacing) * 3);
   }
@@ -1498,9 +1501,6 @@
   }
   .w-\[896px\] {
     width: 896px;
-  }
-  .w-0 {
-    width: calc(var(--spacing) * 0);
   }
   .w-auto {
     width: auto;
@@ -3769,8 +3769,7 @@
     min-width: 0;
     max-width: 100%;
   }
-  & .cdrm-image.cdrm-sidebar:not(.object-cover),
-  & .cdrm-image-figure.cdrm-sidebar:not(:has(> .object-cover)) {
+  & .cdrm-image.cdrm-sidebar:not(.object-cover), & .cdrm-image-figure.cdrm-sidebar:not(:has(> .object-cover)) {
     width: fit-content;
     max-width: 40%;
   }
