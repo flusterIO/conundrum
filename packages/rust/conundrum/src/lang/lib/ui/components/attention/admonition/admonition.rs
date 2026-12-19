@@ -1,5 +1,4 @@
 use askama::Template;
-use lucide_icons::Icon;
 use serde::Serialize;
 use std::sync::Arc;
 use typeshare::typeshare;
@@ -64,8 +63,9 @@ pub struct Admonition {
     /// by default. If the `foldable` property is false, this property does
     /// nothing.
     pub folded: Option<ConundrumBoolean>,
+    /// The icon beside the title. Defaults to the icon of the emphasis.
     #[typeshare(skip)]
-    pub icon: SupportedIcon,
+    pub icon: Option<SupportedIcon>,
 }
 
 impl JsxComponentResult for Admonition {
@@ -75,6 +75,9 @@ impl JsxComponentResult for Admonition {
         let mut props = vec![title_string];
         if let Some(emphasis) = &self.emphasis {
             props.push(emphasis.to_string())
+        }
+        if let Some(icon) = &self.icon {
+            props.push(format!("icon=\"{}\"", icon.0))
         }
         if self.folded.is_some_and(|x| x.0) {
             props.push("folded".to_string())
@@ -115,7 +118,8 @@ impl HtmlJsComponentResult for Admonition {
                                              folded: self.folded.unwrap_or_default(),
                                              title_children: self.title.render(Arc::clone(&res))?,
                                              body_children: self.children.render(Arc::clone(&res))?,
-                                             emphasis: self.emphasis.as_ref().cloned().unwrap_or(Emphasis::Primary) };
+                                             emphasis: self.emphasis.as_ref().cloned().unwrap_or(Emphasis::Primary),
+                                             icon: self.icon.clone() };
         templ.render().map_err(|e| {
                     ErrMode::Cut(ConundrumErrorVariant::InternalParserError(ConundrumError::general_render_error()))
                 })
@@ -173,10 +177,7 @@ impl ConundrumComponent for Admonition {
 
         let emphasis = Emphasis::from_jsx_props(&props, "").ok();
 
-        let icon = SupportedIcon::from_jsx_props(&props, "icon").unwrap_or_else(|_| match emphasis.clone() {
-                                                                    Some(x) => SupportedIcon(x.clone().to_icon()),
-                                                                    None => SupportedIcon(Emphasis::Primary.to_icon()),
-                                                                });
+        let icon = SupportedIcon::from_jsx_props(&props, "icon").ok();
 
         let title = ConundrumString::from_jsx_props(&props, "title")?;
 

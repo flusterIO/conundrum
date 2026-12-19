@@ -1,5 +1,8 @@
 use crate::{
-    lang::lib::ui::{shared_props::sizable::SizablePropsGroup, ui_types::emphasis::emphasis_model::Emphasis},
+    lang::lib::ui::{
+        components::attention::icon::supported_icon::SupportedIcon, shared_props::sizable::SizablePropsGroup,
+        ui_types::emphasis::emphasis_model::Emphasis,
+    },
     output::html::dom::dom_id::DOMId,
     parsers::conundrum::logic::bool::boolean::ConundrumBoolean,
 };
@@ -15,12 +18,14 @@ pub struct AdmonitionHtmlTemplate {
     pub title_children: String,
     pub body_children: String,
     pub emphasis: Emphasis,
+    /// Replaces the icon of the emphasis.
+    pub icon: Option<SupportedIcon>,
     pub id: DOMId,
 }
 
 impl AdmonitionHtmlTemplate {
     pub fn get_icon(&self) -> String {
-        let icon = self.emphasis.to_icon();
+        let icon = self.icon.as_ref().map(|icon| icon.0).unwrap_or_else(|| self.emphasis.to_icon());
         icon.unicode().to_string()
     }
 

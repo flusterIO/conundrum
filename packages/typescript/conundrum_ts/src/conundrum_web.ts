@@ -6,10 +6,12 @@ import { type onLoad } from "./event_handlers/on_load";
 import { type onResize } from "./event_handlers/on_resize";
 import { type copyStringToClipboard } from "./utils/copy_string_to_clipboard";
 import { type onEmojiDocsInputChange } from "./component_glue/emoji_docs/on_emoji_docs_input_change";
+import { type onIconDocsInputChange } from "./component_glue/icon_docs/on_icon_docs_input_change";
 import conundrumWasm from "@conundrum/wasm";
 import {
     searchConundrumEmojisAndAppendToContainer,
     searchConundrumEmojis,
+    searchConundrumIconsAndAppendToContainer,
     compileConundrum,
 } from "@conundrum/wasm/ts";
 import { type handleNoteLinkClick } from "./markdown_glue/extensions/note_link/handle_note_link_click";
@@ -32,8 +34,10 @@ export interface ConundrumWebClient {
     onLoad: typeof onLoad;
     copyString: typeof copyStringToClipboard;
     onEmojiDocsInputChange: typeof onEmojiDocsInputChange;
+    onIconDocsInputChange: typeof onIconDocsInputChange;
     searchEmojis?: typeof searchConundrumEmojis;
     searchConundrumEmojisAndAppendToContainer?: typeof searchConundrumEmojisAndAppendToContainer;
+    searchConundrumIconsAndAppendToContainer?: typeof searchConundrumIconsAndAppendToContainer;
     onDictionaryEntryClick: typeof onDictionaryEntryClick;
     onTocItemClick: typeof onTocItemClick;
     handleTagClick: typeof handleTagClick;
@@ -58,6 +62,8 @@ export const attachConundrumWasm = (onLoad?: () => void) => {
             window.conundrum.compileConundrum = compileConundrum;
             window.conundrum.searchConundrumEmojisAndAppendToContainer =
                 searchConundrumEmojisAndAppendToContainer;
+            window.conundrum.searchConundrumIconsAndAppendToContainer =
+                searchConundrumIconsAndAppendToContainer;
             if (onLoad) {
                 onLoad();
             }

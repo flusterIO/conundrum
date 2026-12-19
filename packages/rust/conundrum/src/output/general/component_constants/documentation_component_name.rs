@@ -27,6 +27,9 @@ pub enum DocumentationComponentName {
     #[serde(rename = "AutoInsertedNestedEmojiDocumentation")]
     #[strum(to_string = "AutoInsertedNestedEmojiDocumentation")]
     EmojiDocumentationDemo,
+    #[serde(rename = "AutoInsertedNestedIconDocumentation")]
+    #[strum(to_string = "AutoInsertedNestedIconDocumentation")]
+    IconDocumentationDemo,
 }
 
 impl FromStr for DocumentationComponentName {

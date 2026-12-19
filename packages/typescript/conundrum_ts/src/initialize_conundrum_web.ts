@@ -7,6 +7,7 @@ import { observePlotTheme } from "./component_glue/plot/draw_plots";
 import { onResize } from "./event_handlers/on_resize";
 import { copyStringToClipboard } from "./utils/copy_string_to_clipboard";
 import { onEmojiDocsInputChange } from "./component_glue/emoji_docs/on_emoji_docs_input_change";
+import { onIconDocsInputChange } from "./component_glue/icon_docs/on_icon_docs_input_change";
 import { handleNoteLinkClick } from "./markdown_glue/extensions/note_link/handle_note_link_click";
 import { onDictionaryEntryClick } from "./event_handlers/on_dictionary_entry_click";
 import { onTocItemClick } from "./event_handlers/on_toc_item_click";
@@ -63,6 +64,7 @@ export const initializeConundrumWeb = () => {
         onLoad,
         onResize,
         onEmojiDocsInputChange,
+        onIconDocsInputChange,
         copyString: copyStringToClipboard,
         onDictionaryEntryClick,
         onTocItemClick,

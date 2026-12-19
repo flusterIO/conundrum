@@ -63,6 +63,11 @@ pub enum InContentDocumentationId {
     #[serde(rename = "Emoji")]
     #[strum(to_string = "Emoji")]
     Emoji,
+    /// A searchable list of the icons components accept as an `icon` property. Written in
+    /// `conundrum_docgen/templates/docs/embedded/in_content/icon-docs.cdrm`.
+    #[serde(rename = "Icon")]
+    #[strum(to_string = "Icon")]
+    Icon,
     #[serde(rename = "Components")]
     #[strum(to_string = "Components")]
     Components,
@@ -109,6 +114,9 @@ impl InContentDocumentationId {
                 "A list of boolean properties that can apply unique styles like `info` or `important`."
             }
             InContentDocumentationId::Emoji => "A sample table of many of the emojis available in Conundrum.",
+            InContentDocumentationId::Icon => {
+                "Search every icon you can use as the `icon` property of components like `Admonition`."
+            }
             InContentDocumentationId::Components => "A list of all available components.",
             InContentDocumentationId::AI => "Fluster's on-device AI components, like note summaries.",
             InContentDocumentationId::Conundrum => {
@@ -143,6 +151,7 @@ impl InContentDocumentationId {
             InContentDocumentationId::Syntax => "syntax-docs",
             InContentDocumentationId::Jsx => "jsx-intro-docs",
             InContentDocumentationId::Emoji => "emoji-docs",
+            InContentDocumentationId::Icon => "icon-docs",
             InContentDocumentationId::Components => "generated-component-list",
             InContentDocumentationId::AI => "ai-docs",
             InContentDocumentationId::Conundrum => "conundrum",

@@ -1,0 +1,19 @@
+## Icons
+
+Search for an icon below and select it to copy its name, then use that name as the `icon` property of a component that accepts one, like `Admonition`.
+
+```tsx
+<Admonition title="Ready for launch" icon="rocket">
+    This admonition uses the `rocket` icon.
+</Admonition>
+```
+
+```long-docs
+<Admonition title="Ready for launch" icon="rocket">
+    This admonition uses the `rocket` icon.
+</Admonition>
+
+All [Lucide](https://lucide.dev/icons) icons are available. Without an `icon`, or with a name that doesn't exist, an `Admonition` uses the icon of its emphasis. See the `Emphasis??` docs for those.
+```
+
+<AutoInsertedNestedIconDocumentation />

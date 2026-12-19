@@ -22,7 +22,7 @@ impl FromJsxPropsOptional for SupportedIcon {
         let x = props.get_string(key, None).map_err(ErrMode::Backtrack)?;
         let icon = Icon::try_from(x.0.as_str()).map_err(|_| {
 ErrMode::Cut(
-ConundrumErrorVariant::InternalParserError(ConundrumError::from_msg_and_details("Icon error", "Conundrum was looking for a valid icon name. Unfortunately the icon documentation is still a work in progress, but all **Lucide** icon names are supported."))
+ConundrumErrorVariant::InternalParserError(ConundrumError::from_msg_and_details("Icon error", "Conundrum was looking for a valid icon name. See the `Icon??` documentation to search all available icons."))
 )
         })?;
         Ok(SupportedIcon(icon))

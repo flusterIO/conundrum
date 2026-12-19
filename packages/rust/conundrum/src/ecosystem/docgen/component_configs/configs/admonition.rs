@@ -30,7 +30,9 @@ fn snippets() -> Vec<ComponentSnippet> {
              ComponentSnippet::component("admonition-foldable", "<Admonition title=\"#{Admonition Title}\" foldable>\n\n#{body}\n\n</Admonition>")
              .with_detail("An admonition that is foldable."),
              ComponentSnippet::component("admonition-folded", "<Admonition title=\"#{Admonition Title}\" foldable folded>\n\n#{body}\n\n</Admonition>")
-             .with_detail("An admonition that is foldable and starts in a folded state.")];
+             .with_detail("An admonition that is foldable and starts in a folded state."),
+             ComponentSnippet::component("admonition-icon", "<Admonition title=\"#{Admonition Title}\" icon=\"#{rocket}\">\n\n#{body}\n\n</Admonition>")
+             .with_detail("An admonition with its own icon. Search all icons with `Icon??`.")];
     for emphasis in Emphasis::iter() {
         items.push(ComponentSnippet::component(format!("admonition-{}", emphasis),
                                                format!("<Admonition title=\"#{{Admonition Title}}\" foldable {}>\n\n#{{body}}\n\n</Admonition>", emphasis))
