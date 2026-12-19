@@ -197,7 +197,7 @@
       --_max-height: 192px;
     }
 
-    &[class*="max-h-[min(288px"] {
+    &[class*="max-h-[min(288px"]:not(.cdrm-default-height) {
       --_max-height: 288px;
     }
 
@@ -239,7 +239,7 @@
       min-height: 0;
       margin: 0;
 
-      &.max-h-full {
+      &:is(.max-h-full, .cdrm-default-height) {
         max-height: none;
       }
 
@@ -250,6 +250,12 @@
 
     & > :not(.cdrm-image) {
       flex-shrink: 0;
+    }
+
+    /* A caption can be wider than its picture, except in a sidebar. */
+    &:not(.cdrm-sidebar) > :not(.cdrm-image) {
+      width: 100%;
+      min-width: 0;
     }
 
     &:has(> .object-cover) {
@@ -266,7 +272,7 @@
     }
 
     /* `maxHeight` is the picture's, so the figure leaves room for it. */
-    &:has(> [class*="max-h-[min("]) {
+    &:has(> [class*="max-h-[min("]:not(.cdrm-default-height)) {
       --_max-height: var(--cdrmx-content-height);
     }
   }
@@ -315,6 +321,30 @@
     width: 40%;
     min-width: 0;
     max-width: 100%;
+  }
+
+  /* A picture is as wide as it's drawn, with nothing between it and the edge. */
+  & .cdrm-image.cdrm-sidebar:not(.object-cover),
+  & .cdrm-image-figure.cdrm-sidebar:not(:has(> .object-cover)) {
+    width: fit-content;
+    max-width: 40%;
+  }
+
+  & .cdrm-image-figure.cdrm-sidebar:not(:has(> .object-cover)) > :not(.cdrm-image) {
+    width: 0;
+    min-width: 100%;
+  }
+
+  /*
+   * The height is the picture's here, not the figure's, so that the figure's width follows it. If the
+   * caption doesn't fit below, the slide makes the picture smaller.
+   */
+  & .cdrm-image-figure.cdrm-sidebar:not(:has(> .object-cover)) {
+    max-height: none;
+
+    & > .cdrm-image:is(.max-h-full, .cdrm-default-height) {
+      max-height: var(--_tallest);
+    }
   }
 
   & .cdrm-float-right {

@@ -1451,6 +1451,11 @@ export interface Image {
 	figure_id?: ConundrumString;
 	/** The figure's zero based index, when it has a `figure_id`. */
 	figure_index?: number;
+	/**
+	 * True when `sizable` has a default height from a component that shows its own image, like
+	 * `Paper`, rather than one the user gave. It's for notes: a slide has its own default.
+	 */
+	uses_default_height?: boolean;
 }
 
 export interface InlineCodeResult {

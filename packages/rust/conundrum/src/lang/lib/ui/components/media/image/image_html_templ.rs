@@ -11,7 +11,7 @@ use crate::{
 /// <img
 /// src="{{src | safe}}"
 /// {% if let Some(alt) = alt %}alt="{{alt}}"{% endif %}
-/// class="{{tw_merge!("cdrm-image max-h-full max-w-full", self.sizable.as_class(crate::lang::lib::ui::shared_props::sizable::SizablePropsOutputTarget::Image), self.get_object_fit_class()) | safe}}"
+/// class="{{tw_merge!("cdrm-image max-h-full max-w-full", self.default_height_class(), self.sizable.as_class(crate::lang::lib::ui::shared_props::sizable::SizablePropsOutputTarget::Image), self.get_object_fit_class()) | safe}}"
 /// id="{{id | safe}}"
 /// ></img>
 /// ```
@@ -24,9 +24,17 @@ pub struct ImageHtmlTemplate {
     pub alt: Option<ConundrumString>,
     pub contain: bool,
     pub cover: bool,
+    /// The size is the component's own default, for notes. See [`Self::default_height_class`].
+    pub uses_default_height: bool,
 }
 
 impl ImageHtmlTemplate {
+    /// A name, without styles of its own, for the presentation stylesheet (`cdrmx_presentation.scss`)
+    /// to find a height the user didn't choose: a slide has its own default.
+    pub fn default_height_class(&self) -> &'static str {
+        if self.uses_default_height { "cdrm-default-height" } else { "" }
+    }
+
     pub fn get_object_fit_class(&self) -> String {
         if self.contain {
             String::from("object-contain")

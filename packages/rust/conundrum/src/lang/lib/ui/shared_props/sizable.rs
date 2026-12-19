@@ -51,6 +51,8 @@ pub struct SizablePropsGroup {
     /// A utility property that sets a responsive max-width to create sidebar
     /// like layouts on large screens while allowing for full-width when the
     /// window is smaller.
+    /// An image with a size of its own, like `maxHeight`, keeps it: the sidebar is only as wide as the
+    /// picture.
     pub sidebar: Option<ConundrumBoolean>,
     pub center_self: Option<ConundrumBoolean>,
     /// Centers the content of this component's children, not the component
@@ -210,10 +212,74 @@ impl SizablePropsGroup {
         items.iter().filter_map(|c| c.clone()).collect::<Vec<String>>().join(" ")
     }
 
+    fn is_sidebar(&self) -> bool {
+        self.sidebar.is_some_and(|x| x.0)
+    }
+
+    /// True for a size that makes something smaller than the space it's in.
+    fn is_limit(size: &Option<SizableOption>) -> bool {
+        size.as_ref().is_some_and(|size| !matches!(size, SizableOption::Fit | SizableOption::Full))
+    }
+
+    /// True when an image has a size of its own. In a sidebar it keeps that size, up to the
+    /// sidebar's width. An image without one is as wide as the sidebar.
+    fn sizes_image(&self) -> bool {
+        let is_hidden = |size: &Option<SizableOption>| *size == Some(SizableOption::None);
+        self.width == Some(SizableOption::Fit)
+        || (Self::is_limit(&self.width) && !is_hidden(&self.width))
+        || (Self::is_limit(&self.height) && !is_hidden(&self.height))
+        || Self::is_limit(&self.max_width)
+        || Self::is_limit(&self.max_height)
+    }
+
+    /// True when a figure is exactly as wide as its picture, with nothing beside the picture. Its
+    /// title and caption wrap to that width instead of making the figure wider.
+    pub fn fits_picture(&self) -> bool {
+        match &self.width {
+            Some(width) => *width == SizableOption::Fit,
+            None => self.is_sidebar() && self.sizes_image(),
+        }
+    }
+
+    /// Sizes an image to its picture: as wide as the picture is, and no taller than `max_height`.
+    /// Any size the user gave is used instead. Returns true when `max_height` applies.
+    pub fn fit_picture_by_default(&mut self, max_height: SizableOption) -> bool {
+        let is_open = |size: &Option<SizableOption>| size.is_none() || *size == Some(SizableOption::Fit);
+        let uses_default_height =
+            is_open(&self.width) && is_open(&self.max_width) && self.height.is_none() && self.max_height.is_none();
+        if uses_default_height {
+            self.max_height = Some(max_height);
+        }
+        self.width.get_or_insert(SizableOption::Fit);
+        uses_default_height
+    }
+
+    /// The classes of an image, or its figure, with a size of its own in a sidebar. The sidebar's
+    /// usual width is the most it can be, not the least: a `min-width` would leave a gap beside a
+    /// narrower picture. On a narrow screen, where it doesn't float, it's centered.
+    fn sized_sidebar_classes(&self) -> String {
+        let mut classes: Vec<&str> = Vec::new();
+        let floats = self.right.is_some_and(|x| x.0) || self.left.is_some_and(|x| x.0);
+        if floats {
+            classes.push("mx-auto");
+        }
+        let has_width = Self::is_limit(&self.width) || Self::is_limit(&self.max_width);
+        if !has_width {
+            classes.push("max-w-full @[768px]/mdx:max-w-[max(33.333%,450px)]");
+        }
+        classes.join(" ")
+    }
+
     pub fn to_css_classes(&self, output: SizablePropsOutputTarget) -> Vec<String> {
         let mut classes: Vec<String> = Vec::new();
+        let fits_picture = self.fits_picture();
+        let is_sized_sidebar = self.is_sidebar()
+                               && self.sizes_image()
+                               && matches!(output, SizablePropsOutputTarget::Image | SizablePropsOutputTarget::ImageParent);
         let nested_image_classes = {
-            if self.max_width.is_some() {
+            if fits_picture {
+                String::from("w-auto h-auto max-w-full")
+            } else if self.max_width.is_some() {
                 String::from("w-fit max-w-full h-auto")
             } else if self.max_height.is_some() {
                 String::from("h-fit max-h-full w-auto")
@@ -255,7 +321,7 @@ impl SizablePropsGroup {
         // `768px` breakpoint.
         if self.right.is_some_and(|x| x.0) {
             match output {
-                SizablePropsOutputTarget::Image => {
+                _ if is_sized_sidebar || matches!(output, SizablePropsOutputTarget::Image) => {
                     classes.push("@[768px]/mdx:float-right @[768px]/mdx:ml-4 mr-0".to_string());
                 }
                 SizablePropsOutputTarget::ImageNested => {
@@ -268,7 +334,7 @@ impl SizablePropsGroup {
         }
         if self.left.is_some_and(|x| x.0) {
             match output {
-                SizablePropsOutputTarget::Image => {
+                _ if is_sized_sidebar || matches!(output, SizablePropsOutputTarget::Image) => {
                     classes.push("@[768px]/mdx:float-left @[768px]/mdx:mr-4 ml-0".to_string());
                 }
                 SizablePropsOutputTarget::ImageNested => {
@@ -279,10 +345,16 @@ impl SizablePropsGroup {
                 }
             }
         }
-        if self.sidebar.is_some_and(|x| x.0) {
+        if self.is_sidebar() {
             match output {
                 SizablePropsOutputTarget::ImageNested => {
                     classes.push(nested_image_classes.clone());
+                }
+                _ if is_sized_sidebar => {
+                    classes.push(self.sized_sidebar_classes());
+                    if matches!(output, SizablePropsOutputTarget::Image) {
+                        classes.push("object-contain".to_string());
+                    }
                 }
                 SizablePropsOutputTarget::Image => {
                     classes.push("w-full min-w-full object-contain @[768px]/mdx:w-1/3 @[768px]:min-w-[450px]".to_string());
@@ -415,6 +487,9 @@ impl SizablePropsGroup {
                                      SizableOption::Fit => "max-h-fit w-auto".to_string(),
                                  });
                 }
+                SizablePropsOutputTarget::ImageParent if fits_picture => {
+                    classes.push("h-fit".to_string());
+                }
                 SizablePropsOutputTarget::ImageParent => {
                     classes.push("h-fit w-auto".to_string());
                 }
@@ -453,7 +528,13 @@ impl SizablePropsGroup {
         }
         if let Some(height) = &self.height {
             match output {
-                SizablePropsOutputTarget::Image => {
+                // A figure that fits its picture leaves the height to the picture.
+                SizablePropsOutputTarget::ImageParent if fits_picture => {
+                    classes.push("h-fit".to_string());
+                }
+                _ if matches!(output, SizablePropsOutputTarget::Image)
+                     || (fits_picture && matches!(output, SizablePropsOutputTarget::ImageNested)) =>
+                {
                     classes.push(match height {
                                      SizableOption::None => "h-fit w-auto".to_string(),
                                      SizableOption::Small => "h-[min(128px,90vh)] w-auto".to_string(),

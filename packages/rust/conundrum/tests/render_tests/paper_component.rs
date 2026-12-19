@@ -75,17 +75,74 @@ fn title_and_caption_are_optional() {
     assert!(caption.contains("cdrm-image-caption") && !caption.contains("cdrm-image-title"), "{}", caption);
 }
 
+/// The classes of the first element whose classes start with `name`.
+fn classes(html: &str, name: &str) -> Vec<String> {
+    let start = html.find(&format!("class=\"{name} ")).unwrap_or_else(|| panic!("No {name}: {html}")) + 7;
+    let end = start + html[start..].find('"').unwrap();
+    html[start..end].split_whitespace().map(str::to_string).collect()
+}
+
+fn has(classes: &[String], class: &str) -> bool {
+    classes.iter().any(|c| c == class)
+}
+
+const MEDIUM: &str = "max-h-[min(288px,90vh)]";
+
 #[test]
-fn takes_sizable_properties_like_an_image() {
-    let classes = |html: &str| {
-        let start = html.find("class=\"cdrm-image").expect("an image") + 7;
-        html[start..start + html[start..].find('"').unwrap()].to_string()
-    };
-    let sizable = "maxWidth=\"small\" border rounded=\"medium\"";
+fn is_as_wide_as_its_picture_and_medium_height() {
+    let plain = classes(&html("<Paper />\n"), "cdrm-image");
+    assert!(has(&plain, MEDIUM) && has(&plain, "w-auto"), "{:?}", plain);
+    // A slide has its own default, so it has to know this one isn't the user's.
+    assert!(has(&plain, "cdrm-default-height"), "{:?}", plain);
+
+    let captioned = html("<Paper caption=\"Forces\" />\n");
+    let (figure, image) = (classes(&captioned, "cdrm-image-figure"), classes(&captioned, "cdrm-image"));
+    assert!(has(&figure, "w-fit") && !has(&figure, "w-auto"), "{:?}", figure);
+    assert!(has(&image, MEDIUM) && has(&image, "w-auto") && !has(&image, "w-full"), "{:?}", image);
+    // The caption wraps to the picture's width.
+    assert!(has(&classes(&captioned, "cdrm-image-caption"), "w-0"), "{}", captioned);
+}
+
+#[test]
+fn a_size_the_user_gives_replaces_the_default() {
+    for size in ["maxHeight=\"large\"", "maxWidth=\"large\"", "width=\"large\"", "height=\"large\"", "maxWidth=\"full\""] {
+        let image = classes(&html(&format!("<Paper {size} />\n")), "cdrm-image");
+        assert!(!has(&image, MEDIUM) && !has(&image, "cdrm-default-height"), "{}: {:?}", size, image);
+    }
+}
+
+#[test]
+fn a_sidebar_leaves_no_room_beside_the_picture() {
+    for (component, caption) in [("Paper", ""),
+                                 ("Paper", "caption=\"Forces\""),
+                                 ("Image src=\"a\" maxHeight=\"medium\"", ""),
+                                 ("Image src=\"a\" maxHeight=\"medium\"", "caption=\"Forces\"")]
+    {
+        for side in ["right", "left"] {
+            let html = html(&format!("<{component} sidebar {side} {caption} />\n"));
+            let name = if caption.is_empty() { "cdrm-image" } else { "cdrm-image-figure" };
+            let outer = classes(&html, name);
+            assert!(!outer.iter().any(|c| c.contains("min-w-")), "{:?}", outer);
+            assert!(has(&outer, &format!("@[768px]/mdx:float-{side}")), "{:?}", outer);
+            assert!(has(&outer, "@[768px]/mdx:max-w-[max(33.333%,450px)]"), "{:?}", outer);
+        }
+    }
+    // An image without a size of its own still fills the sidebar.
+    let image = classes(&html("<Image src=\"a\" sidebar right />\n"), "cdrm-image");
+    assert!(has(&image, "@[768px]:min-w-[450px]"), "{:?}", image);
+}
+
+#[test]
+fn takes_the_properties_of_an_image() {
+    let sizable = "width=\"fit\" maxWidth=\"small\" border rounded=\"medium\"";
     let paper = html(&format!("<Paper {sizable} />\n"));
     let image = html(&format!("<Image src=\"a\" {sizable} />\n"));
-    assert_eq!(classes(&paper), classes(&image));
-    assert_ne!(classes(&paper), classes(&html("<Paper />\n")));
+    assert_eq!(classes(&paper, "cdrm-image"), classes(&image, "cdrm-image"));
+
+    let html = html("<Paper title=\"Ramp\" alt=\"A block\" id=\"ramp\" caption=\"Forces\" captionLeft />\n");
+    assert!(html.contains("alt=\"A block\""), "{}", html);
+    assert!(html.contains("id=\"fig-ramp\"") && html.contains("Figure 1."), "{}", html);
+    assert!(has(&classes(&html, "cdrm-image-caption"), "text-left"), "{}", html);
 }
 
 #[test]

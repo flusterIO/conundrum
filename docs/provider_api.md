@@ -80,6 +80,10 @@ fluster-asset://paper/free-body-diagrams/2?appearance=dark
 | `page` | The page's position in the note, a whole number from 1. |
 | `appearance` | `light` or `dark`, from `UIParams::dark_mode`. Treat anything else, or nothing, as `light`. |
 
+The appearance is part of the URL, so a compiled note only shows paper for the color scheme it was
+compiled for. When the scheme changes, the host compiles the note again, with the same
+`asset_base_url`, and replaces the page's content.
+
 **Finding the note.** The host looks for a note whose front matter `id` is `note`, then for one
 whose own internal id is `note`. Conundrum picks `note` like this:
 

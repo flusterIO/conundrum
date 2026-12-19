@@ -14,18 +14,18 @@ use tw_merge::*;
 /// {% if let Some(figure_id) = figure_id %}id="{{figure_id}}"{% endif %}
 /// class="{{tw_merge!("cdrm-image-figure w-fit flex flex-col justify-center items-center gap-y-2 overflow-hidden", self.sizable.as_class(crate::lang::lib::ui::shared_props::sizable::SizablePropsOutputTarget::ImageParent)) | safe}}"
 /// >
-/// {% if let Some(title) = title %}<div class="cdrm-image-title w-full text-center font-semibold">{{title}}</div>{% endif %}
+/// {% if let Some(title) = title %}<div class="cdrm-image-title {{self.text_width_class()}} text-center font-semibold">{{title}}</div>{% endif %}
 /// <img
 /// src="{{self.img_templ.src | safe}}"
 /// {% if let Some(alt) = self.img_templ.alt %}alt="{{alt}}"{% endif %}
-/// class="{{tw_merge!("cdrm-image max-h-full max-w-full w-full h-auto object-contain", self.sizable.as_class(crate::lang::lib::ui::shared_props::sizable::SizablePropsOutputTarget::ImageNested), match self.cover {
+/// class="{{tw_merge!("cdrm-image max-h-full max-w-full w-full h-auto object-contain", self.img_templ.default_height_class(), self.sizable.as_class(crate::lang::lib::ui::shared_props::sizable::SizablePropsOutputTarget::ImageNested), match self.cover {
 /// true => "object-cover",
 /// false => "object-contain"
 /// }) | safe}}"
 /// id="{{self.img_templ.id | safe}}"
 /// ></img>
 /// {% if let Some(caption) = caption %}
-/// <div class="cdrm-image-caption w-full text-sm {{self.get_caption_text_alignment_class()}} [&>img]:w-full [&>img]:h-auto">
+/// <div class="cdrm-image-caption {{self.text_width_class()}} text-sm {{self.get_caption_text_alignment_class()}} [&>img]:w-full [&>img]:h-auto">
 /// {{caption | safe}}
 /// </div>
 /// {% endif %}
@@ -48,6 +48,12 @@ pub struct ImageHtmlTemplateWithCaption {
 }
 
 impl ImageHtmlTemplateWithCaption {
+    /// The width of the title and caption. In a figure that fits its picture they take up no width
+    /// of their own, then fill the figure, so long text wraps instead of making the figure wider.
+    pub fn text_width_class(&self) -> &'static str {
+        if self.sizable.fits_picture() { "w-0 min-w-full" } else { "w-full" }
+    }
+
     pub fn get_caption_text_alignment_class(&self) -> String {
         if self.caption_left {
             String::from("text-left")

@@ -7,10 +7,10 @@ use winnow::error::ErrMode;
 use crate::{
     lang::{
         elements::parsed_elements::ParsedElement,
+        lib::shared::traits::from_with_state::FromWithState,
         lib::ui::{
             components::{component_trait::ConundrumComponent, media::image::image::Image},
-            shared_props::sizable::SizablePropsGroup,
-            ui_traits::jsx_prop_representable::FromJsxPropsOptional,
+            shared_props::sizable_option::SizableOption,
         },
         runtime::{
             state::{
@@ -60,9 +60,11 @@ use crate::{
 /// - `page` (optional): the page's number, from 1. Defaults to 1.
 /// - `title` (optional): shown above the page, and its description for screen readers.
 /// - `caption` (optional): shown below the page.
-/// - `cover` and `contain` (optional): as for [`Image`]. On a slide the whole page shows unless it's
-///   `cover`.
-/// - Any sizable property.
+/// - Every other property of [`Image`] except `src`: `alt`, `id`, `captionLeft`, `captionRight`,
+///   `cover`, `contain` and the sizable properties. They're read by `Image` itself.
+///
+/// In a note a page is as wide as its picture and at most `maxHeight="medium"` tall, unless it's
+/// given another size. On a slide it's as large as fits, like any image.
 ///
 /// ### Example
 ///
@@ -81,6 +83,9 @@ pub struct PaperComponent {
 }
 
 impl PaperComponent {
+    /// The tallest a page is in a note when the user gives no size.
+    const DEFAULT_MAX_HEIGHT: SizableOption = SizableOption::Medium;
+
     /// The page's URL in the host's asset library, or why there isn't one.
     fn asset_url(state: &ArcState, note: Option<String>, page: u32) -> Result<String, String> {
         let state = state.read_arc();
@@ -111,9 +116,13 @@ impl PaperComponent {
          })
     }
 
+    fn page_label(page: u32) -> String {
+        format!("Paper, page {}", page)
+    }
+
     /// The title, or which page this is.
     pub fn label(&self) -> String {
-        self.image.alt.as_ref().map(|alt| alt.0.clone()).unwrap_or_else(|| format!("Paper, page {}", self.page))
+        self.image.title.as_ref().map(|title| title.0.clone()).unwrap_or_else(|| Self::page_label(self.page))
     }
 }
 
@@ -140,11 +149,8 @@ impl MarkdownComponentResult for PaperComponent {
     /// The label and caption: the page's URL only works inside the host.
     fn to_markdown(&self, res: ArcState) -> ConundrumModalResult<String> {
         let mut out = format!("✏️ {}", self.label());
-        if let Some(caption) = &self.image.caption {
-            let caption = caption.render(res)?;
-            if !caption.trim().is_empty() {
-                out += &format!("\n\n_{}_", caption.trim());
-            }
+        if let Some(caption) = self.image.caption_text(res, true)?.filter(|caption| !caption.trim().is_empty()) {
+            out += &format!("\n\n_{}_", caption.trim());
         }
         Ok(out)
     }
@@ -166,20 +172,12 @@ impl ConundrumComponent for PaperComponent {
             Ok(url) => (url, None),
             Err(problem) => (String::new(), Some(problem)),
         };
-        let alt = title.clone().unwrap_or_else(|| format!("Paper, page {}", page));
-        let id = state.write_arc().dom.new_id();
-        let image = Image { sizable: SizablePropsGroup::from_jsx_props(&props, "").ok(),
-                            src: ConundrumString(src),
-                            title: title.map(ConundrumString),
-                            caption: Image::caption_from_props(&props, &state),
-                            caption_left: None,
-                            caption_right: None,
-                            contain: props.get_boolean("contain", None).ok(),
-                            cover: props.get_boolean("cover", None).ok(),
-                            alt: Some(ConundrumString(alt)),
-                            id,
-                            figure_id: None,
-                            figure_index: None };
+        let mut image = Image::from_with_state(props, state)?;
+        image.src = ConundrumString(src);
+        image.title = title.map(ConundrumString);
+        image.alt = image.alt.or_else(|| image.title.clone()).or_else(|| Some(ConundrumString(Self::page_label(page))));
+        image.uses_default_height =
+            image.sizable.get_or_insert_default().fit_picture_by_default(Self::DEFAULT_MAX_HEIGHT);
         Ok(PaperComponent { page, problem, image })
     }
 }

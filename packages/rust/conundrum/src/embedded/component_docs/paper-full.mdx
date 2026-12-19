@@ -17,10 +17,20 @@ Embed a page of a note's paper, your handwriting and sketches, as an image with 
 | `caption` | Shown below the page. It can contain Conundrum, like math or a citation. |
 | `cover` | On a slide, fill the space and crop the page to it, instead of showing all of it. |
 
-`Paper` also takes the sizable properties (`Sizable??`), like `maxWidth`, `sidebar` and `border`:
+`Paper` is an `Image` underneath, so it also takes every other property of `Image` except `src`: `alt`, `captionLeft`, `captionRight`, `contain`, an `id` that makes it a numbered figure, and the sizable properties (`Sizable??`), like `maxWidth`, `sidebar` and `border`:
 
 ```tsx
 <Paper page={3} maxWidth="medium" border rounded="medium" caption="The forces on the block, before friction." />
+```
+
+### Size
+
+In a note a page is as wide as its picture and at most `maxHeight="medium"` tall. Any other size you give it replaces that: `maxHeight="large"` for a bigger page, or `maxWidth="full"` for one as wide as the note. The title and caption wrap to the picture's width.
+
+With `sidebar right` or `sidebar left` the page sits right at the edge of the note, with the text beside it. In a narrow window it's centered above the text instead:
+
+```tsx
+<Paper page={2} sidebar right caption="The forces on the block." />
 ```
 
 ### Choosing a note
@@ -37,7 +47,7 @@ Then name it with `note="free-body-diagrams"`. A note doesn't need an `id` to sh
 
 ### Keeping up with your drawing
 
-The page is drawn when the note is shown, so it's always the current drawing, not a copy. It's dark ink on white in light mode, and light ink on dark gray in dark mode.
+The page is drawn when the note is shown, so it's always the current drawing, not a copy. It's dark ink on white in light mode, and light ink on dark gray in dark mode, and changes when you switch between them.
 
 `page` is a position: if you reorder a note's pages, `page={2}` shows whichever page is second now. If there's no such note or page, the image is missing and its title is shown in its place.
 

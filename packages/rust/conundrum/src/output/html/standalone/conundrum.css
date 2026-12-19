@@ -1499,6 +1499,9 @@
   .w-\[896px\] {
     width: 896px;
   }
+  .w-0 {
+    width: calc(var(--spacing) * 0);
+  }
   .w-auto {
     width: auto;
   }
@@ -2966,6 +2969,11 @@
       width: calc(1/3 * 100%);
     }
   }
+  .\@\[768px\]\/mdx\:max-w-\[max\(33\.333\%\,450px\)\] {
+    @container mdx (width >= 768px) {
+      max-width: max(33.333%, 450px);
+    }
+  }
   .\@\[768px\]\:min-w-\[450px\] {
     @container (width >= 768px) {
       min-width: 450px;
@@ -3687,7 +3695,7 @@
     &[class*="max-h-[min(192px"] {
       --_max-height: 192px;
     }
-    &[class*="max-h-[min(288px"] {
+    &[class*="max-h-[min(288px"]:not(.cdrm-default-height) {
       --_max-height: 288px;
     }
     &:is( [class*="max-h-[min(432px"], [class*="max-h-[min(640px"], [class*="max-h-[min(896px"], [class*="max-h-[min(100%"] ) {
@@ -3709,7 +3717,7 @@
       flex: 0 1 auto;
       min-height: 0;
       margin: 0;
-      &.max-h-full {
+      &:is(.max-h-full, .cdrm-default-height) {
         max-height: none;
       }
       &:not(.object-cover) {
@@ -3718,6 +3726,10 @@
     }
     & > :not(.cdrm-image) {
       flex-shrink: 0;
+    }
+    &:not(.cdrm-sidebar) > :not(.cdrm-image) {
+      width: 100%;
+      min-width: 0;
     }
     &:has(> .object-cover) {
       height: var(--_tallest);
@@ -3729,7 +3741,7 @@
         height: 0;
       }
     }
-    &:has(> [class*="max-h-[min("]) {
+    &:has(> [class*="max-h-[min("]:not(.cdrm-default-height)) {
       --_max-height: var(--cdrmx-content-height);
     }
   }
@@ -3756,6 +3768,21 @@
     width: 40%;
     min-width: 0;
     max-width: 100%;
+  }
+  & .cdrm-image.cdrm-sidebar:not(.object-cover),
+  & .cdrm-image-figure.cdrm-sidebar:not(:has(> .object-cover)) {
+    width: fit-content;
+    max-width: 40%;
+  }
+  & .cdrm-image-figure.cdrm-sidebar:not(:has(> .object-cover)) > :not(.cdrm-image) {
+    width: 0;
+    min-width: 100%;
+  }
+  & .cdrm-image-figure.cdrm-sidebar:not(:has(> .object-cover)) {
+    max-height: none;
+    & > .cdrm-image:is(.max-h-full, .cdrm-default-height) {
+      max-height: var(--_tallest);
+    }
   }
   & .cdrm-float-right {
     float: right;
