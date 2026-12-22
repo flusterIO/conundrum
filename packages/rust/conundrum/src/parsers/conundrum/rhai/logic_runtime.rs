@@ -26,9 +26,11 @@ use rhai::{
 };
 
 use crate::{
+    lang::runtime::state::ui_params::UIParams,
     ecosystem::modules::{
+        builtin::linear_algebra::Matrix,
         import_scanner::ImportStatement,
-        module_session::{ModuleSession, Reads, SessionResolver},
+        module_session::{DatasetAccess, ModuleSession, Reads, SessionResolver},
     },
     parsers::conundrum::rhai::{
         logic_cell::{CellHandle, CellRef, LogicCell},
@@ -36,6 +38,9 @@ use crate::{
         rhai_value_format::format_dynamic,
     },
 };
+
+#[cfg(not(target_arch = "wasm32"))]
+use crate::ecosystem::modules::builtin::table::{self, Table};
 
 /// The most operations one evaluation may run, so a runaway loop can't hang the editor.
 const MAX_OPERATIONS: u64 = 2_000_000;
@@ -53,6 +58,9 @@ pub struct LogicOutcome {
     /// Conundrum source when the final value is `cdrm(…)`, rendered as part of the note. `value`
     /// holds the same source as text.
     pub value_conundrum: Option<String>,
+    /// CSV of the first rows when the final value is a table, shown as a `<Table>`. `value` holds
+    /// the same as text, with how many rows are left.
+    pub value_table: Option<String>,
     /// A compile or runtime error, formatted with its position.
     pub error: Option<String>,
 }
@@ -158,6 +166,34 @@ impl LogicRuntime {
                                                              cache })))
     }
 
+    /// Lets blocks read datasets from the host's asset library.
+    pub fn use_library(&self, library: &UIParams) {
+        self.modules().use_library(library.clone());
+    }
+
+    /// The datasets the note's blocks and properties have read so far.
+    pub fn dataset_names(&self) -> Vec<String> {
+        self.modules().dataset_names()
+    }
+
+    /// Runs SQL for a component, on `table` (as `self`), and on the same versions of the datasets
+    /// that the note's blocks see. With `data`, `self` is that dataset.
+    #[cfg(not(target_arch = "wasm32"))]
+    pub fn sql(&self, query: &str, table: Option<&Table>, data: Option<&str>) -> Result<Table, String> {
+        let modules = self.modules();
+        let read = |name: &str| {
+            let dataset = modules.dataset(name).ok_or_else(|| modules.missing_dataset(name))?;
+            Table::from_dataset(&dataset.dataset).map_err(|e| table::message(*e))
+        };
+        off_the_render_threads(|| {
+            let from_data = match (table, data) {
+                (None, Some(name)) => Some(read(name)?),
+                _ => None,
+            };
+            table::sql_on(query, table.or(from_data.as_ref()), read)
+        })
+    }
+
     /// Adds a block to the note, after the ones already there. It counts for as long as the handle
     /// is kept, until [`LogicRuntime::seal`].
     pub fn register_cell(&self, source: &str, private: bool) -> CellHandle {
@@ -228,7 +264,7 @@ impl LogicRuntime {
         }
         let mut imports = Imports::default();
         imports.load(&self.modules(), &cell.imports, true);
-        self.outcome_with(next_key(0, "alone", &cell.source), cell, &AST::empty(), imports, Scope::new)
+        self.outcome_with(next_key(0, "alone", &cell.source), cell, &AST::empty(), imports, || (Scope::new(), Reads::default()))
     }
 
     fn modules(&self) -> Arc<ModuleSession> {
@@ -283,12 +319,13 @@ impl LogicRuntime {
     /// leaves the variables it set before failing. The expression can't change them.
     pub fn eval_expression(&self, expression: &str) -> Result<Dynamic, String> {
         let notebook = self.notebook();
-        let mut scope = self.variables_after(&notebook, notebook.cells.len());
+        let (mut scope, _) = self.variables_after(&notebook, notebook.cells.len());
         let with_modules = self.property_engine(&notebook);
         let engine = with_modules.as_deref().unwrap_or(&SILENT_ENGINE);
         let ast = engine.compile_with_scope(&scope, expression)
                         .map_err(|e| format!("Couldn't read `{}`: {}", expression, e))?;
-        engine.eval_ast_with_scope::<Dynamic>(&mut scope, &notebook.library.merge(&ast))
+        let ast = notebook.library.merge(&ast);
+        off_the_render_threads(|| engine.eval_ast_with_scope::<Dynamic>(&mut scope, &ast))
               .map_err(|e| format!("`{}` failed: {}", expression, e))
     }
 
@@ -306,6 +343,8 @@ impl LogicRuntime {
         let mut engine = build_engine(None);
         engine.set_module_resolver(SessionResolver(self.modules()));
         self.imports(notebook, notebook.cells.len(), None).register(&mut engine);
+        // Nothing a property gives is kept for the next compile, so what it reads isn't recorded.
+        DatasetAccess::give(&mut engine, self.modules());
         let engine = Arc::new(engine);
         self.0.lock().property_engine = Some((key, Arc::clone(&engine)));
         Some(engine)
@@ -370,22 +409,24 @@ impl LogicRuntime {
     }
 
     /// The variables after the first `count` cells, as a copy the caller can change. Starts from
-    /// the nearest saved state and runs the rest.
-    fn variables_after(&self, notebook: &Notebook, count: usize) -> Scope<'static> {
+    /// the nearest saved state and runs the rest. Also gives everything those cells read.
+    fn variables_after(&self, notebook: &Notebook, count: usize) -> (Scope<'static>, Reads) {
         let saved = (0..count).rev()
-                              .find_map(|i| self.saved_state(notebook.keys[i]).map(|state| (i + 1, state.scope.clone())));
-        let (start, mut scope) = saved.unwrap_or_else(|| (0, Scope::new()));
+                              .find_map(|i| self.saved_state(notebook.keys[i]).map(|state| (i + 1, state.scope.clone(), (*state.reads).clone())));
+        let (start, mut scope, mut reads) = saved.unwrap_or_else(|| (0, Scope::new(), Reads::default()));
         if start == count {
-            return scope;
+            return (scope, reads);
         }
         let mut runner = CellRunner::new(self.cache(), self.modules());
         for index in start..count {
             let imports = self.imports(notebook, index + 1, None);
             imports.register(&mut runner.engine);
             let outcome = runner.run(&notebook.cells[index], &notebook.library, &mut scope);
-            scope = self.store(notebook.keys[index], outcome, scope, imports.reads);
+            reads.add(&imports.reads);
+            reads.add(&runner.datasets.take_reads());
+            scope = self.store(notebook.keys[index], outcome, scope, reads.clone());
         }
-        scope
+        (scope, reads)
     }
 
     fn outcome_of(&self, notebook: &Notebook, index: usize) -> LogicOutcome {
@@ -401,7 +442,7 @@ impl LogicRuntime {
                     cell: &LogicCell,
                     library: &AST,
                     imports: Imports,
-                    variables: impl FnOnce() -> Scope<'static>)
+                    variables: impl FnOnce() -> (Scope<'static>, Reads))
                     -> LogicOutcome {
         let (cache, modules) = {
             let inner = self.0.lock();
@@ -414,20 +455,23 @@ impl LogicRuntime {
             self.0.lock().outcomes.insert(key, result.outcome.clone());
             return result.outcome;
         }
-        let mut scope = variables();
+        let (mut scope, mut reads) = variables();
         let mut runner = CellRunner::new(cache, modules);
         imports.register(&mut runner.engine);
         let outcome = runner.run(cell, library, &mut scope);
-        self.store(key, outcome.clone(), scope, imports.reads);
+        reads.add(&imports.reads);
+        reads.add(&runner.datasets.take_reads());
+        self.store(key, outcome.clone(), scope, reads);
         outcome
     }
 
     /// Keeps a cell's outcome, and the variables after it if they can be copied. Returns the
     /// variables to go on with.
     fn store(&self, key: StateKey, outcome: LogicOutcome, scope: Scope<'static>, reads: Reads) -> Scope<'static> {
+        let reads = Arc::new(reads);
         let (scope, state) = match tidy(scope) {
             Ok(scope) => {
-                let state = Arc::new(SavedState::new(scope.clone()));
+                let state = Arc::new(SavedState::new(scope.clone(), Arc::clone(&reads)));
                 (scope, Some(state))
             }
             Err(scope) => (scope, None),
@@ -442,7 +486,7 @@ impl LogicRuntime {
         };
         cache.insert(key, CellResult { outcome,
                                        state,
-                                       reads: Arc::new(reads) });
+                                       reads });
         scope
     }
 }
@@ -452,14 +496,17 @@ struct CellRunner {
     engine: Engine,
     printed: Arc<Mutex<Vec<String>>>,
     cache: Arc<StateCache>,
+    datasets: DatasetAccess,
 }
 
 impl CellRunner {
     fn new(cache: Arc<StateCache>, modules: Arc<ModuleSession>) -> CellRunner {
         let printed = Arc::new(Mutex::new(Vec::new()));
         let mut engine = build_engine(Some(Arc::clone(&printed)));
-        engine.set_module_resolver(SessionResolver(modules));
+        engine.set_module_resolver(SessionResolver(Arc::clone(&modules)));
+        let datasets = DatasetAccess::give(&mut engine, modules);
         CellRunner { engine,
+                     datasets,
                      printed,
                      cache }
     }
@@ -473,15 +520,17 @@ impl CellRunner {
         self.printed.lock().clear();
         // The library supplies every note-level function; the block's own definitions (merged
         // last) win over anything with the same signature.
-        let result = self.engine.eval_ast_with_scope::<Dynamic>(scope, &library.merge(ast));
+        let ast = library.merge(ast);
+        let result = off_the_render_threads(|| self.engine.eval_ast_with_scope::<Dynamic>(scope, &ast));
         let printed = std::mem::take(&mut *self.printed.lock());
         match result {
             Ok(value) => {
                 let conundrum = value.clone().try_cast::<ConundrumSource>().map(|s| s.0);
                 LogicOutcome { printed,
                                value: conundrum.clone().or_else(|| format_dynamic(&value)),
-                               value_latex: value.clone().try_cast::<cdrm_math::Expr>().map(|e| e.latex()),
+                               value_latex: value_latex(&value),
                                value_conundrum: conundrum,
+                               value_table: value_table(&value),
                                error: None }
             }
             Err(e) => LogicOutcome { printed,
@@ -489,6 +538,37 @@ impl CellRunner {
                                      ..Default::default() },
         }
     }
+}
+
+/// A value that's shown as math.
+fn value_latex(value: &Dynamic) -> Option<String> {
+    if let Some(expression) = value.read_lock::<cdrm_math::Expr>() {
+        return Some(expression.latex());
+    }
+    value.read_lock::<Matrix>().map(|matrix| matrix.latex())
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn value_table(value: &Dynamic) -> Option<String> {
+    value.read_lock::<Table>().map(|table| table.to_csv(table::SHOWN_ROWS))
+}
+
+#[cfg(target_arch = "wasm32")]
+fn value_table(_: &Dynamic) -> Option<String> {
+    None
+}
+
+/// Runs a note's code on a plain thread when this is a rayon one. Tables work on Polars' own
+/// threads, and a rayon thread that waits for those runs other queued renders in the meantime,
+/// nested on this one's stack.
+fn off_the_render_threads<T: Send>(work: impl FnOnce() -> T + Send) -> T {
+    #[cfg(not(target_arch = "wasm32"))]
+    if rayon::current_thread_index().is_some() {
+        return std::thread::scope(|threads| {
+            threads.spawn(work).join().unwrap_or_else(|panic| std::panic::resume_unwind(panic))
+        });
+    }
+    work()
 }
 
 /// The engine for compiling, and for running expressions, whose printed output isn't shown.
@@ -678,9 +758,30 @@ fn register_array_math(engine: &mut Engine) {
            "sign" => f64::signum);
 }
 
+/// `value` rounded to `places` after the decimal point, or before it when negative: 1234 to -2
+/// places is 1200.
+pub(crate) fn round_to(value: f64, places: INT) -> f64 {
+    // From here on, every number is whole.
+    const WHOLE: f64 = 9_007_199_254_740_992.0;
+    let scale = 10f64.powi(places.unsigned_abs().min(300) as i32);
+    if places < 0 {
+        return (value / scale).round() * scale;
+    }
+    let scaled = value * scale;
+    // It has no digits that far to the right.
+    if scaled.abs() < WHOLE { scaled.round() / scale } else { value }
+}
+
 /// The first pieces of a numpy-like API, with elementwise array math.
 fn register_helpers(engine: &mut Engine) {
     register_array_math(engine);
+    // `round(x, 2)`, beside Rhai's own `round(x)`, which refuses whole numbers.
+    engine.register_fn("round", |value: INT| value);
+    engine.register_fn("round", |value: FLOAT, places: INT| round_to(value, places));
+    engine.register_fn("round", |value: INT, places: INT| if places < 0 { round_to(value as f64, places) as INT } else { value });
+    engine.register_fn("round", |values: Array, places: INT| -> Array {
+        values.iter().map(|v| Dynamic::from_float(round_to(dynamic_to_f64(v), places))).collect()
+    });
     // `cdrm(text)`: Conundrum for the note to render, built with Rhai's own `${…}` interpolation:
     // cdrm(`$$ \gamma = ${gamma.latex()} $$`).
     engine.register_type_with_name::<ConundrumSource>("Conundrum")
@@ -890,6 +991,19 @@ mod tests {
         let doubled = runtime.eval_expression("x.map(|v| double(v))").unwrap().into_array().unwrap();
         assert_eq!(dynamic_to_f64(&doubled[2]), 6.0);
         assert!(runtime.eval_expression("missing").is_err());
+    }
+
+    #[test]
+    fn rounds_to_a_number_of_places() {
+        let runtime = LogicRuntime::default();
+        for (code, expected) in [("round(2.34567, 2)", 2.35), ("round(-2.345, 1)", -2.3), ("round(2.6, 0)", 3.0),
+                                 ("round(1234.5, -2)", 1200.0), ("round(1.0e300, 15)", 1e300), ("round(0.1 + 0.2, 400)", 0.1 + 0.2),
+                                 ("(2.34567).round(2)", 2.35), ("round(2.6)", 3.0), ("round(7)", 7.0), ("round(7, 2)", 7.0), ("round(1250, -2)", 1300.0)]
+        {
+            assert_eq!(dynamic_to_f64(&runtime.eval_expression(code).unwrap()), expected, "{code}");
+        }
+        assert!(runtime.eval_expression("round(7, 2)").unwrap().is_int());
+        assert_eq!(floats(runtime.eval_expression("round([1.234, 5], 1)").unwrap()), vec![1.2, 5.0]);
     }
 
     #[test]
@@ -1155,8 +1269,8 @@ mod tests {
         }
         let notebook = runtime.notebook();
         let scope = runtime.variables_after(&notebook, 50);
-        assert_eq!(scope.len(), 1);
-        assert_eq!(scope.get_value::<INT>("x"), Some(49));
+        assert_eq!(scope.0.len(), 1);
+        assert_eq!(scope.0.get_value::<INT>("x"), Some(49));
     }
 
     #[test]

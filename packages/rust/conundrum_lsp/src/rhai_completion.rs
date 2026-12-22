@@ -11,9 +11,9 @@ use tree_sitter::Tree;
 /// Node kinds whose text is (or will be) Rhai.
 const RHAI_NODE_KINDS: [&str; 3] = ["logic_content", "lambda_body", "expression"];
 
-const KEYWORDS: [&str; 22] = ["let", "const", "fn", "if", "else", "switch", "for", "in", "while", "loop", "do", "until",
+const KEYWORDS: [&str; 25] = ["let", "const", "fn", "if", "else", "switch", "for", "in", "while", "loop", "do", "until",
                               "break", "continue", "return", "throw", "try", "catch", "true", "false", "this",
-                              "private"];
+                              "private", "import", "export", "as"];
 
 /// A function the note can call.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -49,12 +49,17 @@ pub fn engine_functions(engine: &Engine) -> Vec<RhaiFunction> {
            .collect()
 }
 
-/// The `fn`s defined in the note's Logic blocks (they're callable from every Rhai region).
-pub fn note_functions(text: &str, tree: &Tree) -> Vec<RhaiFunction> {
+/// The code in each of the note's Logic blocks.
+pub fn logic_sources<'a>(text: &'a str, tree: &Tree) -> Vec<&'a str> {
+    nodes_of_kind(tree, "logic_content").into_iter().filter_map(|(start, end)| text.get(start..end)).collect()
+}
+
+/// The `fn`s defined in `sources`: a note's Logic blocks, where they're callable from every Rhai
+/// region, or a module's code.
+pub fn defined_functions(sources: &[&str]) -> Vec<RhaiFunction> {
     let definition = Regex::new(r"\bfn\s+([A-Za-z_][A-Za-z0-9_]*)\s*\(([^)]*)\)").expect("valid regex");
     let mut found: Vec<RhaiFunction> = Vec::new();
-    for (start, end) in nodes_of_kind(tree, "logic_content") {
-        let Some(source) = text.get(start..end) else { continue };
+    for source in sources {
         for captures in definition.captures_iter(source) {
             let name = captures[1].to_string();
             let signature = format!("{}({})", name, captures[2].trim());
@@ -92,6 +97,24 @@ pub fn module_before<'a>(before_cursor: &'a str, prefix: &str) -> Option<&'a str
     let before = before_cursor[..before_cursor.len() - prefix.len()].strip_suffix("::")?;
     let module = identifier_prefix(before);
     (!module.is_empty()).then_some(module)
+}
+
+/// Whether the cursor is in a comment or a `"…"` string that starts on its line, where a menu of
+/// functions would only be in the way.
+pub fn in_text(before_cursor: &str) -> bool {
+    let mut quoted = false;
+    let mut chars = before_cursor.chars().peekable();
+    while let Some(c) = chars.next() {
+        match c {
+            '\\' if quoted => {
+                chars.next();
+            }
+            '"' => quoted = !quoted,
+            '/' if !quoted && chars.peek() == Some(&'/') => return true,
+            _ => {}
+        }
+    }
+    quoted
 }
 
 /// The identifier being typed: the letters, digits and `_` just before the cursor.
@@ -166,6 +189,16 @@ mod tests {
     }
 
     #[test]
+    fn knows_strings_and_comments() {
+        for text in ["print(\"a.", "let a = 1; // so.", "\"a\\\" b.", "// \"a\" "] {
+            assert!(in_text(text), "{text}");
+        }
+        for text in ["t.", "print(\"a\", t.", "a / b.", "\"http://x\" + t."] {
+            assert!(!in_text(text), "{text}");
+        }
+    }
+
+    #[test]
     fn lists_registered_functions() {
         let functions = engine_functions(&rhai_engine());
         let names: Vec<&str> = functions.iter().map(|f| f.name.as_str()).collect();
@@ -177,7 +210,7 @@ mod tests {
     #[test]
     fn finds_the_notes_functions() {
         let text = "<Logic>\nfn square(x) { x * x }\nfn add(a, b) { a + b }\n</Logic>\n";
-        let functions = note_functions(text, &parse(text).unwrap());
+        let functions = defined_functions(&logic_sources(text, &parse(text).unwrap()));
         let signatures: Vec<&str> = functions.iter().map(|f| f.signatures[0].as_str()).collect();
         assert_eq!(signatures, ["square(x)", "add(a, b)"]);
     }

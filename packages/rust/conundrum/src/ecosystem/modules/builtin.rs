@@ -1,13 +1,22 @@
 //! The modules Conundrum comes with. Each is made the first time a note imports it.
 
+pub mod linear_algebra;
+pub mod reference;
+pub mod stats;
+#[cfg(not(target_arch = "wasm32"))]
+pub mod table;
+
+use std::sync::LazyLock;
+
 use rhai::{Module, Shared};
 
 /// The names notes can import.
 pub fn builtin_names() -> &'static [&'static str] {
-    &[]
+    if cfg!(target_arch = "wasm32") { &["linear_algebra", "stats"] } else { &["linear_algebra", "stats", "table"] }
 }
 
-pub(crate) fn builtin(name: &str) -> Option<Shared<Module>> {
+/// The built-in module with this name.
+pub fn builtin(name: &str) -> Option<Shared<Module>> {
     #[cfg(test)]
     if name == "test_builtin" {
         let mut module = Module::new();
@@ -16,6 +25,26 @@ pub(crate) fn builtin(name: &str) -> Option<Shared<Module>> {
         module.build_index();
         return Some(module.into());
     }
-    let _ = name;
-    None
+    static LINEAR_ALGEBRA: LazyLock<Shared<Module>> = LazyLock::new(linear_algebra::module);
+    static STATS: LazyLock<Shared<Module>> = LazyLock::new(stats::module);
+    #[cfg(not(target_arch = "wasm32"))]
+    static TABLE: LazyLock<Shared<Module>> = LazyLock::new(table::module);
+    match name {
+        "linear_algebra" => Some(LINEAR_ALGEBRA.clone()),
+        "stats" => Some(STATS.clone()),
+        #[cfg(not(target_arch = "wasm32"))]
+        "table" => Some(TABLE.clone()),
+        _ => None,
+    }
+}
+
+/// How the values of these modules look as text, which Rhai would show by their type's name.
+pub(crate) fn shown(value: &rhai::Dynamic) -> Option<String> {
+    if let Some(matrix) = value.read_lock::<linear_algebra::Matrix>() {
+        return Some(matrix.to_string());
+    }
+    if let Some(line) = value.read_lock::<stats::Regression>() {
+        return Some(line.to_string());
+    }
+    value.read_lock::<stats::distribution::Distribution>().map(|d| d.to_string())
 }

@@ -290,3 +290,100 @@ fn many_notes_at_once_while_a_module_changes() {
     let last = lib.note(&cache, &["import \"LIB/lab\" as a; let x = a::v(); x", "x == a::v()"]);
     assert_eq!(text(last[0].clone()), "50");
 }
+
+/// A dataset under a name of its own, removed at the end.
+struct Data(String);
+
+impl Data {
+    fn new(csv: &str) -> Data {
+        static NEXT: AtomicU64 = AtomicU64::new(0);
+        let data = Data(format!("import-test-{}", NEXT.fetch_add(1, Ordering::SeqCst)));
+        data.save(csv);
+        data
+    }
+
+    fn save(&self, csv: &str) {
+        crate::ecosystem::datasets::dataset_registry::register_dataset_csv(self.0.clone(), csv.to_string()).unwrap();
+    }
+
+    fn delete(&self) {
+        crate::ecosystem::datasets::dataset_registry::remove_dataset(self.0.clone());
+    }
+}
+
+impl Drop for Data {
+    fn drop(&mut self) {
+        self.delete();
+    }
+}
+
+#[test]
+fn saved_results_follow_every_change_to_a_dataset() {
+    let data = Data::new("v\n1\n2");
+    let lib = Library::new(&[("lab", "import \"table\" as table; fn total(name) { table::read(name)[\"v\"].sum() }")]);
+    let read = format!("let t = table::read(\"{}\"); t.rows", data.0);
+    // Below the read: one that uses the table, one that doesn't, a name worked out while running,
+    // and a function in the user's own module.
+    let calculated = format!("let name = \"{}\" + \"{}\"; table::read(name).rows", &data.0[..4], &data.0[4..]);
+    let through_module = format!("lab::total(\"{}\")", data.0);
+    let blocks = ["import \"table\" as table; import \"LIB/lab\" as lab; 7", read.as_str(), "t[\"v\"].sum()", "1 + 1",
+                  calculated.as_str(), through_module.as_str()];
+    let cache = fresh();
+    let shown = |cache: &Arc<StateCache>| lib.note(cache, &blocks).into_iter().map(text).collect::<Vec<_>>();
+    let check = |expected: &[&str]| {
+        assert_eq!(shown(&cache), expected, "with saved results");
+        assert_eq!(shown(&fresh()), expected, "from scratch");
+    };
+    check(&["7", "2", "3", "2", "2", "3"]);
+    data.save("v\n1\n2\n30");
+    check(&["7", "3", "33", "2", "3", "33"]);
+    data.save("v\n1\n2");
+    check(&["7", "2", "3", "2", "2", "3"]);
+
+    let runs = cache.runs.load(Ordering::Relaxed);
+    shown(&cache);
+    assert_eq!(cache.runs.load(Ordering::Relaxed), runs, "nothing changed, so nothing runs");
+
+    data.delete();
+    let missing = shown(&cache);
+    assert!(missing[1].contains("There's no dataset named"), "{}", missing[1]);
+    assert_eq!(missing[3], "2");
+    data.save("v\n5");
+    check(&["7", "1", "5", "2", "1", "5"]);
+}
+
+#[test]
+fn one_compile_sees_one_version_of_a_dataset() {
+    let data = Data::new("v\n1");
+    let runtime = LogicRuntime::with_cache(fresh());
+    let read = format!("import \"table\" as table; table::read(\"{}\").rows", data.0);
+    let _first = runtime.register_source(&read);
+    assert_eq!(runtime.eval_expression(&format!("table::read(\"{}\").rows", data.0)).unwrap().as_int(), Ok(1));
+    data.save("v\n1\n2");
+    assert_eq!(runtime.eval_expression(&format!("table::read(\"{}\").rows", data.0)).unwrap().as_int(), Ok(1));
+}
+
+#[test]
+fn datasets_are_only_read_where_it_can_be_noticed() {
+    let data = Data::new("v\n1");
+    let lib = Library::new(&[("eager", &format!("import \"table\" as table; const T = table::read(\"{}\");", data.0))]);
+    let shown = lib.shown(&["import \"LIB/eager\" as e;"]);
+    assert!(shown[0].contains("can't be read here"), "{}", shown[0]);
+
+    let runtime = LogicRuntime::with_cache(fresh());
+    let _cell = runtime.register_source("import \"table\" as table;");
+    runtime.seal();
+    let plot = runtime.compile_with_library(&format!("fn plot(x) {{ table::read(\"{}\").rows * x }}", data.0)).unwrap();
+    assert!(plot.call_vectorized("plot", &[&[1.0]]).unwrap_err().contains("can't be read here"));
+}
+
+#[test]
+fn tables_work_from_render_threads() {
+    let data = Data::new("site,v\na,1\nb,2\na,3");
+    let blocks = format!("import \"table\" as table; let t = table::read(\"{}\"); \
+                          t.sql(\"SELECT site, SUM(v) AS v FROM self GROUP BY site ORDER BY site\").group_by(\"site\", #{{ v: \"sum\" }})[\"v\"].sum()",
+                         data.0);
+    use rayon::prelude::*;
+    let lib = Library::new(&[]);
+    (0..64).into_par_iter().for_each(|_| assert_eq!(lib.shown(&[&blocks]), ["6"]));
+}

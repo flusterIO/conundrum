@@ -59,6 +59,12 @@ impl ConundrumDocument {
         // Clone the runtime, so the state isn't locked while the blocks run.
         let runtime = state.read_arc().logic.clone();
         runtime.seal();
+        // What the note needs, for the app to load it and include it when the note is shared.
+        let datasets = runtime.dataset_names();
+        if !datasets.is_empty() {
+            let mut state = state.write_arc();
+            datasets.iter().for_each(|name| state.data.add_asset(crate::output::parsing_result::asset_reference_result::AssetType::Dataset, name));
+        }
     }
 
     /// A presentation written without tags (a `.cdrmx` file, or a note with `presentationMode:

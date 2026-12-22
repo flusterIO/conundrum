@@ -3,7 +3,7 @@
 
 /// One `import` in a script.
 #[derive(Debug, Clone, PartialEq, Eq)]
-pub(crate) struct ImportStatement {
+pub struct ImportStatement {
     /// The module's name, or `None` when it isn't written as plain text.
     pub path: Option<String>,
     pub alias: Option<String>,
@@ -14,7 +14,7 @@ pub(crate) struct ImportStatement {
 }
 
 /// Every `import` in `source`, in order, apart from ones in comments and strings.
-pub(crate) fn imports_in(source: &str) -> Vec<ImportStatement> {
+pub fn imports_in(source: &str) -> Vec<ImportStatement> {
     if !source.contains("import") {
         return Vec::new();
     }

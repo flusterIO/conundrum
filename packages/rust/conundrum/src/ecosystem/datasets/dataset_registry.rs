@@ -242,7 +242,10 @@ pub fn dataset_for(res: &crate::lang::runtime::traits::conundrum_input::ArcState
 
 /// What a component shows when the dataset it names isn't there.
 pub fn missing_dataset_message(res: &crate::lang::runtime::traits::conundrum_input::ArcState, name: &str) -> String {
-    let has_library = res.read_arc().ui_params.asset_url("dataset", name).is_some();
+    missing_dataset_text(res.read_arc().ui_params.asset_url("dataset", name).is_some(), name)
+}
+
+pub(crate) fn missing_dataset_text(has_library: bool, name: &str) -> String {
     if has_library {
         return format!("There's no dataset with the id `{}`. Check its id in Assets → Data.", name);
     }

@@ -1,5 +1,7 @@
-//! The Conundrum language server: snippet completions (see [`crate::snippets`]) and Rhai errors in
-//! `<Logic>` blocks and arrow-function properties (see [`crate::rhai_diagnostics`]).
+//! The Conundrum language server: snippet completions (see [`crate::snippets`]), Rhai completions,
+//! including the modules a note imports (see [`crate::rhai_completion`] and
+//! [`crate::rhai_modules`]), and Rhai errors (see [`crate::rhai_diagnostics`]), in `<Logic>` blocks
+//! and arrow-function properties, and in `.rhai` modules.
 
 use std::collections::HashMap;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -10,15 +12,23 @@ use tower_lsp::jsonrpc::Result;
 use tower_lsp::lsp_types::*;
 use tower_lsp::{Client, LanguageServer, LspService, Server};
 
-use conundrum_lang::parsers::conundrum::rhai::physical_constants;
+use conundrum_lang::{ecosystem::modules::builtin::reference::ReferenceKind, parsers::conundrum::rhai::physical_constants};
 
 use crate::rhai_completion::{self, RhaiFunction};
-use crate::rhai_diagnostics::{rhai_engine, rhai_errors};
+use crate::rhai_diagnostics::{import_errors, rhai_engine, rhai_errors, rhai_regions, whole_text};
+use crate::rhai_modules::{self, ModuleMember};
 use crate::snippets::{Snippet, enclosing_node_kinds, load_snippets, matching_snippets, parse};
+
+/// An open file.
+struct Document {
+    text: String,
+    /// A Rhai module, rather than a note.
+    is_rhai: bool,
+}
 
 pub struct Backend {
     client: Client,
-    documents: RwLock<HashMap<Url, String>>,
+    documents: RwLock<HashMap<Url, Document>>,
     snippets: Vec<Snippet>,
     /// The engine notes run with, for checking their Rhai.
     engine: rhai::Engine,
@@ -80,11 +90,12 @@ fn position_units(text: &str, utf8: bool) -> u32 {
 
 impl Backend {
     /// Checks the document's Rhai and publishes the errors (an empty list clears old ones).
-    async fn publish_diagnostics(&self, uri: Url, text: &str, version: Option<i32>) {
+    async fn publish_diagnostics(&self, uri: Url, text: &str, is_rhai: bool, version: Option<i32>) {
         let utf8 = *self.utf8_positions.read().await;
-        let diagnostics = parse(text).map(|tree| rhai_errors(&self.engine, text, &tree))
-                                     .unwrap_or_default()
+        let regions = if is_rhai { vec![whole_text(text)] } else { parse(text).map(|tree| rhai_regions(&tree)).unwrap_or_default() };
+        let diagnostics = rhai_errors(&self.engine, text, &regions)
                                      .into_iter()
+                                     .chain(import_errors(text, &regions))
                                      .map(|error| Diagnostic { range: Range::new(position_at(text, error.start_byte, utf8),
                                                                                  position_at(text, error.end_byte, utf8)),
                                                                severity: Some(DiagnosticSeverity::ERROR),
@@ -93,6 +104,163 @@ impl Backend {
                                                                ..Default::default() })
                                      .collect();
         self.client.publish_diagnostics(uri, diagnostics, version).await;
+    }
+}
+
+/// A function to insert, with the cursor between its parentheses if it takes anything.
+fn function_item(name: &str, signature: &str, detail: String, documentation: String, range: Range) -> CompletionItem {
+    let call = if signature.contains("()") { format!("{}()$0", name) } else { format!("{}($0)", name) };
+    CompletionItem { label: name.to_string(),
+                     kind: Some(CompletionItemKind::FUNCTION),
+                     detail: Some(detail),
+                     documentation: Some(markdown(documentation)),
+                     insert_text_format: Some(InsertTextFormat::SNIPPET),
+                     text_edit: Some(CompletionTextEdit::Edit(TextEdit::new(range, call))),
+                     ..Default::default() }
+}
+
+fn markdown(value: String) -> Documentation {
+    Documentation::MarkupContent(MarkupContent { kind: MarkupKind::Markdown,
+                                                 value })
+}
+
+/// A member of a module, or of a value one of its functions gave.
+fn member_item(member: &ModuleMember, range: Range) -> CompletionItem {
+    let detail = if member.on.is_empty() { member.signature.clone() } else { format!("{}: {}", member.on, member.signature) };
+    let documentation = format!("```rhai\n{}\n```\n{}", member.signature, member.summary);
+    if member.kind != ReferenceKind::Property {
+        return function_item(&member.name, &member.signature, detail, documentation, range);
+    }
+    CompletionItem { label: member.name.clone(),
+                     kind: Some(if member.on.is_empty() { CompletionItemKind::CONSTANT } else { CompletionItemKind::PROPERTY }),
+                     detail: Some(detail),
+                     documentation: Some(markdown(documentation)),
+                     text_edit: Some(CompletionTextEdit::Edit(TextEdit::new(range, member.name.clone()))),
+                     ..Default::default() }
+}
+
+/// `Const::`: the physical constants and the functions about them.
+fn constant_items(range: Range) -> Vec<CompletionItem> {
+    let mut items: Vec<CompletionItem> =
+        physical_constants::PHYSICAL_CONSTANTS.iter()
+                                              .map(|constant| CompletionItem {
+                                                  label: constant.name.to_string(),
+                                                  kind: Some(CompletionItemKind::CONSTANT),
+                                                  detail: Some(if constant.unit.is_empty() {
+                                                                   format!("{}", constant.value)
+                                                               } else {
+                                                                   format!("{} {}", constant.value, constant.unit)
+                                                               }),
+                                                  documentation: Some(Documentation::String(physical_constants::describe(constant))),
+                                                  text_edit: Some(CompletionTextEdit::Edit(TextEdit::new(range, constant.name.to_string()))),
+                                                  ..Default::default()
+                                              })
+                                              .collect();
+    for (name, detail) in [("unit", "unit(name) -> String: the constant's SI unit"),
+                           ("uncertainty", "uncertainty(name) -> f64: its standard uncertainty"),
+                           ("describe", "describe(name) -> String: value, unit, uncertainty and source")] {
+        items.push(CompletionItem { label: name.to_string(),
+                                    kind: Some(CompletionItemKind::FUNCTION),
+                                    detail: Some(detail.to_string()),
+                                    insert_text_format: Some(InsertTextFormat::SNIPPET),
+                                    text_edit: Some(CompletionTextEdit::Edit(TextEdit::new(range, format!("{}(\"$0\")", name)))),
+                                    ..Default::default() });
+    }
+    items
+}
+
+impl Backend {
+    /// What can be written at the cursor in Rhai. `sources` is all the code whose functions and
+    /// imports count there.
+    fn rhai_items(&self, sources: &[&str], before_cursor: &str, position: Position, utf8: bool) -> Option<Vec<CompletionItem>> {
+        // The text before the cursor that an item replaces.
+        let replacing = |typed: &str| {
+            let start = Position { line: position.line,
+                                   character: position.character.saturating_sub(position_units(typed, utf8)) };
+            Range::new(start, position)
+        };
+
+        if let Some(typed) = rhai_modules::import_path_prefix(before_cursor) {
+            let range = replacing(typed);
+            return Some(rhai_modules::importable_modules().into_iter()
+                                                          .map(|module| CompletionItem {
+                                                              label: module.path.clone(),
+                                                              kind: Some(CompletionItemKind::MODULE),
+                                                              detail: Some(module.summary),
+                                                              text_edit: Some(CompletionTextEdit::Edit(TextEdit::new(range, module.path))),
+                                                              ..Default::default()
+                                                          })
+                                                          .collect());
+        }
+
+        if rhai_completion::in_text(before_cursor) {
+            return None;
+        }
+
+        let prefix = rhai_completion::identifier_prefix(before_cursor);
+        let range = replacing(prefix);
+        let imports = rhai_modules::imported_modules(sources);
+
+        if let Some(alias) = rhai_completion::module_before(before_cursor, prefix) {
+            if let Some(path) = imports.get(alias) {
+                return Some(rhai_modules::module_members(path).iter().map(|member| member_item(member, range)).collect());
+            }
+            // Nothing else follows a module's name.
+            return (alias == physical_constants::MODULE_NAME).then(|| constant_items(range));
+        }
+
+        let mut items: Vec<CompletionItem> = Vec::new();
+        let on_value = before_cursor[..before_cursor.len() - prefix.len()].strip_suffix('.');
+        if let Some(value) = on_value {
+            let number = rhai_completion::identifier_prefix(value);
+            // `0.5` and `0..5` aren't about to call anything.
+            if value.ends_with('.') || (!number.is_empty() && number.chars().all(|c| c.is_ascii_digit())) {
+                return None;
+            }
+            // These come first: they belong to what the note imported.
+            items.extend(rhai_modules::value_members(imports.values()).iter().map(|member| {
+                let item = member_item(member, range);
+                CompletionItem { sort_text: Some(format!("0{}", member.name)),
+                                 ..item }
+            }));
+        }
+
+        let defined = rhai_completion::defined_functions(sources);
+        let functions = defined.iter().chain(self.engine_functions.iter().filter(|f| !defined.iter().any(|d| d.name == f.name)));
+        items.extend(functions.map(|function| {
+            let signature = &function.signatures[0];
+            let detail = if function.from_note { format!("{} (defined here)", signature) } else { signature.clone() };
+            CompletionItem { sort_text: Some(format!("1{}", function.name)),
+                             ..function_item(&function.name,
+                                             "",
+                                             detail,
+                                             format!("```rhai\n{}\n```", function.signatures.join("\n")),
+                                             range) }
+        }));
+        if on_value.is_some() {
+            return Some(items);
+        }
+
+        // `import "stats" as stats;`, found by typing `import` or the module's name.
+        items.extend(rhai_modules::importable_modules().into_iter()
+                                                       .filter(|module| !imports.values().any(|path| *path == module.path))
+                                                       .map(|module| {
+                                                           let statement = module.statement();
+                                                           CompletionItem { label: statement.trim_end_matches(';').to_string(),
+                                                                            kind: Some(CompletionItemKind::MODULE),
+                                                                            detail: Some(module.summary),
+                                                                            sort_text: Some(format!("2{}", module.path)),
+                                                                            text_edit: Some(CompletionTextEdit::Edit(TextEdit::new(range, statement))),
+                                                                            ..Default::default() }
+                                                       }));
+        items.extend(rhai_completion::keywords().iter().map(|keyword| CompletionItem {
+            label: keyword.to_string(),
+            kind: Some(CompletionItemKind::KEYWORD),
+            sort_text: Some(format!("3{}", keyword)),
+            text_edit: Some(CompletionTextEdit::Edit(TextEdit::new(range, keyword.to_string()))),
+            ..Default::default()
+        }));
+        Some(items)
     }
 }
 
@@ -120,7 +288,7 @@ impl LanguageServer for Backend {
                                   text_document_sync: Some(TextDocumentSyncCapability::Kind(TextDocumentSyncKind::FULL)),
                                   completion_provider: Some(CompletionOptions {
                                       // `*`, `_`, `=`, `>`: the menu opens for `**`, `__` and `=>` in math.
-                                      trigger_characters: Some(["<", "\\", "@", ":", "$", "*", "_", "=", ">"].iter()
+                                      trigger_characters: Some(["<", "\\", "@", ":", "$", "*", "_", "=", ">", ".", "\""].iter()
                                                                                                           .map(|c| c.to_string())
                                                                                                           .collect()),
                                       ..Default::default()
@@ -143,16 +311,22 @@ impl LanguageServer for Backend {
 
     async fn did_open(&self, params: DidOpenTextDocumentParams) {
         let document = params.text_document;
-        self.publish_diagnostics(document.uri.clone(), &document.text, Some(document.version)).await;
-        self.documents.write().await.insert(document.uri, document.text);
+        let is_rhai = document.language_id == "rhai" || document.uri.path().ends_with(".rhai");
+        self.publish_diagnostics(document.uri.clone(), &document.text, is_rhai, Some(document.version)).await;
+        self.documents.write().await.insert(document.uri,
+                                            Document { text: document.text,
+                                                       is_rhai });
     }
 
     async fn did_change(&self, params: DidChangeTextDocumentParams) {
         // Full sync: the last change is the whole document.
         if let Some(change) = params.content_changes.into_iter().last() {
             let uri = params.text_document.uri;
-            self.publish_diagnostics(uri.clone(), &change.text, Some(params.text_document.version)).await;
-            self.documents.write().await.insert(uri, change.text);
+            let is_rhai = self.documents.read().await.get(&uri).is_some_and(|document| document.is_rhai);
+            self.publish_diagnostics(uri.clone(), &change.text, is_rhai, Some(params.text_document.version)).await;
+            self.documents.write().await.insert(uri,
+                                                Document { text: change.text,
+                                                           is_rhai });
         }
     }
 
@@ -163,80 +337,30 @@ impl LanguageServer for Backend {
     async fn completion(&self, params: CompletionParams) -> Result<Option<CompletionResponse>> {
         let position = params.text_document_position.position;
         let documents = self.documents.read().await;
-        let Some(text) = documents.get(&params.text_document_position.text_document.uri) else {
+        let Some(document) = documents.get(&params.text_document_position.text_document.uri) else {
             return Ok(None);
         };
+        let text = &document.text;
         let utf8 = *self.utf8_positions.read().await;
         let Some((line_start, cursor)) = byte_offsets(text, position, utf8) else {
             return Ok(None);
         };
         let before_cursor = &text[line_start..cursor];
-        let tree = parse(text);
+        let tree = if document.is_rhai { None } else { parse(text) };
 
-        if let Some(tree) = tree.as_ref().filter(|tree| rhai_completion::in_rhai_region(tree, cursor)) {
-            let prefix = rhai_completion::identifier_prefix(before_cursor);
-            let start = Position { line: position.line,
-                                   character: position.character.saturating_sub(position_units(prefix, utf8)) };
-            let range = Range::new(start, position);
-
-            // `Const::` lists the physical constants and the module's functions.
-            if rhai_completion::module_before(before_cursor, prefix) == Some(physical_constants::MODULE_NAME) {
-                let mut items: Vec<CompletionItem> =
-                    physical_constants::PHYSICAL_CONSTANTS.iter()
-                                                          .map(|constant| CompletionItem {
-                                                              label: constant.name.to_string(),
-                                                              kind: Some(CompletionItemKind::CONSTANT),
-                                                              detail: Some(if constant.unit.is_empty() {
-                                                                               format!("{}", constant.value)
-                                                                           } else {
-                                                                               format!("{} {}", constant.value, constant.unit)
-                                                                           }),
-                                                              documentation: Some(Documentation::String(physical_constants::describe(constant))),
-                                                              text_edit: Some(CompletionTextEdit::Edit(TextEdit::new(range, constant.name.to_string()))),
-                                                              ..Default::default()
-                                                          })
-                                                          .collect();
-                for (name, detail) in [("unit", "unit(name) -> String: the constant's SI unit"),
-                                       ("uncertainty", "uncertainty(name) -> f64: its standard uncertainty"),
-                                       ("describe", "describe(name) -> String: value, unit, uncertainty and source")] {
-                    items.push(CompletionItem { label: name.to_string(),
-                                                kind: Some(CompletionItemKind::FUNCTION),
-                                                detail: Some(detail.to_string()),
-                                                insert_text_format: Some(InsertTextFormat::SNIPPET),
-                                                text_edit: Some(CompletionTextEdit::Edit(TextEdit::new(range, format!("{}(\"$0\")", name)))),
-                                                ..Default::default() });
-                }
-                return Ok(Some(CompletionResponse::List(CompletionList { is_incomplete: false, items })));
-            }
-
-            let note_functions = rhai_completion::note_functions(text, tree);
-            let functions = note_functions.iter().chain(self.engine_functions.iter().filter(|f| {
-                                                                   !note_functions.iter().any(|n| n.name == f.name)
-                                                               }));
-            let mut items: Vec<CompletionItem> =
-                functions.map(|function| CompletionItem { label: function.name.clone(),
-                                                          kind: Some(CompletionItemKind::FUNCTION),
-                                                          detail: Some(if function.from_note {
-                                                                           format!("{} (this note)", function.signatures[0])
-                                                                       } else {
-                                                                           function.signatures[0].clone()
-                                                                       }),
-                                                          documentation: Some(Documentation::MarkupContent(MarkupContent {
-                                                              kind: MarkupKind::Markdown,
-                                                              value: format!("```rhai\n{}\n```", function.signatures.join("\n")),
-                                                          })),
-                                                          insert_text_format: Some(InsertTextFormat::SNIPPET),
-                                                          text_edit: Some(CompletionTextEdit::Edit(TextEdit::new(range,
-                                                                                                                 format!("{}($0)", function.name)))),
-                                                          ..Default::default() })
-                         .collect();
-            items.extend(rhai_completion::keywords().iter().map(|keyword| CompletionItem {
-                label: keyword.to_string(),
-                kind: Some(CompletionItemKind::KEYWORD),
-                text_edit: Some(CompletionTextEdit::Edit(TextEdit::new(range, keyword.to_string()))),
-                ..Default::default()
-            }));
-            return Ok(Some(CompletionResponse::List(CompletionList { is_incomplete: false, items })));
+        let sources = match (document.is_rhai, tree.as_ref()) {
+            (true, _) => Some(vec![text.as_str()]),
+            (false, Some(tree)) if rhai_completion::in_rhai_region(tree, cursor) => Some(rhai_completion::logic_sources(text, tree)),
+            _ => None,
+        };
+        if let Some(sources) = sources {
+            let items = self.rhai_items(&sources, before_cursor, position, utf8);
+            return Ok(items.map(|items| CompletionResponse::List(CompletionList { is_incomplete: false, items })));
+        }
+        // These only open the menu for Rhai: a sentence can end in either.
+        let typed = params.context.and_then(|context| context.trigger_character);
+        if matches!(typed.as_deref(), Some("." | "\"")) {
+            return Ok(None);
         }
 
         if !self.snippets_enabled.load(Ordering::Relaxed) {
@@ -296,6 +420,73 @@ pub async fn serve<I, O>(input: I, output: O)
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// The labels offered at the `|` in a file.
+    async fn offered(file: &str, marked: &str, typed: Option<&str>) -> Vec<String> {
+        let at = marked.find('|').unwrap();
+        let line = marked[..at].matches('\n').count() as u32;
+        let character = marked[..at].rsplit('\n').next().unwrap().len() as u32;
+        let uri = Url::parse(&format!("file:///{file}")).unwrap();
+        let (service, _socket) = LspService::new(|client| Backend::new(client, load_snippets().unwrap()));
+        let backend = service.inner();
+        backend.documents.write().await.insert(uri.clone(),
+                                               Document { text: marked.replacen('|', "", 1),
+                                                          is_rhai: file.ends_with(".rhai") });
+        let params = CompletionParams { text_document_position: TextDocumentPositionParams::new(TextDocumentIdentifier::new(uri),
+                                                                                                Position::new(line, character)),
+                                        work_done_progress_params: Default::default(),
+                                        partial_result_params: Default::default(),
+                                        context: typed.map(|c| CompletionContext { trigger_kind: CompletionTriggerKind::TRIGGER_CHARACTER,
+                                                                                   trigger_character: Some(c.to_string()) }) };
+        match backend.completion(params).await.unwrap() {
+            Some(CompletionResponse::List(list)) => list.items.into_iter().map(|item| item.label).collect(),
+            _ => Vec::new(),
+        }
+    }
+
+    fn has(offered: &[String], label: &str) -> bool {
+        offered.iter().any(|o| o == label)
+    }
+
+    #[tokio::test]
+    async fn completes_what_a_note_imports() {
+        // The only test that sets these: they're shared by the whole process.
+        rhai_modules::set_user_modules([("fluster/lab".to_string(), "fn gravity(slope) { 2.0 * slope }".to_string())]);
+
+        let names = offered("a.cdrm", "<Logic>\nimport \"|\" as x;\n</Logic>\n", Some("\"")).await;
+        assert!(has(&names, "stats") && has(&names, "fluster/lab"), "{names:?}");
+
+        let functions = offered("a.cdrm", "<Logic>\nimport \"stats\" as s;\n</Logic>\n\n<Logic>\ns::me|\n</Logic>\n", None).await;
+        assert!(has(&functions, "median") && !has(&functions, "sin"), "{functions:?}");
+
+        let own = offered("a.cdrm", "<Logic>\nimport \"fluster/lab\" as lab;\nlab::|\n</Logic>\n", Some(":")).await;
+        assert_eq!(own, ["gravity"]);
+
+        let methods = offered("a.cdrm", "<Logic>\nimport \"table\" as table;\nlet t = 1;\nt.|\n</Logic>\n", Some(".")).await;
+        assert!(has(&methods, "head") && has(&methods, "rows") && !has(&methods, "eigen") && !has(&methods, "let"), "{methods:?}");
+
+        let whole = offered("a.cdrm", "<Logic>\nimp|\n</Logic>\n", None).await;
+        assert!(has(&whole, "import \"table\" as table") && has(&whole, "import \"fluster/lab\" as lab"), "{whole:?}");
+        assert!(has(&whole, "import"), "{whole:?}");
+    }
+
+    #[tokio::test]
+    async fn completes_in_a_module_file() {
+        let functions = offered("lab.rhai", "import \"linear_algebra\" as la;\nfn f(m) { la::|", Some(":")).await;
+        assert!(has(&functions, "matrix"), "{functions:?}");
+        let own = offered("lab.rhai", "fn half(x) { x / 2 }\nha|", None).await;
+        assert!(has(&own, "half"), "{own:?}");
+    }
+
+    #[tokio::test]
+    async fn stays_quiet_in_prose_strings_and_numbers() {
+        for (text, typed) in [("The end.|\n", "."), ("She said \"|\n", "\""), ("<Logic>\nprint(\"The end.|\")\n</Logic>\n", "."),
+                              ("<Logic>\nlet a = 0.|\n</Logic>\n", "."), ("<Logic>\nnothing::|\n</Logic>\n", ":")]
+        {
+            let items = offered("a.cdrm", text, Some(typed)).await;
+            assert!(items.is_empty(), "{text}: {items:?}");
+        }
+    }
 
     #[test]
     fn position_at_counts_lines_and_units() {

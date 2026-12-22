@@ -15,6 +15,13 @@
 //! <Table data="experiment_1" />
 //! ```
 //!
+//! Or a table a `<Logic>` block made, or the rows an SQL query gives (`self` is the table in
+//! `data`):
+//!
+//! ```tsx
+//! <Table data={runs} sql={'SELECT site, v FROM self WHERE v > 10'} />
+//! ```
+//!
 //! Its children are taken as written, not parsed as Conundrum
 //! ([`EmbeddableComponentId::takes_raw_children`]).
 
@@ -49,7 +56,7 @@ use crate::{
         general::component_constants::{any_component_id::AnyComponentName, component_names::EmbeddableComponentName},
         parsing_result::asset_reference_result::AssetType,
     },
-    parsers::conundrum::logic::object::object::ConundrumObject,
+    parsers::conundrum::logic::{lambda::LogicExpression, object::object::ConundrumObject, token::ConundrumLogicToken},
 };
 
 #[allow(unused_imports)]
@@ -116,6 +123,73 @@ fn dataset_csv(state: &ArcState, name: &str, max_rows: usize) -> Result<String, 
         );
     }
     Ok(lines.join("\n"))
+}
+
+/// The expression in a property, `runs` in `data={runs}`, when it isn't plain text, or why a
+/// property couldn't be read.
+fn expression(props: &ConundrumObject, key: &str) -> Option<LogicExpression> {
+    match props.data.get(key)?.value() {
+        ParsedElement::Logic(ConundrumLogicToken::Expression(e)) => Some(e.clone()),
+        _ => None,
+    }
+}
+
+type Rows = Box<dyn FnOnce(usize) -> Result<String, String>>;
+
+/// The table a `Logic` block made or a query gives, as CSV with at most the rows asked for. `None`
+/// for a plain dataset or CSV.
+fn calculated_table(props: &ConundrumObject, data: Option<&str>, state: &ArcState) -> Option<Rows> {
+    let (table, query) = (expression(props, "data"), props.data.contains_key("sql"));
+    if table.is_none() && !query {
+        return None;
+    }
+    let result = calculate(props, table, data, state);
+    Some(Box::new(move |rows| result.map(|to_csv| to_csv(rows))))
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn calculate(props: &ConundrumObject,
+             table: Option<LogicExpression>,
+             data: Option<&str>,
+             state: &ArcState)
+             -> Result<impl FnOnce(usize) -> String + use<>, String> {
+    use crate::ecosystem::modules::builtin::table::Table;
+
+    let runtime = state.read_arc().logic.clone();
+    let table = match table {
+        Some(expression) => {
+            let value = runtime.eval_expression(&expression.source)?;
+            let kind = value.type_name().to_string();
+            Some(value.try_cast::<Table>().ok_or_else(|| {
+                                              format!("`data={{{}}}` should be a table, like `table::read(\"id\")` gives, not {}.", expression.source, kind)
+                                          })?)
+        }
+        None => None,
+    };
+    let result = match (props.data.contains_key("sql"), table) {
+        (false, Some(table)) => table,
+        (_, table) => {
+            let query = match expression(props, "sql") {
+                Some(LogicExpression { source, error }) => return Err(error.unwrap_or_else(|| format!("`sql` should be text, not `{}`.", source))),
+                None => props.get_string("sql", None).map_err(|_| "`sql` should be text, like `sql={'SELECT * FROM self'}`.".to_string())?.0,
+            };
+            runtime.sql(&query, table.as_ref(), data)?
+        }
+    };
+    let used = runtime.dataset_names();
+    let mut state = state.write_arc();
+    used.iter().for_each(|name| state.data.add_asset(AssetType::Dataset, name));
+    Ok(move |rows| result.to_csv(rows))
+}
+
+/// Tables need Polars, which the browser build doesn't have.
+#[cfg(target_arch = "wasm32")]
+fn calculate(_: &ConundrumObject,
+             _: Option<LogicExpression>,
+             _: Option<&str>,
+             _: &ArcState)
+             -> Result<fn(usize) -> String, String> {
+    Err("Tables from `Logic` blocks and `sql` aren't available in the browser.".to_string())
 }
 
 /// A property that lists columns by name: `hide={["id", "notes"]}`, or `hide="id, notes"`.
@@ -329,9 +403,6 @@ impl ConundrumComponent for TableComponent {
         AnyComponentName::UserEmbedded(EmbeddableComponentName::Table)
     }
 
-    /// ## Features
-    /// - [?] From Fluster Dataset.
-    /// - [ ] From Rhai block output in same note.
     fn from_props(
         props: ConundrumObject,
         children: Option<Vec<ParsedElement>>,
@@ -354,8 +425,19 @@ impl ConundrumComponent for TableComponent {
         let mut prop_error = None;
         let rows = get_number(&props, "rows").filter(|n| *n >= 1.0).map(|n| n as u32);
         let data = string("data").filter(|name| !name.is_empty());
-        let (csv, rows, src) = match &data {
-            Some(name) => {
+        // `data={runs}`, or any `sql`: worked out here, so the page has only the rows it shows.
+        let calculated = calculated_table(&props, data.as_deref(), &_state);
+        let data = data.filter(|_| calculated.is_none());
+        let (csv, rows, src) = match (&data, calculated) {
+            (_, Some(result)) => {
+                let rows = rows.unwrap_or(DEFAULT_DATASET_TABLE_ROWS);
+                let csv = result(rows as usize).unwrap_or_else(|e| {
+                                                   prop_error = Some(e);
+                                                   String::new()
+                                               });
+                (csv, Some(rows), None)
+            }
+            (Some(name), None) => {
                 _state.write_arc().data.add_asset(AssetType::Dataset, name);
                 let rows = rows.unwrap_or(DEFAULT_DATASET_TABLE_ROWS);
                 let (targets_text, url) = {
@@ -374,7 +456,7 @@ impl ConundrumComponent for TableComponent {
                     }
                 }
             }
-            None => (raw, rows, None),
+            (None, None) => (raw, rows, None),
         };
         if prop_error.is_none() && src.is_none() && csv.trim().is_empty() {
             prop_error = Some("This `<Table>` has no rows. Put CSV between `<Table>` and `</Table>`, or name a dataset with `data=\"…\"`.".to_string());

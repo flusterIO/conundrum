@@ -99,6 +99,9 @@ fn rhai_property(input: &mut ConundrumInput) -> ConundrumModalResult<ConundrumLo
     let error = match runtime.eval_expression(&expression.source) {
         Ok(value) => match ConundrumLogicToken::from_dynamic(&value) {
             Some(token) => return Ok(token),
+            // `<Table>` looks these up itself.
+            None if is_table(&value) => format!("`{}` is a table, which only `<Table data={{{}}} />` can show. Use a column, like `{}[\"name\"]`.",
+                                                expression.source, expression.source, expression.source),
             None => format!("`{}` gave {}, which isn't a number, text, a list or a map.",
                             expression.source,
                             value.type_name()),
@@ -107,6 +110,16 @@ fn rhai_property(input: &mut ConundrumInput) -> ConundrumModalResult<ConundrumLo
     };
     Ok(ConundrumLogicToken::Expression(LogicExpression { error: Some(error),
                                                          ..expression }))
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn is_table(value: &rhai::Dynamic) -> bool {
+    value.read_lock::<crate::ecosystem::modules::builtin::table::Table>().is_some()
+}
+
+#[cfg(target_arch = "wasm32")]
+fn is_table(_: &rhai::Dynamic) -> bool {
+    false
 }
 
 pub fn any_curly_bracket_jsx_property(input: &mut ConundrumInput)

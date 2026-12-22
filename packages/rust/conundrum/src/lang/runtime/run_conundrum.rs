@@ -145,6 +145,10 @@ pub fn run_conundrum_with(opts: ParseConundrumOptions,
                                                   trusted: opts.trusted,
                                                   ..Default::default() }));
     configure(&mut *state.write());
+    {
+        let state = state.read();
+        state.logic.use_library(&state.ui_params);
+    }
     let content = &response_data.content.clone();
     let b = content.as_str();
 

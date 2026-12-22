@@ -4,7 +4,7 @@
 //! The key of an entry covers everything the result depends on: the cell's code, every cell above
 //! it, and the note's functions. Rhai has no clock, random numbers or files here, so the same key
 //! always means the same result, except for what a cell reads from outside the note (an imported
-//! module). Each entry records those reads, and is used only while they're unchanged.
+//! module or a dataset). Each entry records those reads, and is used only while they're unchanged.
 //! Anything new that a cell can read from outside the note must be recorded too.
 
 use std::{
@@ -40,13 +40,15 @@ pub(super) fn next_key(previous: StateKey, kind: &str, text: &str) -> StateKey {
 /// The variables after a cell, safe to copy and continue from.
 pub(super) struct SavedState {
     pub scope: Scope<'static>,
+    /// What the cells that made them read from outside the note.
+    pub reads: Arc<Reads>,
     bytes: usize,
 }
 
 impl SavedState {
-    pub fn new(scope: Scope<'static>) -> SavedState {
+    pub fn new(scope: Scope<'static>, reads: Arc<Reads>) -> SavedState {
         let bytes = scope.iter_raw().map(|(name, _, value)| name.len() + estimated_bytes(value)).sum();
-        SavedState { scope, bytes }
+        SavedState { scope, reads, bytes }
     }
 }
 
@@ -68,6 +70,7 @@ impl CellResult {
         + text(&o.value)
         + text(&o.value_latex)
         + text(&o.value_conundrum)
+        + text(&o.value_table)
         + text(&o.error)
         + self.state.as_ref().map_or(0, |s| s.bytes)
     }
@@ -210,6 +213,19 @@ fn estimated_bytes(value: &Dynamic) -> usize {
     }
     if value.is_int() || value.is_float() || value.is_bool() || value.is_char() || value.is_unit() {
         return VALUE;
+    }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        use crate::ecosystem::modules::builtin::table::{Table, TableColumn};
+        if let Some(table) = value.read_lock::<Table>() {
+            return VALUE + table.bytes();
+        }
+        if let Some(column) = value.read_lock::<TableColumn>() {
+            return VALUE + column.bytes();
+        }
+    }
+    if let Some(matrix) = value.read_lock::<crate::ecosystem::modules::builtin::linear_algebra::Matrix>() {
+        return VALUE + matrix.bytes();
     }
     // Symbolic expressions and functions, which don't report their size.
     1024

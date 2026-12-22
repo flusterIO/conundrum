@@ -61,8 +61,24 @@ impl ConundrumLogicToken {
             }
             Some(ConundrumLogicToken::Object(ConundrumObject { data }))
         } else {
-            None
+            Self::from_column(value)
         }
+    }
+
+    /// A table's column as a list, with NaN (which plots leave out) or blank text where a value is
+    /// missing.
+    #[cfg(not(target_arch = "wasm32"))]
+    fn from_column(value: &Dynamic) -> Option<ConundrumLogicToken> {
+        let column = value.read_lock::<crate::ecosystem::modules::builtin::table::TableColumn>()?;
+        Some(ConundrumLogicToken::Array(ConundrumArray(column.values_or_blanks()
+                                                             .iter()
+                                                             .map(ConundrumLogicToken::from_dynamic)
+                                                             .collect::<Option<Vec<_>>>()?)))
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    fn from_column(_: &Dynamic) -> Option<ConundrumLogicToken> {
+        None
     }
 }
 

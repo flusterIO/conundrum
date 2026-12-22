@@ -4,9 +4,11 @@
 use std::{collections::{BTreeMap, HashMap}, sync::Arc};
 
 use parking_lot::Mutex;
-use rhai::{Engine, EvalAltResult, Module, ModuleResolver, Position, Scope, Shared};
+use rhai::{Dynamic, Engine, EvalAltResult, Module, ModuleResolver, NativeCallContext, Position, Scope, Shared};
 
 use crate::{
+    ecosystem::datasets::dataset_registry::{RegisteredDataset, get_dataset, missing_dataset_text},
+    lang::runtime::state::ui_params::UIParams,
     ecosystem::modules::{
         builtin::{builtin, builtin_names},
         import_scanner::imports_in,
@@ -51,12 +53,53 @@ pub(crate) struct Import {
 pub(crate) struct ModuleSession {
     sources: Mutex<HashMap<String, Fetched>>,
     imports: Mutex<HashMap<String, Import>>,
+    /// The datasets read so far, which like modules stay the same for the whole compile.
+    datasets: Mutex<HashMap<String, (String, Option<Arc<RegisteredDataset>>)>>,
+    /// Where the host's asset library is, when it has one.
+    library: Mutex<UIParams>,
 }
+
+/// Marks a dataset among [`Reads`]. No module's name has a `:`.
+const DATASET: &str = "dataset:";
 
 impl ModuleSession {
     /// Whether everything in `reads` is still as it was.
     pub fn unchanged(&self, reads: &Reads) -> bool {
-        reads.iter().all(|(name, version)| *version != Version::Failed && self.source(name).version() == *version)
+        reads.iter().all(|(name, version)| *version != Version::Failed && self.version(name) == *version)
+    }
+
+    fn version(&self, name: &str) -> Version {
+        match name.strip_prefix(DATASET) {
+            Some(dataset) => dataset_version(&self.dataset(dataset)),
+            None => self.source(name).version(),
+        }
+    }
+
+    pub fn use_library(&self, library: UIParams) {
+        *self.library.lock() = library;
+    }
+
+    /// The dataset with this name, ignoring case.
+    pub fn dataset(&self, name: &str) -> Option<Arc<RegisteredDataset>> {
+        let key = name.trim().to_lowercase();
+        if let Some((_, known)) = self.datasets.lock().get(&key) {
+            return known.clone();
+        }
+        let url = self.library.lock().asset_url("dataset", name);
+        let found = get_dataset(name, url.as_deref());
+        // Another thread may have been first; everyone uses what it found.
+        self.datasets.lock().entry(key).or_insert((name.trim().to_string(), found)).1.clone()
+    }
+
+    /// The names of the datasets read, or looked for, so far.
+    pub fn dataset_names(&self) -> Vec<String> {
+        let mut names: Vec<String> = self.datasets.lock().values().map(|(name, _)| name.clone()).collect();
+        names.sort();
+        names
+    }
+
+    pub fn missing_dataset(&self, name: &str) -> String {
+        missing_dataset_text(self.library.lock().asset_url("dataset", name).is_some(), name)
     }
 
     fn source(&self, name: &str) -> Fetched {
@@ -186,6 +229,43 @@ impl ModuleSession {
             Err(problem) => failed(format!("`{}` has a problem: {}", name, problem), reads),
         }
     }
+}
+
+fn dataset_version(dataset: &Option<Arc<RegisteredDataset>>) -> Version {
+    dataset.as_ref().map_or(Version::Missing, |d| Version::Found(d.fingerprint.into()))
+}
+
+/// Lets the code on an engine read datasets, and records which it read. Kept as the engine's tag,
+/// where the built-in modules find it.
+#[derive(Clone, Default)]
+pub(crate) struct DatasetAccess {
+    session: Arc<ModuleSession>,
+    reads: Arc<Mutex<Reads>>,
+}
+
+impl DatasetAccess {
+    pub fn give(engine: &mut Engine, session: Arc<ModuleSession>) -> DatasetAccess {
+        let access = DatasetAccess { session,
+                                     reads: Arc::default() };
+        engine.set_default_tag(Dynamic::from(access.clone()));
+        access
+    }
+
+    /// What was read since this was last called.
+    pub fn take_reads(&self) -> Reads {
+        std::mem::take(&mut *self.reads.lock())
+    }
+}
+
+/// A dataset, for the built-in function called with `context`.
+pub(crate) fn dataset_in(context: &NativeCallContext, name: &str) -> Result<Arc<RegisteredDataset>, String> {
+    let Some(access) = context.tag().and_then(|tag| tag.read_lock::<DatasetAccess>().map(|a| a.clone())) else {
+        return Err(format!("`{}` can't be read here. Read datasets in a `Logic` block, or in a function that one calls.", name));
+    };
+    let dataset = access.session.dataset(name);
+    let read = format!("{}{}", DATASET, name.trim());
+    access.reads.lock().0.insert(read, dataset_version(&dataset));
+    dataset.ok_or_else(|| access.session.missing_dataset(name))
 }
 
 fn refuse(message: String, position: Position) -> Box<EvalAltResult> {

@@ -44,6 +44,19 @@ fn format_value(value: &Dynamic, nested: bool) -> String {
     if let Some(f) = value.clone().try_cast::<cdrm_math::NumericFn>() {
         return format!("NumericFn({})", f.vars().join(", "));
     }
+    #[cfg(not(target_arch = "wasm32"))]
+    {
+        use crate::ecosystem::modules::builtin::table::{Table, TableColumn};
+        if let Some(table) = value.read_lock::<Table>() {
+            return table.shown(nested);
+        }
+        if let Some(column) = value.read_lock::<TableColumn>() {
+            return column.shown(|v| format_value(v, true));
+        }
+    }
+    if let Some(text) = crate::ecosystem::modules::builtin::shown(value) {
+        return text;
+    }
     if value.is_map() {
         if let Some(map) = value.clone().try_cast::<rhai::Map>() {
             let mut parts: Vec<String> = map.iter()

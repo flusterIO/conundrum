@@ -6,7 +6,7 @@ use typeshare::typeshare;
 use crate::{
     lang::{
         elements::parsed_elements::ParsedElement,
-        lib::ui::{components::component_trait::ConundrumComponent, ui_types::children::Children},
+        lib::ui::{components::{component_trait::ConundrumComponent, layout::table::table_component::TableComponent}, ui_types::children::Children},
         runtime::{
             state::{
                 conundrum_error::{ConundrumError, ConundrumErrorPurpose},
@@ -204,7 +204,13 @@ impl LogicComponent {
                                                 .and_then(|children| children.render(Arc::clone(res)))
                                                 .map_err(|e| format!("Couldn't render the cdrm(…) output: {:?}", e))
         });
-        if let (Some(value), None, None) = (&outcome.value, &math, &rendered) {
+        let table = outcome.value_table.as_ref().map(|csv| {
+                                                      let left = outcome.value.as_deref().and_then(rows_left);
+                                                      (TableComponent { csv: csv.clone(),
+                                                                        no_filter: true,
+                                                                        ..Default::default() }.to_html_js_component(Arc::clone(res)), left)
+                                                  });
+        if let (Some(value), None, None, None) = (&outcome.value, &math, &rendered, &table) {
             lines.push(value.clone());
         }
         let mut html = String::new();
@@ -217,6 +223,10 @@ impl LogicComponent {
         }
         if let Some(math) = math {
             html += &format!(r#"<div class="cdrm-logic-math cdrm-math cdrm-math-block mt-2 overflow-x-auto">{}</div>"#, math);
+        }
+        if let Some((Ok(table), left)) = table {
+            let left = left.map(|left| format!(r#"<div class="text-sm text-muted-foreground mt-1">{}</div>"#, escape_html(left)));
+            html += &format!(r#"<div class="cdrm-logic-table mt-2">{}{}</div>"#, table, left.unwrap_or_default());
         }
         match rendered {
             Some(Ok(content)) => html += &format!(r#"<div class="cdrm-logic-rendered mt-2">{}</div>"#, content),
@@ -401,6 +411,11 @@ fn read_render_mode(props: &ConundrumObject) -> (LogicRenderMode, Option<String>
         // No `render` prop (or not a string): the default.
         Err(_) => (LogicRenderMode::Last, None),
     }
+}
+
+/// The line under a long table that says how many rows it doesn't show.
+fn rows_left(shown: &str) -> Option<&str> {
+    shown.lines().last().filter(|line| line.starts_with("… ") && line.ends_with(" more rows"))
 }
 
 /// KaTeX HTML for a symbolic result's LaTeX, or `None` (show it as text) if KaTeX rejects it.
