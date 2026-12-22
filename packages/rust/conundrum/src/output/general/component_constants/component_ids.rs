@@ -93,6 +93,18 @@ pub enum EmbeddableComponentId {
     #[serde(rename = "paper")]
     #[strum(to_string = "paper")]
     Paper,
+    #[serde(rename = "network")]
+    #[strum(to_string = "network")]
+    Network,
+    #[serde(rename = "kanban-board")]
+    #[strum(to_string = "kanban-board")]
+    KanbanBoard,
+    #[serde(rename = "kanban-list")]
+    #[strum(to_string = "kanban-list")]
+    KanbanList,
+    #[serde(rename = "kanban-card")]
+    #[strum(to_string = "kanban-card")]
+    KanbanCard,
     #[serde(rename = "logic")]
     #[strum(to_string = "logic")]
     Logic,

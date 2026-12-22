@@ -9,3 +9,4 @@ pub mod error_handling;
 pub mod glue;
 pub mod server;
 pub mod theme;
+pub mod kanban;

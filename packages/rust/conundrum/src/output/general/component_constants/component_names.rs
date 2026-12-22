@@ -103,6 +103,18 @@ pub enum EmbeddableComponentName {
     #[serde(rename = "Paper")]
     #[strum(to_string = "Paper")]
     Paper,
+    #[serde(rename = "Network")]
+    #[strum(to_string = "Network")]
+    Network,
+    #[serde(rename = "KanbanBoard")]
+    #[strum(to_string = "KanbanBoard")]
+    KanbanBoard,
+    #[serde(rename = "KanbanList")]
+    #[strum(to_string = "KanbanList")]
+    KanbanList,
+    #[serde(rename = "KanbanCard")]
+    #[strum(to_string = "KanbanCard")]
+    KanbanCard,
     #[serde(rename = "Logic")]
     #[strum(to_string = "Logic")]
     Logic,
@@ -182,6 +194,10 @@ impl EmbeddableComponentName {
             EmbeddableComponentName::Audio => EmbeddableComponentId::Audio,
             EmbeddableComponentName::Model => EmbeddableComponentId::Model,
             EmbeddableComponentName::Paper => EmbeddableComponentId::Paper,
+            EmbeddableComponentName::Network => EmbeddableComponentId::Network,
+            EmbeddableComponentName::KanbanBoard => EmbeddableComponentId::KanbanBoard,
+            EmbeddableComponentName::KanbanList => EmbeddableComponentId::KanbanList,
+            EmbeddableComponentName::KanbanCard => EmbeddableComponentId::KanbanCard,
             EmbeddableComponentName::Logic => EmbeddableComponentId::Logic,
             EmbeddableComponentName::Table => EmbeddableComponentId::Table,
             EmbeddableComponentName::Plot => EmbeddableComponentId::LinePlot,

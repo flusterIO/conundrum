@@ -1,0 +1,9 @@
+## Network
+
+Show the notes related to a note as an interactive 3D graph with the `<Network />{:tsx}` component. On its own it follows the links from the note it's written in; `origin` chooses another note, `strategy` other relations, and `zoom` how close it starts.
+
+````tsx
+<Network strategy={["link", "tag"]} maxHeight="large" theme="blue" />
+````
+
+

@@ -1,9 +1,17 @@
+#[cfg(feature = "db")]
 pub mod bytes;
+#[cfg(feature = "db")]
 pub mod case_insensitive_string;
 pub mod date_time;
+#[cfg(feature = "db")]
 pub mod db_id;
+#[cfg(feature = "db")]
 pub mod db_id_single_instance;
+#[cfg(feature = "db")]
 pub mod db_string_id;
+#[cfg(feature = "db")]
 pub mod duration;
+#[cfg(feature = "db")]
 pub mod id_record;
+#[cfg(feature = "db")]
 pub mod static_id;

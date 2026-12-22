@@ -1,0 +1,18 @@
+## Kanban Board
+
+Show a Kanban board in a note with the `<KanbanBoard />{:tsx}` component. Its cards can be dragged between lists, right in the note.
+
+````tsx
+<KanbanBoard id="thesis" />
+````
+
+Every list is shown side by side, and scrolls sideways when they don't fit. Drag a card to move it, or right-click it and choose **Move to**. You can also add cards and check them off. It's the same board as on the Kanban page, so a change in one place shows in the other.
+
+### Properties
+
+- `id`: the board's ID. It's made from the title when you create the board, and you can change it when you edit the board. **Copy for a note** in the board's menu copies the whole component.
+- Every sizable property, like `width` and `maxHeight`.
+
+If two boards have the same ID, the older one is shown.
+
+`KanbanBoard` needs an app with Kanban boards, like Fluster. Elsewhere, only its name and ID are shown.

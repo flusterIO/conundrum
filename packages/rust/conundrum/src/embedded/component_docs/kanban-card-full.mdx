@@ -1,0 +1,18 @@
+## Kanban Card
+
+Show one card of a Kanban board in a note with the `<KanbanCard />{:tsx}` component. Right-click it to move it to another list.
+
+````tsx
+<KanbanCard id="rotational-inertia" />
+````
+
+It shows the card's title, the start of its text, its due date, tags and sources. Click it to open it on the Kanban page, check it off when it's done, or right-click it and choose **Move to** to put it in another list of its board.
+
+### Properties
+
+- `id`: the card's ID. It's made from the title when you create the card, and you can change it when you edit the card. **Copy for a note** in the card's menu copies the whole component.
+- Every sizable property, like `width` and `maxHeight`.
+
+If two cards have the same ID, the older one is shown.
+
+`KanbanCard` needs an app with Kanban boards, like Fluster. Elsewhere, only its name and ID are shown.

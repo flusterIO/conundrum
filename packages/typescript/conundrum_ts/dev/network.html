@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>cdrm-network sandbox</title>
+    <style>
+      :root { color-scheme: light; --background: #fff; --chart-1: oklch(0.55 0.22 262); }
+      :root.dark { color-scheme: dark; --background: #18181b; --chart-1: oklch(0.7 0.16 254); }
+      body { margin: 2rem; font-family: system-ui, sans-serif; background: var(--background); color: CanvasText; }
+      cdrm-network { border: 1px solid #8884; border-radius: 0.5rem; margin-top: 1rem; }
+    </style>
+  </head>
+  <body>
+    <form id="controls">
+      <label>Origin <select name="origin"></select></label>
+      <span id="strategies"></span>
+      <label><input type="checkbox" name="dark" /> Dark</label>
+      <label>Zoom <input type="number" name="zoom" value="1" min="0.1" max="10" step="0.1" /></label>
+    </form>
+    <cdrm-network theme='{"light":["var(--chart-1)","#ea580c","#16a34a","#9333ea","#e11d48","#0891b2"],"dark":["var(--chart-1)","#fb923c","#4ade80","#c084fc","#fb7185","#22d3ee"]}'></cdrm-network>
+    <pre id="selected"></pre>
+    <script type="module" src="/dev/network.ts"></script>
+  </body>
+</html>

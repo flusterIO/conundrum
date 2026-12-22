@@ -1,19 +1,28 @@
-use std::{fmt::Display, str::FromStr};
+use std::fmt::Display;
+#[cfg(feature = "db")]
+use std::str::FromStr;
 
+#[cfg(feature = "db")]
 use crate::ecosystem::{
     db::db_traits::db_field::{DatabaseField, DatabaseFieldRepresentation},
     error_handling::db_error::{DatabaseError, DatabaseResult},
 };
 use chrono::Utc;
 use fake::{Dummy, Fake, Faker, faker::chrono::en::DateTime as FakeChronoDateTime};
+#[cfg(feature = "db")]
 use lancedb::arrow::arrow_schema::Field;
 use serde::{Deserialize, Serialize};
 use serde_with::serde_as;
 use specta::Type;
+use typeshare::typeshare;
 
 /// # DateTime
 ///
 /// A simple wrapper around a UTC timestamp in milliseconds.
+///
+/// Available in every build, since components like `KanbanCard` use it. Only its database parts
+/// need the `db` feature.
+#[typeshare(serialized_as = "I54")]
 #[serde_as]
 #[derive(Serialize, Deserialize, Clone, Debug, Type)]
 #[serde(transparent)]
@@ -33,6 +42,7 @@ impl Display for DateTime {
     }
 }
 
+#[cfg(feature = "db")]
 impl FromStr for DateTime {
     type Err = DatabaseError;
 
@@ -63,17 +73,20 @@ impl DateTime {
         DateTime(d.timestamp_millis())
     }
 
+    #[cfg(feature = "db")]
     pub fn to_chrono(&self) -> DatabaseResult<chrono::DateTime<Utc>> {
         chrono::DateTime::from_timestamp_millis(self.0).ok_or(DatabaseError::InvalidDateTime)
     }
 }
 
+#[cfg(feature = "db")]
 impl DatabaseField for DateTime {
     fn field_definition(field_key: &'static str, nullable: bool) -> lancedb::arrow::arrow_schema::Field {
         Field::new(field_key, lancedb::arrow::arrow_schema::DataType::Timestamp(lancedb::arrow::arrow_schema::TimeUnit::Millisecond, Some("UTC".to_string().into()) ), nullable)
     }
 }
 
+#[cfg(feature = "db")]
 impl DatabaseFieldRepresentation<i64> for DateTime {
     fn to_db_representation(&self) -> i64 {
         self.0

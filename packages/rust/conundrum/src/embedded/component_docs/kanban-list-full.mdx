@@ -1,0 +1,18 @@
+## Kanban List
+
+Show one list of a Kanban board in a note with the `<KanbanList />{:tsx}` component.
+
+````tsx
+<KanbanList id="in-progress" />
+````
+
+Its cards can be put in another order, added and checked off. To move one to a list that isn't in the note, right-click it and choose **Move to**. It's the same list as on the Kanban page, so a change in one place shows in the other.
+
+### Properties
+
+- `id`: the list's ID. It's made from the title when you create the list, and you can change it when you edit the list. **Copy for a note** in the list's menu copies the whole component.
+- Every sizable property, like `width` and `maxHeight`.
+
+If two lists have the same ID, the older one is shown.
+
+`KanbanList` needs an app with Kanban boards, like Fluster. Elsewhere, only its name and ID are shown.

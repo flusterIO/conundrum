@@ -195,6 +195,10 @@ component_pages! {
     Audio => AudioPage, "components/audio.md";
     Model => ModelPage, "components/model.md";
     Paper => PaperPage, "components/paper.md";
+    Network => NetworkPage, "components/network.md";
+    KanbanBoard => KanbanBoardPage, "components/kanban-board.md";
+    KanbanList => KanbanListPage, "components/kanban-list.md";
+    KanbanCard => KanbanCardPage, "components/kanban-card.md";
     Table => TablePage, "components/table.md";
     Logic => LogicPage, "components/logic.md";
     FigRef => FigRefPage, "components/fig-ref.md";

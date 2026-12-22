@@ -61,6 +61,15 @@ impl Children {
 
     /// Outputs to the various conundrum outputs depending on the associated
     /// flags.
+    #[cfg(target_arch = "wasm32")]
+    pub fn render(&self, res: ArcState) -> ConundrumModalResult<String> {
+        // Browsers can't start a thread here, and trying panics.
+        compile_elements(&self.0, &res)
+    }
+
+    /// Outputs to the various conundrum outputs depending on the associated
+    /// flags.
+    #[cfg(not(target_arch = "wasm32"))]
     pub fn render(&self, res: ArcState) -> ConundrumModalResult<String> {
         let thread_state = Arc::clone(&res);
         let children = self.0.clone();

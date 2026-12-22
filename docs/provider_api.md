@@ -52,6 +52,8 @@ except `A–Z a–z 0–9 - . _ ~ /`. A `/` stays as it is, so a reference can b
 | `model-thumbnail` | `Model` | Id | A picture of it |
 | `dataset` | `Table` and the plots | Id | CSV or TSV |
 | `paper` | `Paper` | `<note>/<page>` | An image of the page. See [Paper](#paper) |
+| `network` | `Network` | `<note>` | JSON, the notes related to it. See [Network](#network) |
+| `kanban` | `KanbanBoard`, `KanbanList`, `KanbanCard` | `<board\|list\|card>/<id>` | JSON, the board it's on. See [Kanban](#kanban) |
 
 Kinds are lowercase, with `-` between words.
 
@@ -103,6 +105,87 @@ image's pixel size doesn't affect the layout beyond its proportions.
 
 The component renders through `Image`, so the HTML is the same as an image's (`.cdrm-image`, inside
 `.cdrm-image-figure` when there's a title or caption).
+
+### Network
+
+```text
+<base>network/<note>?strategy=<name>[&strategy=<name>…]
+fluster-asset://network/free-body-diagrams?strategy=link&strategy=tag
+```
+
+`Network` compiles to a web component that is given the URL and the strategies separately, and
+joins them when it asks:
+
+```html
+<cdrm-network href="<base>network/<note>" strategies="link tag" zoom="1" theme="{…}"></cdrm-network>
+```
+
+`note` is everything between `network/` and `?`, percent-decoded, and can contain `/`. It's chosen
+and looked up like a paper's note ([Finding the note](#paper)), with `origin` as the property.
+
+**The answer** is `application/json`, with `Cache-Control: no-store`:
+
+```json
+{
+  "origin": "n1",
+  "nodes": [
+    { "id": "n1", "title": "Forces" },
+    { "id": "n2", "title": "Friction" }
+  ],
+  "links": [{ "source": "n1", "target": "n2", "strategy": "link" }]
+}
+```
+
+Node ids are the host's choice, unique in the answer. `origin` and both ends of every link are node
+ids. `nodes` always has the origin, even when nothing is related to it. Clicking a
+note sends the same event as a link to a note, `cdrm-note-id-link-click`, with the node's id as its
+`noteId`, so the host must be able to open a note by the ids it sends.
+
+**Strategies.** The answer joins what each one finds, with each note in `nodes` once:
+
+| Strategy | Notes | Links |
+| --- | --- | --- |
+| `link` | Those the origin links to, those they link to, and so on to the end. Visit each note once: notes can link in circles. | From each note to the notes it links to |
+| `topic`, `subject` | Those with the origin's topic or subject | From the origin to each |
+| `bib-entry`, `tag` | Those sharing at least one with the origin | From the origin to each |
+
+A strategy finds nothing when the origin has no topic, subject, entries or tags. Ignore strategies
+the host doesn't know. With none, use `link`.
+
+**Errors.** `404` when there's no such note. `buildNetwork` in
+`packages/typescript/conundrum_ts/dev/network_mock_host.ts` is a small working example of a host.
+
+### Kanban
+
+```text
+<base>kanban/<kind>/<id>
+fluster-asset://kanban/card/rotational-inertia
+```
+
+`kind` is `board`, `list` or `card`. `id` is everything after it, percent-decoded: the item's
+`user_defined_id`, which can contain `/`. When several items of a kind have the same one, answer
+with the oldest.
+
+The components compile to an element Conundrum doesn't define. The host registers
+`cdrm-kanban-board`, `cdrm-kanban-list` and `cdrm-kanban-card`, and draws them:
+
+```html
+<cdrm-kanban-card href="<base>kanban/card/<id>" reference="<id>">Kanban card: <id></cdrm-kanban-card>
+```
+
+A host that doesn't still shows the text inside. `href` is empty when the note gives no id, or the
+host has no asset base URL.
+
+**The answer** is a `KanbanEmbed` (`ecosystem/kanban/kanban_events.rs`) as `application/json`, with
+`Cache-Control: no-store`. It has the whole board even for a card, so that the card can be moved to
+the board's other lists.
+
+**Changes.** The page sends a `KanbanChange` to the host as a `kanban-change` message. Once it's
+saved, or refused, the host sends the window event `cdrm-kanban-changed`, and the elements ask
+again. `answered_change_ids` in the answer lists the recent changes the host is done with, so each
+element knows when to stop showing its own.
+
+**Errors.** `404` when nothing has that id.
 
 ## The compile-time route
 

@@ -11,8 +11,7 @@ export const replacers: ReplacerData[] = [
         header: `export type ConundrumInt = number;
 export type GridColumnsMap = Map<SizableOption, number>;
 export type CL = string;
-export type JsonContent = string;
-export type DateTime = string | number | Date;`,
+export type JsonContent = string;`,
         replacers: [
             {
                 // No `dontPanicIfExists: ["Map<"]`: "Map<" is inside "DashMap<" and the header,

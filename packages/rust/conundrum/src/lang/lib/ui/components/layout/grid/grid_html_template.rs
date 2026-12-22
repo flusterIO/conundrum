@@ -12,7 +12,7 @@ use tw_merge::*;
 /// ## Template (HTML)
 /// ```askama
 /// <div class="{{tw_merge!("cdrm-grid grid w-full p-4 my-6 grid-cols-1", self.sizable.as_ref().cloned().map(|c| c.as_class(crate::lang::lib::ui::shared_props::sizable::SizablePropsOutputTarget::General)).unwrap_or_default(), self.emphasis_classes.clone(), self.columns.as_ref().cloned().map(|c| c.to_css_classes()).unwrap_or_default()) | safe}}"
-/// style="grid-template-columns: {{self.get_responsive_styles()}};{% if let Some(n) = self.cdrmx_columns() %} --cdrmx-columns: {{n}};{% endif %}"
+/// style="{{self.get_responsive_styles()}}{% if let Some(n) = self.cdrmx_columns() %} --cdrmx-columns: {{n}};{% endif %}"
 /// >
 /// {{children | safe}}
 /// </div>
@@ -55,7 +55,11 @@ impl GridHtmlTemplate {
                     SizableOption::Full => 1200.0,
                 },
             };
-            format!("repeat({}, minmax({}px, 1fr))", sizing, n.floor())
+            format!(
+                "grid-template-columns: repeat({}, minmax({}px, 1fr));",
+                sizing,
+                n.floor()
+            )
         } else {
             String::from("")
         }
@@ -73,7 +77,10 @@ impl GridHtmlTemplate {
         if self.responsive.is_some() {
             return None;
         }
-        self.columns.as_ref().and_then(|c| c.widest_columns()).map(|n| n.clamp(1, 12))
+        self.columns
+            .as_ref()
+            .and_then(|c| c.widest_columns())
+            .map(|n| n.clamp(1, 12))
     }
 
     // pub fn get_grid_styles(&self) -> String {}

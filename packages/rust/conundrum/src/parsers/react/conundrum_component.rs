@@ -1,3 +1,8 @@
+use crate::lang::lib::ui::components::academic::kanban::{
+    kanban_board_component::KanbanBoardComponent, kanban_card_component::KanbanCardComponent,
+    kanban_list_component::KanbanListComponent,
+};
+use crate::lang::lib::ui::components::academic::network::network_component::NetworkComponent;
 use crate::{
     lang::{
         lib::ui::components::{
@@ -92,6 +97,10 @@ pub enum ConundrumComponentType {
     Audio(AudioComponent),
     Model(ModelComponent),
     Paper(PaperComponent),
+    Network(NetworkComponent),
+    KanbanBoard(KanbanBoardComponent),
+    KanbanList(KanbanListComponent),
+    KanbanCard(KanbanCardComponent),
     // Computation
     Logic(LogicComponent),
     Table(TableComponent),
@@ -132,6 +141,10 @@ impl ConundrumComponentType {
             ConundrumComponentType::LocalVideo(_) => true,
             ConundrumComponentType::Audio(_) => true,
             ConundrumComponentType::Model(_) => true,
+            ConundrumComponentType::Network(n) => n.is_block_level(),
+            ConundrumComponentType::KanbanBoard(k) => k.embed.is_block_level(),
+            ConundrumComponentType::KanbanList(k) => k.embed.is_block_level(),
+            ConundrumComponentType::KanbanCard(k) => k.embed.is_block_level(),
             ConundrumComponentType::Paper(p) => {
                 !p.image.sizable.as_ref().is_some_and(|s| s.inline.is_some_and(|b| b.0))
             }
@@ -182,6 +195,10 @@ impl HtmlJsComponentResult for ConundrumComponentType {
             ConundrumComponentType::Audio(s) => s.to_html_js_component(res),
             ConundrumComponentType::Model(s) => s.to_html_js_component(res),
             ConundrumComponentType::Paper(s) => s.to_html_js_component(res),
+            ConundrumComponentType::Network(s) => s.to_html_js_component(res),
+            ConundrumComponentType::KanbanBoard(s) => s.to_html_js_component(res),
+            ConundrumComponentType::KanbanList(s) => s.to_html_js_component(res),
+            ConundrumComponentType::KanbanCard(s) => s.to_html_js_component(res),
             ConundrumComponentType::Logic(s) => s.to_html_js_component(res),
             ConundrumComponentType::Table(s) => s.to_html_js_component(res),
             ConundrumComponentType::FigRef(s) => s.to_html_js_component(res),
@@ -224,6 +241,10 @@ impl PlainTextComponentResult for ConundrumComponentType {
             ConundrumComponentType::Audio(s) => s.to_plain_text(res),
             ConundrumComponentType::Model(s) => s.to_plain_text(res),
             ConundrumComponentType::Paper(s) => s.to_plain_text(res),
+            ConundrumComponentType::Network(s) => s.to_plain_text(res),
+            ConundrumComponentType::KanbanBoard(s) => s.to_plain_text(res),
+            ConundrumComponentType::KanbanList(s) => s.to_plain_text(res),
+            ConundrumComponentType::KanbanCard(s) => s.to_plain_text(res),
             ConundrumComponentType::Logic(s) => s.to_plain_text(res),
             ConundrumComponentType::Table(s) => s.to_plain_text(res),
             ConundrumComponentType::FigRef(s) => s.to_plain_text(res),
@@ -266,6 +287,10 @@ impl MarkdownComponentResult for ConundrumComponentType {
             ConundrumComponentType::Audio(s) => s.to_markdown(res),
             ConundrumComponentType::Model(s) => s.to_markdown(res),
             ConundrumComponentType::Paper(s) => s.to_markdown(res),
+            ConundrumComponentType::Network(s) => s.to_markdown(res),
+            ConundrumComponentType::KanbanBoard(s) => s.to_markdown(res),
+            ConundrumComponentType::KanbanList(s) => s.to_markdown(res),
+            ConundrumComponentType::KanbanCard(s) => s.to_markdown(res),
             ConundrumComponentType::Logic(s) => s.to_markdown(res),
             ConundrumComponentType::Table(s) => s.to_markdown(res),
             ConundrumComponentType::FigRef(s) => s.to_markdown(res),
@@ -308,6 +333,10 @@ impl ConundrumComponentResult for ConundrumComponentType {
             ConundrumComponentType::Audio(s) => s.to_conundrum_component(res),
             ConundrumComponentType::Model(s) => s.to_conundrum_component(res),
             ConundrumComponentType::Paper(s) => s.to_conundrum_component(res),
+            ConundrumComponentType::Network(s) => s.to_conundrum_component(res),
+            ConundrumComponentType::KanbanBoard(s) => s.to_conundrum_component(res),
+            ConundrumComponentType::KanbanList(s) => s.to_conundrum_component(res),
+            ConundrumComponentType::KanbanCard(s) => s.to_conundrum_component(res),
             ConundrumComponentType::Logic(s) => s.to_conundrum_component(res),
             ConundrumComponentType::Table(s) => s.to_conundrum_component(res),
             ConundrumComponentType::FigRef(s) => s.to_conundrum_component(res),

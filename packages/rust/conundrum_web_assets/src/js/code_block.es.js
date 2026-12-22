@@ -1,7 +1,7 @@
 const applyCopyConundrumCodeBlockListeners = () => {
   const ems = document.getElementsByClassName("cdrm-codeblock");
-  for (var i2 = 0; i2 < ems.length; i2++) {
-    const item = ems.item(i2);
+  for (var i = 0; i < ems.length; i++) {
+    const item = ems.item(i);
     item.addEventListener("mouseenter", (e) => {
       e.target.classList.add("hovered");
     });
@@ -10,8 +10,8 @@ const applyCopyConundrumCodeBlockListeners = () => {
     });
   }
   const icons = document.getElementsByClassName("cdrm-codeblock-icon");
-  for (var i2 = 0; i2 < icons.length; i2++) {
-    const item = icons.item(i2);
+  for (var i = 0; i < icons.length; i++) {
+    const item = icons.item(i);
     item.addEventListener("click", async (e) => {
       Promise.resolve().then(() => methods).then((a) => a.onCopyCodeBlockClick(e));
     });
@@ -21,7 +21,7 @@ const applyCopyConundrumCodeBlockListeners = () => {
   applyCopyConundrumCodeBlockListeners();
   window.addEventListener("cdrm-content-loaded", applyCopyConundrumCodeBlockListeners);
 })();
-const l = {
+const LogLevels = {
   fatal: 0,
   error: 0,
   warn: 1,
@@ -32,96 +32,127 @@ const l = {
   debug: 4,
   trace: 5,
   verbose: Number.POSITIVE_INFINITY
-}, d = {
+};
+const LogTypes = {
   // Silent
   silent: {
     level: -1
   },
   // Level 0
   fatal: {
-    level: l.fatal
+    level: LogLevels.fatal
   },
   error: {
-    level: l.error
+    level: LogLevels.error
   },
   // Level 1
   warn: {
-    level: l.warn
+    level: LogLevels.warn
   },
   // Level 2
   log: {
-    level: l.log
+    level: LogLevels.log
   },
   // Level 3
   info: {
-    level: l.info
+    level: LogLevels.info
   },
   success: {
-    level: l.success
+    level: LogLevels.success
   },
   fail: {
-    level: l.fail
+    level: LogLevels.fail
   },
   ready: {
-    level: l.info
+    level: LogLevels.info
   },
   start: {
-    level: l.info
+    level: LogLevels.info
   },
   box: {
-    level: l.info
+    level: LogLevels.info
   },
   // Level 4
   debug: {
-    level: l.debug
+    level: LogLevels.debug
   },
   // Level 5
   trace: {
-    level: l.trace
+    level: LogLevels.trace
   },
   // Verbose
   verbose: {
-    level: l.verbose
+    level: LogLevels.verbose
   }
 };
-function f(s) {
-  if (s === null || typeof s != "object")
+function isPlainObject$1(value) {
+  if (value === null || typeof value !== "object") {
     return false;
-  const t = Object.getPrototypeOf(s);
-  return t !== null && t !== Object.prototype && Object.getPrototypeOf(t) !== null || Symbol.iterator in s ? false : Symbol.toStringTag in s ? Object.prototype.toString.call(s) === "[object Module]" : true;
-}
-function g(s, t, e = ".", r) {
-  if (!f(t))
-    return g(s, {}, e);
-  const o = Object.assign({}, t);
-  for (const n in s) {
-    if (n === "__proto__" || n === "constructor")
-      continue;
-    const p2 = s[n];
-    p2 != null && (Array.isArray(p2) && Array.isArray(o[n]) ? o[n] = [...p2, ...o[n]] : f(p2) && f(o[n]) ? o[n] = g(
-      p2,
-      o[n],
-      (e ? `${e}.` : "") + n.toString()
-    ) : o[n] = p2);
   }
-  return o;
+  const prototype = Object.getPrototypeOf(value);
+  if (prototype !== null && prototype !== Object.prototype && Object.getPrototypeOf(prototype) !== null) {
+    return false;
+  }
+  if (Symbol.iterator in value) {
+    return false;
+  }
+  if (Symbol.toStringTag in value) {
+    return Object.prototype.toString.call(value) === "[object Module]";
+  }
+  return true;
 }
-function m(s) {
-  return (...t) => (
+function _defu(baseObject, defaults, namespace = ".", merger) {
+  if (!isPlainObject$1(defaults)) {
+    return _defu(baseObject, {}, namespace);
+  }
+  const object = Object.assign({}, defaults);
+  for (const key in baseObject) {
+    if (key === "__proto__" || key === "constructor") {
+      continue;
+    }
+    const value = baseObject[key];
+    if (value === null || value === void 0) {
+      continue;
+    }
+    if (Array.isArray(value) && Array.isArray(object[key])) {
+      object[key] = [...value, ...object[key]];
+    } else if (isPlainObject$1(value) && isPlainObject$1(object[key])) {
+      object[key] = _defu(
+        value,
+        object[key],
+        (namespace ? `${namespace}.` : "") + key.toString()
+      );
+    } else {
+      object[key] = value;
+    }
+  }
+  return object;
+}
+function createDefu(merger) {
+  return (...arguments_) => (
     // eslint-disable-next-line unicorn/no-array-reduce
-    t.reduce((e, r) => g(e, r, ""), {})
+    arguments_.reduce((p, c) => _defu(p, c, ""), {})
   );
 }
-const w$1 = m();
-function v(s) {
-  return Object.prototype.toString.call(s) === "[object Object]";
+const defu = createDefu();
+function isPlainObject(obj) {
+  return Object.prototype.toString.call(obj) === "[object Object]";
 }
-function L$1(s) {
-  return !(!v(s) || !s.message && !s.args || s.stack);
+function isLogObj(arg) {
+  if (!isPlainObject(arg)) {
+    return false;
+  }
+  if (!arg.message && !arg.args) {
+    return false;
+  }
+  if (arg.stack) {
+    return false;
+  }
+  return true;
 }
-let h$1 = false;
-const y$1 = [];
-class i {
+let paused = false;
+const queue = [];
+class Consola {
   options;
   _lastLog;
   _mockFn;
@@ -130,17 +161,17 @@ class i {
    *
    * @param {Partial<ConsolaOptions>} [options={}] - Configuration options for the Consola instance.
    */
-  constructor(t = {}) {
-    const e = t.types || d;
-    this.options = w$1(
+  constructor(options = {}) {
+    const types = options.types || LogTypes;
+    this.options = defu(
       {
-        ...t,
-        defaults: { ...t.defaults },
-        level: u(t.level, e),
-        reporters: [...t.reporters || []]
+        ...options,
+        defaults: { ...options.defaults },
+        level: _normalizeLogLevel(options.level, types),
+        reporters: [...options.reporters || []]
       },
       {
-        types: d,
+        types: LogTypes,
         throttle: 1e3,
         throttleMin: 5,
         formatOptions: {
@@ -150,18 +181,22 @@ class i {
         }
       }
     );
-    for (const r in e) {
-      const o = {
-        type: r,
+    for (const type in types) {
+      const defaults = {
+        type,
         ...this.options.defaults,
-        ...e[r]
+        ...types[type]
       };
-      this[r] = this._wrapLogFn(o), this[r].raw = this._wrapLogFn(
-        o,
+      this[type] = this._wrapLogFn(defaults);
+      this[type].raw = this._wrapLogFn(
+        defaults,
         true
       );
     }
-    this.options.mockFn && this.mockTypes(), this._lastLog = {};
+    if (this.options.mockFn) {
+      this.mockTypes();
+    }
+    this._lastLog = {};
   }
   /**
    * Gets the current log level of the Consola instance.
@@ -176,9 +211,9 @@ class i {
    *
    * @param {number} level - The new log level to set.
    */
-  set level(t) {
-    this.options.level = u(
-      t,
+  set level(level) {
+    this.options.level = _normalizeLogLevel(
+      level,
       this.options.types,
       this.options.level
     );
@@ -192,10 +227,11 @@ class i {
    * @param {T} [opts] - Optional options for the prompt. See {@link PromptOptions}.
    * @returns {promise<T>} A promise that infer with the prompt options. See {@link PromptOptions}.
    */
-  prompt(t, e) {
-    if (!this.options.prompt)
+  prompt(message, opts) {
+    if (!this.options.prompt) {
       throw new Error("prompt is not supported!");
-    return this.options.prompt(t, e);
+    }
+    return this.options.prompt(message, opts);
   }
   /**
    * Creates a new instance of Consola, inheriting options from the current instance, with possible overrides.
@@ -203,12 +239,15 @@ class i {
    * @param {Partial<ConsolaOptions>} options - Optional overrides for the new instance. See {@link ConsolaOptions}.
    * @returns {ConsolaInstance} A new Consola instance. See {@link ConsolaInstance}.
    */
-  create(t) {
-    const e = new i({
+  create(options) {
+    const instance = new Consola({
       ...this.options,
-      ...t
+      ...options
     });
-    return this._mockFn && e.mockTypes(this._mockFn), e;
+    if (this._mockFn) {
+      instance.mockTypes(this._mockFn);
+    }
+    return instance;
   }
   /**
    * Creates a new Consola instance with the specified default log object properties.
@@ -216,12 +255,12 @@ class i {
    * @param {InputLogObject} defaults - Default properties to include in any log from the new instance. See {@link InputLogObject}.
    * @returns {ConsolaInstance} A new Consola instance. See {@link ConsolaInstance}.
    */
-  withDefaults(t) {
+  withDefaults(defaults) {
     return this.create({
       ...this.options,
       defaults: {
         ...this.options.defaults,
-        ...t
+        ...defaults
       }
     });
   }
@@ -231,9 +270,9 @@ class i {
    * @param {string} tag - The tag to include in each log of the new instance.
    * @returns {ConsolaInstance} A new Consola instance. See {@link ConsolaInstance}.
    */
-  withTag(t) {
+  withTag(tag) {
     return this.withDefaults({
-      tag: this.options.defaults.tag ? this.options.defaults.tag + ":" + t : t
+      tag: this.options.defaults.tag ? this.options.defaults.tag + ":" + tag : tag
     });
   }
   /**
@@ -243,8 +282,9 @@ class i {
    * @param {ConsolaReporter} reporter - The reporter to add. See {@link ConsolaReporter}.
    * @returns {Consola} The current Consola instance.
    */
-  addReporter(t) {
-    return this.options.reporters.push(t), this;
+  addReporter(reporter) {
+    this.options.reporters.push(reporter);
+    return this;
   }
   /**
    * Removes a custom reporter from the Consola instance.
@@ -253,13 +293,15 @@ class i {
    * @param {ConsolaReporter} reporter - The reporter to remove. See {@link ConsolaReporter}.
    * @returns {Consola} The current Consola instance.
    */
-  removeReporter(t) {
-    if (t) {
-      const e = this.options.reporters.indexOf(t);
-      if (e !== -1)
-        return this.options.reporters.splice(e, 1);
-    } else
+  removeReporter(reporter) {
+    if (reporter) {
+      const i = this.options.reporters.indexOf(reporter);
+      if (i !== -1) {
+        return this.options.reporters.splice(i, 1);
+      }
+    } else {
       this.options.reporters.splice(0);
+    }
     return this;
   }
   /**
@@ -268,549 +310,778 @@ class i {
    * @param {ConsolaReporter[]} reporters - The new reporters to set. See {@link ConsolaReporter}.
    * @returns {Consola} The current Consola instance.
    */
-  setReporters(t) {
-    return this.options.reporters = Array.isArray(t) ? t : [t], this;
+  setReporters(reporters) {
+    this.options.reporters = Array.isArray(reporters) ? reporters : [reporters];
+    return this;
   }
   wrapAll() {
-    this.wrapConsole(), this.wrapStd();
+    this.wrapConsole();
+    this.wrapStd();
   }
   restoreAll() {
-    this.restoreConsole(), this.restoreStd();
+    this.restoreConsole();
+    this.restoreStd();
   }
   /**
    * Overrides console methods with Consola logging methods for consistent logging.
    */
   wrapConsole() {
-    for (const t in this.options.types)
-      console["__" + t] || (console["__" + t] = console[t]), console[t] = this[t].raw;
+    for (const type in this.options.types) {
+      if (!console["__" + type]) {
+        console["__" + type] = console[type];
+      }
+      console[type] = this[type].raw;
+    }
   }
   /**
    * Restores the original console methods, removing Consola overrides.
    */
   restoreConsole() {
-    for (const t in this.options.types)
-      console["__" + t] && (console[t] = console["__" + t], delete console["__" + t]);
+    for (const type in this.options.types) {
+      if (console["__" + type]) {
+        console[type] = console["__" + type];
+        delete console["__" + type];
+      }
+    }
   }
   /**
    * Overrides standard output and error streams to redirect them through Consola.
    */
   wrapStd() {
-    this._wrapStream(this.options.stdout, "log"), this._wrapStream(this.options.stderr, "log");
+    this._wrapStream(this.options.stdout, "log");
+    this._wrapStream(this.options.stderr, "log");
   }
-  _wrapStream(t, e) {
-    t && (t.__write || (t.__write = t.write), t.write = (r) => {
-      this[e].raw(String(r).trim());
-    });
+  _wrapStream(stream, type) {
+    if (!stream) {
+      return;
+    }
+    if (!stream.__write) {
+      stream.__write = stream.write;
+    }
+    stream.write = (data) => {
+      this[type].raw(String(data).trim());
+    };
   }
   /**
    * Restores the original standard output and error streams, removing the Consola redirection.
    */
   restoreStd() {
-    this._restoreStream(this.options.stdout), this._restoreStream(this.options.stderr);
+    this._restoreStream(this.options.stdout);
+    this._restoreStream(this.options.stderr);
   }
-  _restoreStream(t) {
-    t && t.__write && (t.write = t.__write, delete t.__write);
+  _restoreStream(stream) {
+    if (!stream) {
+      return;
+    }
+    if (stream.__write) {
+      stream.write = stream.__write;
+      delete stream.__write;
+    }
   }
   /**
    * Pauses logging, queues incoming logs until resumed.
    */
   pauseLogs() {
-    h$1 = true;
+    paused = true;
   }
   /**
    * Resumes logging, processing any queued logs.
    */
   resumeLogs() {
-    h$1 = false;
-    const t = y$1.splice(0);
-    for (const e of t)
-      e[0]._logFn(e[1], e[2]);
+    paused = false;
+    const _queue = queue.splice(0);
+    for (const item of _queue) {
+      item[0]._logFn(item[1], item[2]);
+    }
   }
   /**
    * Replaces logging methods with mocks if a mock function is provided.
    *
    * @param {ConsolaOptions["mockFn"]} mockFn - The function to use for mocking logging methods. See {@link ConsolaOptions["mockFn"]}.
    */
-  mockTypes(t) {
-    const e = t || this.options.mockFn;
-    if (this._mockFn = e, typeof e == "function")
-      for (const r in this.options.types)
-        this[r] = e(r, this.options.types[r]) || this[r], this[r].raw = this[r];
+  mockTypes(mockFn) {
+    const _mockFn = mockFn || this.options.mockFn;
+    this._mockFn = _mockFn;
+    if (typeof _mockFn !== "function") {
+      return;
+    }
+    for (const type in this.options.types) {
+      this[type] = _mockFn(type, this.options.types[type]) || this[type];
+      this[type].raw = this[type];
+    }
   }
-  _wrapLogFn(t, e) {
-    return (...r) => {
-      if (h$1) {
-        y$1.push([this, t, r, e]);
+  _wrapLogFn(defaults, isRaw) {
+    return (...args) => {
+      if (paused) {
+        queue.push([this, defaults, args, isRaw]);
         return;
       }
-      return this._logFn(t, r, e);
+      return this._logFn(defaults, args, isRaw);
     };
   }
-  _logFn(t, e, r) {
-    if ((t.level || 0) > this.level)
+  _logFn(defaults, args, isRaw) {
+    if ((defaults.level || 0) > this.level) {
       return false;
-    const o = {
+    }
+    const logObj = {
       date: /* @__PURE__ */ new Date(),
       args: [],
-      ...t,
-      level: u(t.level, this.options.types)
+      ...defaults,
+      level: _normalizeLogLevel(defaults.level, this.options.types)
     };
-    !r && e.length === 1 && L$1(e[0]) ? Object.assign(o, e[0]) : o.args = [...e], o.message && (o.args.unshift(o.message), delete o.message), o.additional && (Array.isArray(o.additional) || (o.additional = o.additional.split(`
-`)), o.args.push(`
-` + o.additional.join(`
-`)), delete o.additional), o.type = typeof o.type == "string" ? o.type.toLowerCase() : "log", o.tag = typeof o.tag == "string" ? o.tag : "";
-    const n = (a = false) => {
-      const c = (this._lastLog.count || 0) - this.options.throttleMin;
-      if (this._lastLog.object && c > 0) {
-        const _2 = [...this._lastLog.object.args];
-        c > 1 && _2.push(`(repeated ${c} times)`), this._log({ ...this._lastLog.object, args: _2 }), this._lastLog.count = 1;
+    if (!isRaw && args.length === 1 && isLogObj(args[0])) {
+      Object.assign(logObj, args[0]);
+    } else {
+      logObj.args = [...args];
+    }
+    if (logObj.message) {
+      logObj.args.unshift(logObj.message);
+      delete logObj.message;
+    }
+    if (logObj.additional) {
+      if (!Array.isArray(logObj.additional)) {
+        logObj.additional = logObj.additional.split("\n");
       }
-      a && (this._lastLog.object = o, this._log(o));
+      logObj.args.push("\n" + logObj.additional.join("\n"));
+      delete logObj.additional;
+    }
+    logObj.type = typeof logObj.type === "string" ? logObj.type.toLowerCase() : "log";
+    logObj.tag = typeof logObj.tag === "string" ? logObj.tag : "";
+    const resolveLog = (newLog = false) => {
+      const repeated = (this._lastLog.count || 0) - this.options.throttleMin;
+      if (this._lastLog.object && repeated > 0) {
+        const args2 = [...this._lastLog.object.args];
+        if (repeated > 1) {
+          args2.push(`(repeated ${repeated} times)`);
+        }
+        this._log({ ...this._lastLog.object, args: args2 });
+        this._lastLog.count = 1;
+      }
+      if (newLog) {
+        this._lastLog.object = logObj;
+        this._log(logObj);
+      }
     };
     clearTimeout(this._lastLog.timeout);
-    const p2 = this._lastLog.time && o.date ? o.date.getTime() - this._lastLog.time.getTime() : 0;
-    if (this._lastLog.time = o.date, p2 < this.options.throttle)
+    const diffTime = this._lastLog.time && logObj.date ? logObj.date.getTime() - this._lastLog.time.getTime() : 0;
+    this._lastLog.time = logObj.date;
+    if (diffTime < this.options.throttle) {
       try {
-        const a = JSON.stringify([
-          o.type,
-          o.tag,
-          o.args
-        ]), c = this._lastLog.serialized === a;
-        if (this._lastLog.serialized = a, c && (this._lastLog.count = (this._lastLog.count || 0) + 1, this._lastLog.count > this.options.throttleMin)) {
-          this._lastLog.timeout = setTimeout(
-            n,
-            this.options.throttle
-          );
-          return;
+        const serializedLog = JSON.stringify([
+          logObj.type,
+          logObj.tag,
+          logObj.args
+        ]);
+        const isSameLog = this._lastLog.serialized === serializedLog;
+        this._lastLog.serialized = serializedLog;
+        if (isSameLog) {
+          this._lastLog.count = (this._lastLog.count || 0) + 1;
+          if (this._lastLog.count > this.options.throttleMin) {
+            this._lastLog.timeout = setTimeout(
+              resolveLog,
+              this.options.throttle
+            );
+            return;
+          }
         }
       } catch {
       }
-    n(true);
+    }
+    resolveLog(true);
   }
-  _log(t) {
-    for (const e of this.options.reporters)
-      e.log(t, {
+  _log(logObj) {
+    for (const reporter of this.options.reporters) {
+      reporter.log(logObj, {
         options: this.options
       });
+    }
   }
 }
-function u(s, t = {}, e = 3) {
-  return s === void 0 ? e : typeof s == "number" ? s : t[s] && t[s].level !== void 0 ? t[s].level : e;
+function _normalizeLogLevel(input, types = {}, defaultLevel = 3) {
+  if (input === void 0) {
+    return defaultLevel;
+  }
+  if (typeof input === "number") {
+    return input;
+  }
+  if (types[input] && types[input].level !== void 0) {
+    return types[input].level;
+  }
+  return defaultLevel;
 }
-i.prototype.add = i.prototype.addReporter;
-i.prototype.remove = i.prototype.removeReporter;
-i.prototype.clear = i.prototype.removeReporter;
-i.prototype.withScope = i.prototype.withTag;
-i.prototype.mock = i.prototype.mockTypes;
-i.prototype.pause = i.prototype.pauseLogs;
-i.prototype.resume = i.prototype.resumeLogs;
-function b$1(s = {}) {
-  return new i(s);
+Consola.prototype.add = Consola.prototype.addReporter;
+Consola.prototype.remove = Consola.prototype.removeReporter;
+Consola.prototype.clear = Consola.prototype.removeReporter;
+Consola.prototype.withScope = Consola.prototype.withTag;
+Consola.prototype.mock = Consola.prototype.mockTypes;
+Consola.prototype.pause = Consola.prototype.pauseLogs;
+Consola.prototype.resume = Consola.prototype.resumeLogs;
+function createConsola$1(options = {}) {
+  return new Consola(options);
 }
-let S$1 = class S {
+class BrowserReporter {
   options;
   defaultColor;
   levelColorMap;
   typeColorMap;
-  constructor(t) {
-    this.options = { ...t }, this.defaultColor = "#7f8c8d", this.levelColorMap = {
+  constructor(options) {
+    this.options = { ...options };
+    this.defaultColor = "#7f8c8d";
+    this.levelColorMap = {
       0: "#c0392b",
       // Red
       1: "#f39c12",
       // Yellow
       3: "#00BCD4"
       // Cyan
-    }, this.typeColorMap = {
+    };
+    this.typeColorMap = {
       success: "#2ecc71"
       // Green
     };
   }
-  _getLogFn(t) {
-    return t < 1 ? console.__error || console.error : t === 1 ? console.__warn || console.warn : console.__log || console.log;
+  _getLogFn(level) {
+    if (level < 1) {
+      return console.__error || console.error;
+    }
+    if (level === 1) {
+      return console.__warn || console.warn;
+    }
+    return console.__log || console.log;
   }
-  log(t) {
-    const e = this._getLogFn(t.level), r = t.type === "log" ? "" : t.type, o = t.tag || "", p2 = `
-      background: ${this.typeColorMap[t.type] || this.levelColorMap[t.level] || this.defaultColor};
+  log(logObj) {
+    const consoleLogFn = this._getLogFn(logObj.level);
+    const type = logObj.type === "log" ? "" : logObj.type;
+    const tag = logObj.tag || "";
+    const color = this.typeColorMap[logObj.type] || this.levelColorMap[logObj.level] || this.defaultColor;
+    const style = `
+      background: ${color};
       border-radius: 0.5em;
       color: white;
       font-weight: bold;
       padding: 2px 0.5em;
-    `, a = `%c${[o, r].filter(Boolean).join(":")}`;
-    typeof t.args[0] == "string" ? e(
-      `${a}%c ${t.args[0]}`,
-      p2,
-      // Empty string as style resets to default console style
-      "",
-      ...t.args.slice(1)
-    ) : e(a, p2, ...t.args);
+    `;
+    const badge = `%c${[tag, type].filter(Boolean).join(":")}`;
+    if (typeof logObj.args[0] === "string") {
+      consoleLogFn(
+        `${badge}%c ${logObj.args[0]}`,
+        style,
+        // Empty string as style resets to default console style
+        "",
+        ...logObj.args.slice(1)
+      );
+    } else {
+      consoleLogFn(badge, style, ...logObj.args);
+    }
+  }
+}
+function createConsola(options = {}) {
+  const consola2 = createConsola$1({
+    reporters: options.reporters || [new BrowserReporter({})],
+    prompt(message, options2 = {}) {
+      if (options2.type === "confirm") {
+        return Promise.resolve(confirm(message));
+      }
+      return Promise.resolve(prompt(message));
+    },
+    ...options
+  });
+  return consola2;
+}
+const consola = createConsola();
+const getElementRecursively = (em) => {
+  const groupId = em.getAttribute("data-cdrm-group");
+  if (groupId) {
+    return [groupId, em];
+  }
+  const parent = em.parentElement;
+  if (parent) {
+    return getElementRecursively(parent);
   }
 };
-function C$1(s = {}) {
-  return b$1({
-    reporters: s.reporters || [new S$1({})],
-    prompt(e, r = {}) {
-      return r.type === "confirm" ? Promise.resolve(confirm(e)) : Promise.resolve(prompt(e));
-    },
-    ...s
-  });
-}
-const F$1 = C$1();
-const I = (t) => {
-  const o = t.getAttribute("data-cdrm-group");
-  if (o)
-    return [o, t];
-  const e = t.parentElement;
-  if (e)
-    return I(e);
-}, B = (t) => {
-  const o = t.getAttribute("data-cdrm-idx");
-  if (typeof o < "u" && o !== null)
-    return parseInt(o);
-}, _ = (t) => {
-  const o = t.currentTarget, e = B(o);
-  if (typeof e > "u") {
+const getTargetTabIndex = (em) => {
+  const n = em.getAttribute("data-cdrm-idx");
+  if (typeof n !== "undefined" && n !== null) {
+    return parseInt(n);
+  }
+};
+const handleConundrumTabClick = (e) => {
+  const target = e.currentTarget;
+  const clickedIndex = getTargetTabIndex(target);
+  if (typeof clickedIndex === "undefined") {
     console.error("Could not find tab index.");
     return;
   }
-  const n = I(o);
-  if (!n) {
+  const _em = getElementRecursively(target);
+  if (!_em) {
     console.error("Could not find proper parent element.");
     return;
   }
-  const [r, s] = n, i2 = s.getAttribute("data-cdrm-focused-idx");
-  if (typeof i2 > "u") {
+  const [groupId, em] = _em;
+  const focusedIdx = em.getAttribute("data-cdrm-focused-idx");
+  if (typeof focusedIdx === "undefined") {
     console.error("Could not found TabGroup focused index.");
     return;
   }
-  const a = parseInt(i2), m2 = s.querySelectorAll(".cdrm-tab-subtle-border");
-  for (let c = 0; c < m2.length; c++) {
-    const l2 = m2.item(c), g2 = l2.classList.values().toArray().filter((d2) => d2.startsWith("bg-"));
-    for (const d2 of g2)
-      l2.classList.remove(d2);
-    if (c === e) {
-      const d2 = o.querySelector(
+  const lastFocusedIndex = parseInt(focusedIdx);
+  const tabs = em.querySelectorAll(".cdrm-tab-subtle-border");
+  for (let i = 0; i < tabs.length; i++) {
+    const tab = tabs.item(i);
+    const bgClasses = tab.classList.values().toArray().filter((s) => s.startsWith("bg-"));
+    for (const k of bgClasses) {
+      tab.classList.remove(k);
+    }
+    if (i === clickedIndex) {
+      const activeTabBorder = target.querySelector(
         ".cdrm-tab-subtle-border"
       );
-      if (d2) {
-        d2.style.transformOrigin = a < e ? "left" : "right", d2.classList.remove("bg-transparent"), d2.classList.remove("scale-x-0");
-        const u2 = s.getAttribute("data-cdrm-emphasis");
-        u2 && d2.classList.add(`bg-emphasis-${u2}`);
+      if (activeTabBorder) {
+        activeTabBorder.style.transformOrigin = lastFocusedIndex < clickedIndex ? "left" : "right";
+        activeTabBorder.classList.remove("bg-transparent");
+        activeTabBorder.classList.remove("scale-x-0");
+        const emphasis = em.getAttribute("data-cdrm-emphasis");
+        if (emphasis) {
+          activeTabBorder.classList.add(`bg-emphasis-${emphasis}`);
+        }
       }
-    } else
-      l2.style.transformOrigin = a > e ? "left" : "right", l2.classList.add("bg-transparent"), l2.classList.add("scale-x-0");
+    } else {
+      tab.style.transformOrigin = lastFocusedIndex > clickedIndex ? "left" : "right";
+      tab.classList.add("bg-transparent");
+      tab.classList.add("scale-x-0");
+    }
   }
-  s.setAttribute("data-cdrm-focused-idx", `${e}`);
-  const f2 = s.getElementsByClassName("cdrm-tab-group-item");
-  for (let c = 0; c < f2.length; c++) {
-    const l2 = f2.item(c);
-    l2.getAttribute("data-cdrm-group") === r && (l2.classList.remove("relative"), l2.classList.add("absolute"), l2.classList.remove("overflow-y-hidden"), c === e ? l2.style.opacity = "1" : l2.style.opacity = "0");
+  em.setAttribute("data-cdrm-focused-idx", `${clickedIndex}`);
+  const allTabBodies = em.getElementsByClassName("cdrm-tab-group-item");
+  for (let i = 0; i < allTabBodies.length; i++) {
+    const tabBody = allTabBodies.item(i);
+    if (tabBody.getAttribute("data-cdrm-group") === groupId) {
+      tabBody.classList.remove("relative");
+      tabBody.classList.add("absolute");
+      tabBody.classList.remove("overflow-y-hidden");
+      if (i === clickedIndex) {
+        tabBody.style.opacity = "1";
+      } else {
+        tabBody.style.opacity = "0";
+      }
+    }
   }
-}, D = (t) => {
-  const e = t.currentTarget.getAttribute("data-cdrm-copy-for");
-  if (!e) {
-    F$1.error(
+};
+const onCopyCodeBlockClick = (e) => {
+  const target = e.currentTarget;
+  const targetId = target.getAttribute("data-cdrm-copy-for");
+  if (!targetId) {
+    consola.error(
       "Failed to find a valid targetID on the code block.",
-      t.currentTarget
+      e.currentTarget
     );
     return;
   }
-  const n = document.getElementById(e);
-  if (!n)
+  const parentEm = document.getElementById(targetId);
+  if (!parentEm) {
     return;
-  window.navigator.clipboard.writeText(n.querySelector("pre")?.innerText ?? "").catch((s) => {
-    F$1.error("Copy error: ", s);
+  }
+  window.navigator.clipboard.writeText(parentEm.querySelector("pre")?.innerText ?? "").catch((err) => {
+    consola.error("Copy error: ", err);
   });
-  const r = document.querySelector(
-    `div[data-cdrm-codeblock="${e}"]`
+  const blockContainer = document.querySelector(
+    `div[data-cdrm-codeblock="${targetId}"]`
   );
-  if (r) {
-    const s = r.getAttribute("data-cdrm-lang");
+  if (blockContainer) {
+    const lang = blockContainer.getAttribute("data-cdrm-lang");
     window.dispatchEvent(
       new CustomEvent("cdrm-codeblock-copy", {
         detail: {
-          lang: s
+          lang
         }
       })
     );
   }
-}, V = () => {
-  F$1.info("Toggle copy icon here.");
 };
-function P(t) {
-  const o = t.querySelector(
+const onCodeBlockContainerClick = () => {
+  consola.info("Toggle copy icon here.");
+};
+function handleConundrumAdmonitionHeight(container) {
+  const bodyContainer = container.querySelector(
     ".cdrm-admon-body-container"
   );
-  if (!o)
+  if (!bodyContainer) {
     return;
-  const e = t.querySelector(".cdrm-admon-body");
-  if (!e)
-    return;
-  e.style.transition = "max-height 500ms ease-in-out, height 500ms ease-in-out", e.style.height = "auto";
-  const n = e.getBoundingClientRect().height;
-  o.style.maxHeight = `${n}px`;
-}
-const Y = (t) => {
-  function o(a) {
-    a.setAttribute("data-cdrm-folded", "false"), P(a);
   }
-  function e(a) {
-    const m2 = a.querySelector(
+  const body = container.querySelector(".cdrm-admon-body");
+  if (!body) {
+    return;
+  }
+  body.style.transition = "max-height 500ms ease-in-out, height 500ms ease-in-out";
+  body.style.height = "auto";
+  const bodyHeight = body.getBoundingClientRect().height;
+  bodyContainer.style.maxHeight = `${bodyHeight}px`;
+}
+const onAdmonitionHeadingClick = (e) => {
+  function openAdmonition(container2) {
+    container2.setAttribute("data-cdrm-folded", "false");
+    handleConundrumAdmonitionHeight(container2);
+  }
+  function closeAdmonition(container2) {
+    const bodyContainer = container2.querySelector(
       ".cdrm-admon-body-container"
     );
-    m2 && (m2.style.maxHeight = "0px", a.setAttribute("data-cdrm-folded", "true"));
+    if (!bodyContainer) {
+      return;
+    }
+    bodyContainer.style.maxHeight = "0px";
+    container2.setAttribute("data-cdrm-folded", "true");
   }
-  const n = t.currentTarget.parentElement, r = n.getAttribute("data-cdrm-folded") === "true", s = n.getAttribute("data-cdrm-foldable") === "true";
-  if (!n.querySelector(".cdrm-admon-body-container")) {
+  const container = e.currentTarget.parentElement;
+  const folded = container.getAttribute("data-cdrm-folded") === "true";
+  const foldable = container.getAttribute("data-cdrm-foldable") === "true";
+  const body = container.querySelector(".cdrm-admon-body-container");
+  if (!body) {
     console.error("Could not find admonition body");
     return;
   }
-  s && (r ? o(n) : e(n));
-}, k = /* @__PURE__ */ new WeakSet(), S2 = (t, o) => {
-  if (typeof ResizeObserver > "u" || k.has(t))
+  if (foldable) {
+    if (folded) {
+      openAdmonition(container);
+    } else {
+      closeAdmonition(container);
+    }
+  }
+};
+const observedElements = /* @__PURE__ */ new WeakSet();
+const observeContentHeight = (target, onChange) => {
+  if (typeof ResizeObserver === "undefined" || observedElements.has(target)) {
     return;
-  k.add(t);
-  let e;
-  const n = new ResizeObserver(() => {
-    typeof e < "u" || (e = requestAnimationFrame(() => {
-      if (e = void 0, !t.isConnected) {
-        n.disconnect();
+  }
+  observedElements.add(target);
+  let frame;
+  const observer = new ResizeObserver(() => {
+    if (typeof frame !== "undefined") {
+      return;
+    }
+    frame = requestAnimationFrame(() => {
+      frame = void 0;
+      if (!target.isConnected) {
+        observer.disconnect();
         return;
       }
-      o();
-    }));
+      onChange();
+    });
   });
-  n.observe(t);
-}, J = (t, o) => {
-  const e = t.style.transition;
-  t.style.transition = "none", o(), t.offsetHeight, t.style.transition = e;
+  observer.observe(target);
 };
-function p(t, o = true) {
-  const e = t.getAttribute("data-cdrm-focused-idx");
-  if (typeof e > "u" || e === null) {
+const withoutTransition = (em, update) => {
+  const previous = em.style.transition;
+  em.style.transition = "none";
+  update();
+  void em.offsetHeight;
+  em.style.transition = previous;
+};
+function handleTabGroupRowAndHeight(container, animate = true) {
+  const focusedIndexString = container.getAttribute("data-cdrm-focused-idx");
+  if (typeof focusedIndexString === "undefined" || focusedIndexString === null) {
     console.error("No focused index found for the specified tab group.");
     return;
   }
-  const n = parseInt(e), r = t.querySelector(".cdrm-tab-group-body-container");
-  if (!r) {
+  const focusedIndex = parseInt(focusedIndexString);
+  const bodyContainer = container.querySelector(".cdrm-tab-group-body-container");
+  if (!bodyContainer) {
     console.error("Could not locate tab group body container.");
     return;
   }
-  const s = r.getElementsByClassName("cdrm-tab-group-item");
-  for (let f2 = 0; f2 < s.length; f2++) {
-    const c = s.item(f2);
-    c.style.transition = "transform 0.3s ease-in-out", c.style.transform = `translateX(-${n === 0 ? 0 : n / s.length}%)`;
+  const groupTabs = bodyContainer.getElementsByClassName("cdrm-tab-group-item");
+  for (let i = 0; i < groupTabs.length; i++) {
+    const tab = groupTabs.item(i);
+    tab.style.transition = "transform 0.3s ease-in-out";
+    tab.style.transform = `translateX(-${focusedIndex === 0 ? 0 : focusedIndex / groupTabs.length}%)`;
   }
-  const i2 = t.getAttribute("data-cdrm-group");
-  if (!i2) {
+  const tabGroupId = container.getAttribute("data-cdrm-group");
+  if (!tabGroupId) {
     console.error("Could not locate tab group id. Can't continue.");
     return;
   }
-  const a = r.querySelector(`#tab-${i2}-${e}`);
-  if (!a) {
+  const focusedTab = bodyContainer.querySelector(`#tab-${tabGroupId}-${focusedIndexString}`);
+  if (!focusedTab) {
     console.error("Cold not locate focused tab. Cannot continue with transition.");
     return;
   }
-  const m2 = Math.min(a.getBoundingClientRect().height, 450);
-  r.style.transition = o ? "height 0.3s ease-in-out" : "none", r.style.overflowY = m2 === 450 ? "auto" : "hidden", r.style.height = `${m2}px`;
+  const targetHeight = Math.min(focusedTab.getBoundingClientRect().height, 450);
+  bodyContainer.style.transition = animate ? "height 0.3s ease-in-out" : "none";
+  bodyContainer.style.overflowY = targetHeight === 450 ? "auto" : "hidden";
+  bodyContainer.style.height = `${targetHeight}px`;
 }
-const X = () => {
-  const t = document.getElementsByClassName("cdrm-tab-group");
-  for (let o = 0; o < t.length; o++) {
-    const e = t.item(o);
-    e && p(e);
+const onTabResize = () => {
+  const containers = document.getElementsByClassName("cdrm-tab-group");
+  for (let i = 0; i < containers.length; i++) {
+    const tabGroup = containers.item(i);
+    if (tabGroup) {
+      handleTabGroupRowAndHeight(tabGroup);
+    }
   }
-}, K = () => {
-  const t = document.getElementsByClassName("cdrm-tab-group");
-  for (let o = 0; o < t.length; o++) {
-    const e = t.item(o);
-    p(e), new MutationObserver(() => {
-      p(e);
-    }).observe(e, {
+};
+const onTabLoad = () => {
+  const containers = document.getElementsByClassName("cdrm-tab-group");
+  for (let i = 0; i < containers.length; i++) {
+    const tabGroup = containers.item(i);
+    handleTabGroupRowAndHeight(tabGroup);
+    const observer = new MutationObserver(() => {
+      handleTabGroupRowAndHeight(tabGroup);
+    });
+    observer.observe(tabGroup, {
       attributes: true,
       attributeFilter: ["data-cdrm-focused-idx"]
     });
-    const r = e.getElementsByClassName("cdrm-tab-group-item");
-    for (let s = 0; s < r.length; s++) {
-      const i2 = r.item(s);
-      i2 && S2(i2, () => p(e, false));
+    const tabs = tabGroup.getElementsByClassName("cdrm-tab-group-item");
+    for (let j = 0; j < tabs.length; j++) {
+      const tab = tabs.item(j);
+      if (tab) {
+        observeContentHeight(tab, () => handleTabGroupRowAndHeight(tabGroup, false));
+      }
     }
   }
-}, $ = (t) => {
-  const o = t.currentTarget, e = document.querySelector(`a[data-cdrm-for="${o.id}"]`);
-  if (!e) {
+};
+const onFootnoteAnchorClick = (e) => {
+  const target = e.currentTarget;
+  const footer = document.querySelector(`a[data-cdrm-for="${target.id}"]`);
+  if (!footer) {
     console.error("Could not find footer for footnote anchor");
     return;
   }
-  e.scrollIntoView({
+  footer.scrollIntoView({
     behavior: "smooth"
   });
-}, q = (t) => {
-  const e = t.currentTarget.getAttribute("data-cdrm-for");
-  if (!e) {
+};
+const onFootnoteClick = (e) => {
+  const target = e.currentTarget;
+  const anchorId = target.getAttribute("data-cdrm-for");
+  if (!anchorId) {
     console.error("Could not find anchor id.");
     return;
   }
-  const n = document.getElementById(e);
-  if (!n) {
+  const anchor = document.getElementById(anchorId);
+  if (!anchor) {
     console.error("Could not find an assocated anchor the footnote footer.");
     return;
   }
-  n.scrollIntoView({
+  anchor.scrollIntoView({
     behavior: "smooth"
   });
-}, Q = () => {
-  const t = document.getElementsByClassName("cdrm-footnote");
-  for (let e = 0; e < t.length; e++) {
-    const n = t.item(e);
-    n && n.addEventListener("click", q);
+};
+const onFootnotesLoad = () => {
+  const ems = document.getElementsByClassName("cdrm-footnote");
+  for (let i = 0; i < ems.length; i++) {
+    const item = ems.item(i);
+    if (item) {
+      item.addEventListener("click", onFootnoteClick);
+    }
   }
-  const o = document.getElementsByClassName("cdrm-footnote-anchor");
-  for (let e = 0; e < o.length; e++) {
-    const n = o.item(e);
-    n && n.addEventListener("click", $);
+  const anchors = document.getElementsByClassName("cdrm-footnote-anchor");
+  for (let i = 0; i < anchors.length; i++) {
+    const item = anchors.item(i);
+    if (item) {
+      item.addEventListener("click", onFootnoteAnchorClick);
+    }
   }
-}, N = "https://cdn.plot.ly/plotly-3.4.0.min.js", L = () => window;
-let y = null;
-const x = /* @__PURE__ */ new WeakMap(), b = /* @__PURE__ */ new WeakMap();
-let C = null;
-function O() {
-  const t = L();
-  if (t.Plotly)
-    return Promise.resolve(t.Plotly);
-  if (y)
-    return y;
-  const o = t.cdrmLoadPlotly ? t.cdrmLoadPlotly().then(() => t.Plotly) : new Promise((e, n) => {
-    const r = document.createElement("script");
-    r.src = N, r.async = true, r.onload = () => e(t.Plotly), r.onerror = () => n(new Error("plotly.js couldn't be loaded.")), document.head.appendChild(r);
+};
+const PLOTLY_CDN = "https://cdn.plot.ly/plotly-3.4.0.min.js";
+const plotWindow = () => window;
+let loading = null;
+const drawn = /* @__PURE__ */ new WeakMap();
+const drawing = /* @__PURE__ */ new WeakMap();
+let themeObserver = null;
+function loadPlotly() {
+  const win = plotWindow();
+  if (win.Plotly) {
+    return Promise.resolve(win.Plotly);
+  }
+  if (loading) {
+    return loading;
+  }
+  const next = win.cdrmLoadPlotly ? win.cdrmLoadPlotly().then(() => win.Plotly) : new Promise((resolve, reject) => {
+    const script = document.createElement("script");
+    script.src = PLOTLY_CDN;
+    script.async = true;
+    script.onload = () => resolve(win.Plotly);
+    script.onerror = () => reject(new Error("plotly.js couldn't be loaded."));
+    document.head.appendChild(script);
   });
-  return y = o, o.catch(() => {
-    y === o && (y = null);
-  }), o;
+  loading = next;
+  next.catch(() => {
+    if (loading === next) {
+      loading = null;
+    }
+  });
+  return next;
 }
-function F() {
+function isDark() {
   return document.body.classList.contains("dark") || document.documentElement.classList.contains("dark");
 }
-function h(t) {
-  return typeof t == "object" && t !== null && !Array.isArray(t);
+function isObject(value) {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
-function w(t, o) {
-  for (const [e, n] of Object.entries(o)) {
-    const r = t[e];
-    h(r) && h(n) ? w(r, n) : r === void 0 && (t[e] = n);
+function merge(base, patch) {
+  for (const [key, value] of Object.entries(patch)) {
+    const current = base[key];
+    if (isObject(current) && isObject(value)) {
+      merge(current, value);
+    } else if (current === void 0) {
+      base[key] = value;
+    }
   }
-  return t;
+  return base;
 }
-function E(t, o) {
-  return o.style.color = "", o.style.color = t, getComputedStyle(o).color || t;
+function resolveColor(color, probe) {
+  probe.style.color = "";
+  probe.style.color = color;
+  return getComputedStyle(probe).color || color;
 }
-function H(t, o) {
-  const e = t.match(/[\d.]+/g);
-  return !e || e.length < 3 ? t : `rgba(${e[0]}, ${e[1]}, ${e[2]}, ${o})`;
+function withAlpha(color, alpha) {
+  const parts = color.match(/[\d.]+/g);
+  if (!parts || parts.length < 3) {
+    return color;
+  }
+  return `rgba(${parts[0]}, ${parts[1]}, ${parts[2]}, ${alpha})`;
 }
-function R(t, o) {
-  const e = t.type;
-  (e === "surface" || e === "heatmap" || e === "contour") && !t.colorscale && (t.colorscale = o);
-  for (const n of ["marker", "line"]) {
-    const r = t[n];
-    h(r) && Array.isArray(r.color) && !r.colorscale && (r.colorscale = o);
+function applyColorscale(trace, colorscale) {
+  const type = trace.type;
+  if ((type === "surface" || type === "heatmap" || type === "contour") && !trace.colorscale) {
+    trace.colorscale = colorscale;
+  }
+  for (const key of ["marker", "line"]) {
+    const part = trace[key];
+    if (isObject(part) && Array.isArray(part.color) && !part.colorscale) {
+      part.colorscale = colorscale;
+    }
   }
 }
-function j(t, o) {
-  const e = F() ? t.themes.dark : t.themes.light, n = document.createElement("span");
-  n.style.display = "none", o.appendChild(n);
-  const r = e.colorway.map((u2) => E(u2, n)), s = e.colorscale.map((u2) => [u2.position, E(u2.color, n)]);
-  n.remove();
-  const i2 = getComputedStyle(o), a = i2.color, m2 = H(a, 0.15), f2 = "rgba(0, 0, 0, 0)", c = { gridcolor: m2, linecolor: m2, zerolinecolor: m2, color: a }, l2 = t.data.map((u2) => {
-    const A = structuredClone(u2);
-    return R(A, s), A;
-  }), g2 = structuredClone(t.layout);
-  o.closest(".cdrmx-presentation") && delete g2.height;
-  const d2 = w(g2, {
-    paper_bgcolor: f2,
-    plot_bgcolor: f2,
-    font: { color: a, family: i2.fontFamily },
-    colorway: r,
-    xaxis: c,
-    yaxis: c
+function themed(spec, el) {
+  const theme = isDark() ? spec.themes.dark : spec.themes.light;
+  const probe = document.createElement("span");
+  probe.style.display = "none";
+  el.appendChild(probe);
+  const colorway = theme.colorway.map((c) => resolveColor(c, probe));
+  const colorscale = theme.colorscale.map((stop) => [stop.position, resolveColor(stop.color, probe)]);
+  probe.remove();
+  const style = getComputedStyle(el);
+  const text = style.color;
+  const grid = withAlpha(text, 0.15);
+  const transparent = "rgba(0, 0, 0, 0)";
+  const axis = { gridcolor: grid, linecolor: grid, zerolinecolor: grid, color: text };
+  const data = spec.data.map((trace) => {
+    const copy = structuredClone(trace);
+    applyColorscale(copy, colorscale);
+    return copy;
   });
-  if (t.is3d) {
-    const u2 = { ...c, backgroundcolor: f2 };
-    d2.scene = w(h(d2.scene) ? d2.scene : {}, {
-      bgcolor: f2,
-      xaxis: u2,
-      yaxis: u2,
-      zaxis: u2
+  const spec_layout = structuredClone(spec.layout);
+  if (el.closest(".cdrmx-presentation")) {
+    delete spec_layout.height;
+  }
+  const layout = merge(spec_layout, {
+    paper_bgcolor: transparent,
+    plot_bgcolor: transparent,
+    font: { color: text, family: style.fontFamily },
+    colorway,
+    xaxis: axis,
+    yaxis: axis
+  });
+  if (spec.is3d) {
+    const sceneAxis = { ...axis, backgroundcolor: transparent };
+    layout.scene = merge(isObject(layout.scene) ? layout.scene : {}, {
+      bgcolor: transparent,
+      xaxis: sceneAxis,
+      yaxis: sceneAxis,
+      zaxis: sceneAxis
     });
   }
-  return { data: l2, layout: d2 };
+  return { data, layout };
 }
-const z = {
+const config = {
   responsive: true,
   displaylogo: false,
   // toImage is removed: the "download plot as png" button does not work inside the app webviews.
   modeBarButtonsToRemove: ["lasso2d", "select2d", "toImage"]
 };
-function T(t, o) {
-  t.textContent = o, t.style.display = "flex", t.style.alignItems = "center", t.style.justifyContent = "center", t.style.opacity = "0.7";
+function showError(el, message) {
+  el.textContent = message;
+  el.style.display = "flex";
+  el.style.alignItems = "center";
+  el.style.justifyContent = "center";
+  el.style.opacity = "0.7";
 }
-async function G(t, o) {
-  const e = t.getAttribute("data-cdrm-plot");
-  if (!e || b.get(t) === e || !o && x.get(t) === e)
+async function drawPlot(el, force) {
+  const raw = el.getAttribute("data-cdrm-plot");
+  if (!raw || drawing.get(el) === raw || !force && drawn.get(el) === raw) {
     return;
-  let n;
+  }
+  let spec;
   try {
-    n = JSON.parse(e);
+    spec = JSON.parse(raw);
   } catch {
-    return T(t, "This plot's data couldn't be read.");
+    return showError(el, "This plot's data couldn't be read.");
   }
-  b.set(t, e);
+  drawing.set(el, raw);
   try {
-    const r = await O();
-    if (!t.isConnected)
+    const plotly = await loadPlotly();
+    if (!el.isConnected) {
       return;
-    const { data: s, layout: i2 } = j(n, t);
-    await r.react(t, s, i2, z), x.set(t, e);
-  } catch (r) {
-    console.error("Conundrum couldn't draw a plot:", r), T(t, "Plots need plotly.js, which couldn't be loaded. Check your connection and reload.");
+    }
+    const { data, layout } = themed(spec, el);
+    await plotly.react(el, data, layout, config);
+    drawn.set(el, raw);
+  } catch (e) {
+    console.error("Conundrum couldn't draw a plot:", e);
+    showError(el, "Plots need plotly.js, which couldn't be loaded. Check your connection and reload.");
   } finally {
-    b.get(t) === e && b.delete(t);
+    if (drawing.get(el) === raw) {
+      drawing.delete(el);
+    }
   }
 }
-const M = (t = false) => {
-  const o = document.getElementsByClassName("cdrm-plot-canvas");
-  for (let e = 0; e < o.length; e++)
-    G(o.item(e), t);
-}, U = () => {
-  const t = L().Plotly;
-  if (!t)
-    return;
-  const o = document.getElementsByClassName("cdrm-plot-canvas");
-  for (let e = 0; e < o.length; e++) {
-    const n = o.item(e);
-    x.has(n) && t.Plots.resize(n);
+const onPlotLoad = (force = false) => {
+  const plots = document.getElementsByClassName("cdrm-plot-canvas");
+  for (let i = 0; i < plots.length; i++) {
+    void drawPlot(plots.item(i), force);
   }
-}, Z = () => {
-  if (!C) {
-    C = new MutationObserver(() => M(true));
-    for (const t of [document.documentElement, document.body])
-      C.observe(t, { attributes: true, attributeFilter: ["class", "data-cdrm-theme"] });
+};
+const onPlotResize = () => {
+  const plotly = plotWindow().Plotly;
+  if (!plotly) {
+    return;
+  }
+  const plots = document.getElementsByClassName("cdrm-plot-canvas");
+  for (let i = 0; i < plots.length; i++) {
+    const el = plots.item(i);
+    if (drawn.has(el)) {
+      plotly.Plots.resize(el);
+    }
+  }
+};
+const observePlotTheme = () => {
+  if (themeObserver) {
+    return;
+  }
+  themeObserver = new MutationObserver(() => onPlotLoad(true));
+  for (const el of [document.documentElement, document.body]) {
+    themeObserver.observe(el, { attributes: true, attributeFilter: ["class", "data-cdrm-theme"] });
   }
 };
 const methods = /* @__PURE__ */ Object.freeze(/* @__PURE__ */ Object.defineProperty({
   __proto__: null,
-  handleConundrumAdmonitionHeight: P,
-  handleConundrumTabClick: _,
-  observeContentHeight: S2,
-  observePlotTheme: Z,
-  onAdmonitionHeadingClick: Y,
-  onCodeBlockContainerClick: V,
-  onCopyCodeBlockClick: D,
-  onFootnotesLoad: Q,
-  onPlotLoad: M,
-  onPlotResize: U,
-  onTabLoad: K,
-  onTabResize: X,
-  withoutTransition: J
+  handleConundrumAdmonitionHeight,
+  handleConundrumTabClick,
+  isDark,
+  observeContentHeight,
+  observePlotTheme,
+  onAdmonitionHeadingClick,
+  onCodeBlockContainerClick,
+  onCopyCodeBlockClick,
+  onFootnotesLoad,
+  onPlotLoad,
+  onPlotResize,
+  onTabLoad,
+  onTabResize,
+  resolveColor,
+  withAlpha,
+  withoutTransition
 }, Symbol.toStringTag, { value: "Module" }));
 export {
   applyCopyConundrumCodeBlockListeners

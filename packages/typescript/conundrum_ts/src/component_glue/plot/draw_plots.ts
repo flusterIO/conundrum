@@ -77,7 +77,7 @@ function loadPlotly(): Promise<PlotlyLike> {
     return next;
 }
 
-function isDark(): boolean {
+export function isDark(): boolean {
     return document.body.classList.contains("dark") || document.documentElement.classList.contains("dark");
 }
 
@@ -98,14 +98,14 @@ function merge(base: Record<string, unknown>, patch: Record<string, unknown>): R
 }
 
 /** A CSS color, variables included, as the browser computes it. */
-function resolveColor(color: string, probe: HTMLElement): string {
+export function resolveColor(color: string, probe: HTMLElement): string {
     probe.style.color = "";
     probe.style.color = color;
     return getComputedStyle(probe).color || color;
 }
 
 /** `rgb(r, g, b)` with an alpha, for grid lines in the text color. */
-function withAlpha(color: string, alpha: number): string {
+export function withAlpha(color: string, alpha: number): string {
     const parts = color.match(/[\d.]+/g);
     if (!parts || parts.length < 3) {
         return color;

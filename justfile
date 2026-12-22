@@ -102,9 +102,10 @@ post_codegen_cleanup:
 clear_macos_database:
 	trash "/Users/bigsexy/Library/Containers/com.fluster.flusterdesktop/Data/Library/Application Support/default.store"
 
-clean_both_repos:
-    cd {{justfile_directory()}}; cargo clean
-    cd {{fluster_repo}}; cargo clean
+# What it deletes and keeps is explained in Fluster's scripts/clean/clean_both_repos.sh.
+# Delete both repos' build files (--dry-run: only list them; --rust-only: only Cargo's)
+clean_both_repos *args:
+    CONUNDRUM_MONOREPO_ROOT="{{justfile_directory()}}" bash "{{fluster_repo}}/scripts/clean/clean_both_repos.sh" {{args}}
 
 # pnpm, not npm: only pnpm turns workspace:* dependencies into real versions when publishing.
 # To publish everything, use scripts/publish/npm/publish_all_cdrm.sh.

@@ -176,6 +176,11 @@ export function search_conundrum_emojis(query: string, page: number, per_page: n
 
 export function search_conundrum_emojis_in_docs_container(query: string, container_id: string, page: number, per_page: number): any;
 
+/**
+ * The HTML of the icons matching the query, for the `Icon??` documentation.
+ */
+export function search_conundrum_icons_to_docs_html(query: string, page: number, per_page: number): string;
+
 export type InitInput = RequestInfo | URL | Response | BufferSource | WebAssembly.Module;
 
 export interface InitOutput {
@@ -183,6 +188,7 @@ export interface InitOutput {
     readonly __wbg_decimal_free: (a: number, b: number) => void;
     readonly __wbg_get_settings_color: (a: number, b: number) => void;
     readonly __wbg_get_settings_color_is_text_color: (a: number) => number;
+    readonly __wbg_get_settings_display_mode: (a: number) => number;
     readonly ffi_conundrum_lang_rust_future_cancel_f32: (a: bigint) => void;
     readonly ffi_conundrum_lang_rust_future_complete_f32: (a: bigint, b: number) => number;
     readonly ffi_conundrum_lang_rust_future_complete_f64: (a: bigint, b: number) => number;
@@ -213,7 +219,6 @@ export interface InitOutput {
     readonly uniffi_conundrum_lang_fn_func_registered_dataset_names: (a: number, b: number) => void;
     readonly uniffi_conundrum_lang_fn_func_remove_dataset: (a: number, b: number) => void;
     readonly uniffi_conundrum_lang_fn_func_split_biblatex_to_raw_strings: (a: number, b: number, c: number) => void;
-    readonly __wbg_get_settings_display_mode: (a: number) => number;
     readonly __wbg_get_settings_error_color: (a: number, b: number) => void;
     readonly __wbg_get_settings_fleqn: (a: number) => number;
     readonly __wbg_get_settings_global_group: (a: number) => number;
@@ -240,6 +245,7 @@ export interface InitOutput {
     readonly __wbg_settings_free: (a: number, b: number) => void;
     readonly compile_cdrm: (a: number, b: number, c: number, d: any, e: any, f: number) => void;
     readonly decimal_fromNumber: (a: number) => number;
+    readonly decimal_fromString: (a: number, b: number) => number;
     readonly qcms_profile_precache_output_transform: (a: number) => void;
     readonly lut_inverse_interp16: (a: number, b: number, c: number) => number;
     readonly qcms_transform_data_bgra_out_lut_precache: (a: number, b: number, c: number, d: number) => void;
@@ -252,11 +258,11 @@ export interface InitOutput {
     readonly qcms_profile_is_bogus: (a: number) => number;
     readonly qcms_transform_release: (a: number) => void;
     readonly qcms_white_point_sRGB: (a: number) => void;
-    readonly decimal_fromString: (a: number, b: number) => number;
     readonly decimal_toNumber: (a: number) => number;
     readonly decimal_toString: (a: number, b: number) => void;
     readonly search_conundrum_emojis: (a: number, b: number, c: number, d: number, e: number) => void;
     readonly search_conundrum_emojis_in_docs_container: (a: number, b: number, c: number, d: number, e: number, f: number, g: number) => void;
+    readonly search_conundrum_icons_to_docs_html: (a: number, b: number, c: number, d: number, e: number) => void;
     readonly qcms_enable_iccv4: () => void;
     readonly ffi_conundrum_lang_rust_future_cancel_pointer: (a: bigint) => void;
     readonly ffi_conundrum_lang_rust_future_cancel_i8: (a: bigint) => void;

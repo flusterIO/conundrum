@@ -1055,4 +1055,5 @@ pub mod macros;
 pub mod output;
 pub mod parsers;
 pub mod testing;
+pub mod typst;
 pub mod utils;

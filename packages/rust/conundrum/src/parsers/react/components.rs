@@ -1,5 +1,10 @@
 use std::{cell::RefCell, sync::Arc};
 
+use crate::lang::lib::ui::components::academic::kanban::{
+    kanban_board_component::KanbanBoardComponent, kanban_card_component::KanbanCardComponent,
+    kanban_list_component::KanbanListComponent,
+};
+use crate::lang::lib::ui::components::academic::network::network_component::NetworkComponent;
 use crate::{
     lang::{
         elements::parsed_elements::ParsedElement,
@@ -172,6 +177,22 @@ lazy_static! {
         m.insert(EmbeddableComponentId::Paper.to_string(),
                  Box::new(|props, children, state| {
                      PaperComponent::from_props(props, children, state).map(ConundrumComponentType::Paper)
+                 }));
+        m.insert(EmbeddableComponentId::Network.to_string(),
+                 Box::new(|props, children, state| {
+                     NetworkComponent::from_props(props, children, state).map(ConundrumComponentType::Network)
+                 }));
+        m.insert(EmbeddableComponentId::KanbanBoard.to_string(),
+                 Box::new(|props, children, state| {
+                     KanbanBoardComponent::from_props(props, children, state).map(ConundrumComponentType::KanbanBoard)
+                 }));
+        m.insert(EmbeddableComponentId::KanbanList.to_string(),
+                 Box::new(|props, children, state| {
+                     KanbanListComponent::from_props(props, children, state).map(ConundrumComponentType::KanbanList)
+                 }));
+        m.insert(EmbeddableComponentId::KanbanCard.to_string(),
+                 Box::new(|props, children, state| {
+                     KanbanCardComponent::from_props(props, children, state).map(ConundrumComponentType::KanbanCard)
                  }));
         m.insert(EmbeddableComponentId::Table.to_string(),
                  Box::new(|props, children, state| {
