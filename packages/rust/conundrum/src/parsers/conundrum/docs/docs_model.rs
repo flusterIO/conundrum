@@ -5,7 +5,7 @@ use strum::IntoEnumIterator;
 use typeshare::typeshare;
 use winnow::{
     Parser,
-    ascii::{alpha1, line_ending},
+    ascii::{alphanumeric1, line_ending},
     combinator::{alt, eof},
     error::ErrMode,
     stream::Stream,
@@ -196,7 +196,8 @@ impl ConundrumParser<ParsedInspectionRequest> for ParsedInspectionRequest {
         let start = input.input.checkpoint();
         let ((keyword, marks), full_match) =
             (|input: &mut ConundrumInput<'a>| {
-                let (keyword, marks, _) = (alpha1.verify(|s: &str| {
+                // Some names have digits, like `LinePlot3D`.
+                let (keyword, marks, _) = (alphanumeric1.verify(|s: &str| {
                                                      for name in EmbeddableComponentName::iter() {
                                                          if name.to_string() == s {
                                                              return true;
@@ -234,5 +235,27 @@ impl ConundrumParser<ParsedInspectionRequest> for ParsedInspectionRequest {
 
     fn matches_first_char(char: char) -> bool {
         char == '`'
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn reads_every_documented_name() {
+        let names = EmbeddableComponentName::iter().map(|name| name.to_string())
+                                                   .chain(InContentDocumentationId::iter().map(|id| id.to_string()));
+        for name in names {
+            for (marks, level) in [("?", 1), ("??", 2)] {
+                let command = format!("{name}{marks}");
+                let mut input = ConundrumInput { input: &command,
+                                                 state: ArcState::default() };
+                let request = ParsedInspectionRequest::parse_input_string(&mut input).unwrap_or_else(|e| {
+                                                                                         panic!("{command}: {e:?}")
+                                                                                     });
+                assert_eq!((request.keyword.as_str(), request.level), (name.as_str(), level));
+            }
+        }
     }
 }
