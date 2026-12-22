@@ -19,4 +19,6 @@ pub enum NetworkStrategy {
     BibEntry,
     /// Notes sharing any tag with the origin.
     Tag,
+    /// Every note and every link between them. Used on its own, and needs no origin.
+    All,
 }

@@ -103,6 +103,9 @@ pub enum EmbeddableComponentName {
     #[serde(rename = "Paper")]
     #[strum(to_string = "Paper")]
     Paper,
+    #[serde(rename = "PDF")]
+    #[strum(to_string = "PDF")]
+    Pdf,
     #[serde(rename = "Network")]
     #[strum(to_string = "Network")]
     Network,
@@ -194,6 +197,7 @@ impl EmbeddableComponentName {
             EmbeddableComponentName::Audio => EmbeddableComponentId::Audio,
             EmbeddableComponentName::Model => EmbeddableComponentId::Model,
             EmbeddableComponentName::Paper => EmbeddableComponentId::Paper,
+            EmbeddableComponentName::Pdf => EmbeddableComponentId::Pdf,
             EmbeddableComponentName::Network => EmbeddableComponentId::Network,
             EmbeddableComponentName::KanbanBoard => EmbeddableComponentId::KanbanBoard,
             EmbeddableComponentName::KanbanList => EmbeddableComponentId::KanbanList,

@@ -568,6 +568,8 @@ export enum AssetType {
 	Model = "Model",
 	/** A dataset: `<Table data="…">` and the plots' `data="…"`. */
 	Dataset = "Dataset",
+	/** A PDF, one page of which is shown as an image: the `PDF` component. */
+	Pdf = "Pdf",
 }
 
 /**
@@ -2615,6 +2617,7 @@ export enum EmbeddableComponentName {
 	Audio = "Audio",
 	Model = "Model",
 	Paper = "Paper",
+	Pdf = "PDF",
 	Network = "Network",
 	KanbanBoard = "KanbanBoard",
 	KanbanList = "KanbanList",
@@ -2756,6 +2759,54 @@ export interface ParsedTag {
 	markdown?: InlineMarkdownOverride;
 }
 
+/**
+ * ## PDF
+ * 
+ * Shows one page of a PDF in the host's library as an image.
+ * 
+ * The compiler never sees the PDF. It writes the page's URL in the host's asset library, and the
+ * host draws the page when the browser asks for it (see `docs/provider_api.md`):
+ * 
+ * ```text
+ * <base>pdf-image/<id>/<page>
+ * ```
+ * 
+ * The host answers with a picture, never the PDF itself. `PDF` is an [`Image`] with that URL, so
+ * everything built around images applies to it too.
+ * 
+ * The full user-facing documentation lives in `embedded/component_docs/pdf-full.mdx` and is
+ * registered through [`pdf_component_config`](super::pdf_config::pdf_component_config).
+ * 
+ * ### Properties
+ * 
+ * - `id`: the PDF's id in the library, or the citation key of the bibliography entry it's for.
+ * - `page` (optional): the page's position in the PDF, from 1. Defaults to 1.
+ * - `title` (optional): shown above the page, and its description for screen readers.
+ * - `caption` (optional): shown below the page.
+ * - Every other property of [`Image`] except `src`: `alt`, `captionLeft`, `captionRight`, `cover`,
+ * `contain` and the sizable properties. They're read by `Image` itself. An image's `id` makes it
+ * a numbered figure, but here `id` names the PDF, so a page is never numbered.
+ * 
+ * In a note a page is as wide as its picture and at most `maxHeight="large"` tall, unless it's
+ * given another size. On a slide it's as large as fits, like any image.
+ * 
+ * ### Example
+ * 
+ * ```tsx
+ * <PDF id="einstein-1905" page={3} caption="The two postulates." />
+ * ```
+ */
+export interface PdfComponent {
+	/** The PDF, as the note names it. Empty when the note doesn't. */
+	pdf_id: string;
+	/** The page's position in the PDF, from 1. */
+	page: number;
+	/** Why the page can't be shown, when its URL couldn't be made. */
+	problem?: string;
+	/** The image the page is shown with. Its `src` is empty when there's a `problem`. */
+	image: Image;
+}
+
 /** The chart's own properties. */
 export interface PieChartProps {
 	/** `labels` (or `x`): the slice names, as an array or a dataset column. */
@@ -2833,6 +2884,7 @@ export type ConundrumComponentType =
 	| { tag: "Audio", content: AudioComponent }
 	| { tag: "Model", content: ModelComponent }
 	| { tag: "Paper", content: PaperComponent }
+	| { tag: "Pdf", content: PdfComponent }
 	| { tag: "Network", content: NetworkComponent }
 	| { tag: "KanbanBoard", content: KanbanBoardComponent }
 	| { tag: "KanbanList", content: KanbanListComponent }
@@ -3573,6 +3625,7 @@ export enum EmbeddableComponentId {
 	Audio = "audio",
 	Model = "model",
 	Paper = "paper",
+	Pdf = "pdf",
 	Network = "network",
 	KanbanBoard = "kanban-board",
 	KanbanList = "kanban-list",

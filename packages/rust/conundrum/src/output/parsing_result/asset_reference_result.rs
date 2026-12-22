@@ -16,6 +16,8 @@ pub enum AssetType {
     Model,
     /// A dataset: `<Table data="…">` and the plots' `data="…"`.
     Dataset,
+    /// A PDF, one page of which is shown as an image: the `PDF` component.
+    Pdf,
 }
 
 /// One asset a note uses, by the id the note refers to it with. Hosts use these to find a note's

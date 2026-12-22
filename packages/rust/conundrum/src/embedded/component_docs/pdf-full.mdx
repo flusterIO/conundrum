@@ -1,0 +1,85 @@
+## PDF
+
+Show one page of a PDF from your library as an image with the `<PDF />{:tsx}` component. `id` says which PDF and `page` which page, counting from 1.
+
+````tsx
+<PDF id="einstein-1905" page={3} caption="The two postulates." />
+````
+
+
+### Properties
+
+| Property | Description |
+| --- | --- |
+| `id` | Which PDF: its id in your library, or the citation key of the bibliography entry it's attached to. Required. |
+| `page` | The page's number. The first page is 1, which is the default. |
+| `title` | Shown above the page. Screen readers also use it to describe the page. |
+| `caption` | Shown below the page. It can contain Conundrum, like math or a citation. |
+| `alt` | Describes the page for screen readers, in place of the title. |
+| `cover` | On a slide, fill the space and crop the page to it, instead of showing all of it. |
+
+`PDF` is an `Image` underneath, so it also takes `captionLeft`, `captionRight`, `contain`, and the sizable properties (`Sizable??`), like `maxWidth`, `sidebar` and `border`:
+
+```tsx
+<PDF id="einstein-1905" page={3} maxWidth="large" border rounded="medium" caption="Where the postulates are stated." />
+```
+
+An image's `id` makes it a numbered figure. Here `id` names the PDF instead, so a page has no figure number.
+
+### Finding a PDF's id
+
+In Fluster, open **Assets** and choose **PDFs**. Every PDF in your library is there, whether or not it belongs to a bibliography entry. Select one to see its id, change it, or copy the component for the page you're looking at. To add a PDF, use **Import**, or drop the file onto the page.
+
+A PDF attached to a bibliography entry can also be named by the entry's citation key:
+
+```tsx
+<PDF id="einstein1905" page={3} caption="From [[cite:einstein1905]]." />
+```
+
+If one PDF's id is the same as another's citation key, the id wins.
+
+### Which page
+
+`page` is the page's position in the file, from 1. That can differ from the number printed on it: page 891 of a journal may be `page={1}` of the PDF.
+
+If there's no such PDF or page, the image is missing and its description is shown in its place. Without an `id`, or in an app that has no library, the title is shown, with a warning.
+
+### Size
+
+In a note a page is as wide as its picture and at most `maxHeight="large"` tall. Any other size you give it replaces that, like `maxWidth="full"` for a page as wide as the note. Click a page to open it larger.
+
+With `sidebar right` or `sidebar left` the text runs beside the page. In a narrow window the page is centered above the text instead:
+
+```tsx
+<PDF id="einstein-1905" page={3} sidebar right caption="The two postulates." />
+```
+
+### What it shows
+
+The page is the original document, without anything you've drawn or highlighted on it in Fluster. It looks the same in light and dark mode. It's a picture, so its text can't be selected and its links don't work.
+
+### Sharing
+
+When you share a note, the PDFs it shows are included, like its images. The whole PDF is sent, not only the pages the note shows, so check that you're allowed to share it.
+
+### On a slide
+
+In a presentation the whole page always shows, as large as fits. Beside other content it makes room for it:
+
+```tsx
+<CDRMXSlide>
+## The two postulates
+
+<Grid columns={2}>
+<PDF id="einstein-1905" page={3} />
+<Container>
+- The laws of physics are the same in every inertial frame
+- Light has the same speed in all of them
+</Container>
+</Grid>
+</CDRMXSlide>
+```
+
+### In other formats
+
+Exported to Markdown, the component becomes its title and caption, `📄 The two postulates`. Without a title, that's `📄 einstein-1905, page 3`.

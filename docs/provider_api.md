@@ -21,7 +21,7 @@ Conundrum 0.1.14 plus `Paper` does. Fluster is the only host so far. Undecided p
 | Who asks | The page, when it loads | The compiler, while it compiles |
 | The host implements | A URL handler for its asset URLs | The `DatasetProvider` trait |
 | Used for | Everything the browser can show or fetch itself | Data the compiler must read to write the HTML |
-| Used by | `Image`, `Audio`, `Video`, `Model`, `Table`, `Paper` | The plots, and `Table` in text formats |
+| Used by | `Image`, `Audio`, `Video`, `Model`, `Table`, `Paper`, `PDF` | The plots, and `Table` in text formats |
 
 Prefer the URL route for anything new. Compiling stays fast, the HTML stays small, and the page
 shows the asset as it is when it's viewed. Use the compile-time route only when the output depends
@@ -52,7 +52,8 @@ except `A–Z a–z 0–9 - . _ ~ /`. A `/` stays as it is, so a reference can b
 | `model-thumbnail` | `Model` | Id | A picture of it |
 | `dataset` | `Table` and the plots | Id | CSV or TSV |
 | `paper` | `Paper` | `<note>/<page>` | An image of the page. See [Paper](#paper) |
-| `network` | `Network` | `<note>` | JSON, the notes related to it. See [Network](#network) |
+| `pdf-image` | `PDF` | `<pdf>/<page>` | An image of the page, never the PDF. See [PDF pages](#pdf-pages) |
+| `network` | `Network` | `<note>`, or nothing for every note | JSON, the notes related to it. See [Network](#network) |
 | `kanban` | `KanbanBoard`, `KanbanList`, `KanbanCard` | `<board\|list\|card>/<id>` | JSON, the board it's on. See [Kanban](#kanban) |
 
 Kinds are lowercase, with `-` between words.
@@ -67,7 +68,7 @@ Kinds are lowercase, with `-` between words.
   read only the rows they show. Send `Accept-Ranges: bytes`.
 - **`dataset`:** send the number of rows in `X-Dataset-Rows` when it's known, and list that header
   and `Content-Range` in `Access-Control-Expose-Headers`. Answer `HEAD` with headers only.
-- **`paper`:** send `Cache-Control: no-store`. The URL stays the same when the drawing changes.
+- **`paper` and `pdf-image`:** send `Cache-Control: no-store`. The URL stays the same when the drawing changes.
 
 ### Paper
 
@@ -106,6 +107,36 @@ image's pixel size doesn't affect the layout beyond its proportions.
 The component renders through `Image`, so the HTML is the same as an image's (`.cdrm-image`, inside
 `.cdrm-image-figure` when there's a title or caption).
 
+### PDF pages
+
+```text
+<base>pdf-image/<pdf>/<page>
+fluster-asset://pdf-image/einstein-1905/3
+```
+
+| Part | Meaning |
+| --- | --- |
+| `pdf` | Which PDF. It can contain `/`, so the page is whatever follows the **last** `/`. |
+| `page` | The page's position in the file, a whole number from 1. It isn't the number printed on it. |
+
+**Finding the PDF.** The host looks for a PDF the user gave the id `pdf`, then for the one attached
+to the bibliography entry with that citation key, then for one whose own internal id is `pdf`.
+
+**The answer** is a picture of the whole page, in any format browsers show, at a resolution the host
+chooses. It's never the PDF: the host does the conversion, so the page needs nothing that can read
+one. Draw it the way a PDF viewer shows it, cropped to its crop box and turned by its rotation, on
+white. Fluster sends PNG, 1836 pixels wide, or smaller for a page so tall that it would pass 4096
+pixels. It leaves out what the user has drawn on the page.
+
+Send `Cache-Control: no-store`: the URL stays the same when the PDF is replaced. The page looks the
+same in light and dark mode, so there's no `appearance`.
+
+**Errors.** `404` when there's no such PDF, it has no such page, it can't be opened without a
+password, or the URL is malformed.
+
+Without an `id`, or without an asset base URL, the component shows its title in place of the image
+and adds a warning to `MdxParsingResult::warnings`. It renders through `Image`, like `Paper`.
+
 ### Network
 
 ```text
@@ -121,7 +152,8 @@ joins them when it asks:
 ```
 
 `note` is everything between `network/` and `?`, percent-decoded, and can contain `/`. It's chosen
-and looked up like a paper's note ([Finding the note](#paper)), with `origin` as the property.
+and looked up like a paper's note ([Finding the note](#paper)), with `origin` as the property. It's
+empty for [every note](#every-note).
 
 **The answer** is `application/json`, with `Cache-Control: no-store`:
 
@@ -152,7 +184,24 @@ note sends the same event as a link to a note, `cdrm-note-id-link-click`, with t
 A strategy finds nothing when the origin has no topic, subject, entries or tags. Ignore strategies
 the host doesn't know. With none, use `link`.
 
-**Errors.** `404` when there's no such note. `buildNetwork` in
+#### Every note
+
+```text
+<base>network/?strategy=all
+<base>network/<note>?strategy=all
+```
+
+`strategy=all` asks for every note in the library, including those without links, and a link from
+each note to each note it links to. It's always the only strategy. Leave out links to notes that
+don't exist and from a note to itself, and send a link once however often a note repeats it. Two
+notes that link to each other have two links, one each way. The links' `strategy` is `link`.
+
+`note` is empty unless the component names an `origin`. Without one, leave `origin` out of the
+answer. With one, it's the note to emphasize, and doesn't change which notes are in the answer. A
+library without notes is `200` with empty `nodes` and `links`, not a `404`.
+
+**Errors.** `404` when there's no such note, or when `note` is empty and the strategy isn't `all`.
+`buildNetwork` in
 `packages/typescript/conundrum_ts/dev/network_mock_host.ts` is a small working example of a host.
 
 ### Kanban

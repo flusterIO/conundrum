@@ -65,6 +65,7 @@ pub fn embeddable_component_configs() -> Vec<EmbeddableComponentConfig> {
         configs::audio::config(),
         configs::model::config(),
         configs::paper::config(),
+        configs::pdf::config(),
         configs::network::config(),
         configs::kanban::board_config(),
         configs::kanban::list_config(),

@@ -1,7 +1,7 @@
 /** Works on `<cdrm-network>` with made-up notes: no Rust, no wasm, no app. */
 import { ConundrumWebEvents } from "../src/code_gen/typeshare/conundrum";
 import { ConundrumNetwork } from "../src/web_components/network/cdrm_network";
-import { NETWORK_STRATEGIES } from "../src/web_components/network/network_data";
+import { ALL_NOTES, NETWORK_STRATEGIES } from "../src/web_components/network/network_data";
 import { installMockHost, MOCK_BASE, NOTES } from "./network_mock_host";
 
 installMockHost();
@@ -10,11 +10,11 @@ const form = document.querySelector<HTMLFormElement>("#controls")!;
 const network = document.querySelector<ConundrumNetwork>("cdrm-network")!;
 
 const origins = form.querySelector("select")!;
-origins.append(new Option("(missing note)", "missing"));
+origins.append(new Option("(missing note)", "missing"), new Option("(no origin)", ""));
 origins.prepend(...NOTES.map((note) => new Option(note.title, note.id)));
 origins.selectedIndex = 0;
 
-for (const name of NETWORK_STRATEGIES) {
+for (const name of [...NETWORK_STRATEGIES, ALL_NOTES]) {
     const label = document.createElement("label");
     const box = document.createElement("input");
     box.type = "checkbox";

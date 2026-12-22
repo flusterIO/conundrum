@@ -20,6 +20,7 @@ use crate::lang::lib::ui::components::{
     media::{
         audio::audio_config::audio_component_config, model3d::model_config::model_component_config,
         paper::paper_config::paper_component_config,
+        pdf::pdf_config::pdf_component_config,
         video::{local_video::video_config::video_component_config, youtube::youtube_config::youtube_component_config},
     },
 };
@@ -30,6 +31,7 @@ pub fn get_all_component_configs() -> Vec<ComponentConfig> {
                                            audio_component_config(),
                                            model_component_config(),
                                            paper_component_config(),
+                                           pdf_component_config(),
                                            crate::lang::lib::ui::components::academic::network::network_config::network_component_config(),
                                            crate::lang::lib::ui::components::academic::kanban::kanban_config::kanban_board_component_config(),
                                            crate::lang::lib::ui::components::academic::kanban::kanban_config::kanban_list_component_config(),

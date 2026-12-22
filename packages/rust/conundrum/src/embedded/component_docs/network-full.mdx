@@ -14,7 +14,7 @@ Show the notes related to a note as an interactive 3D graph with the `<Network /
 ### Properties
 
 - `origin`: the `id` in the front matter of the note to start from. Defaults to the note the component is written in.
-- `strategy`: how notes are related, one name or a list. Defaults to `["link"]`.
+- `strategy`: how notes are related, one name or a list. Defaults to `["link"]`. `"all"` can't be in a list.
 - `zoom`: how close the network starts. Defaults to `1`, which fits all of it. `2` starts twice as close, looking at the note it starts from, which helps when a network has a lot of notes. `0.5` starts twice as far away. You can still zoom afterwards, and the "Fit to view" button shows the whole network.
 - `theme`, `lightTheme`, `darkTheme`, `color` and `colors`: the colors, the same as on the plots.
 - Every sizable property, like `maxHeight` and `width`.
@@ -26,7 +26,18 @@ Show the notes related to a note as an interactive 3D graph with the `<Network /
 - `subject`: notes with the same subject as the origin.
 - `bib-entry`: notes that share any bibliography entry with the origin.
 - `tag`: notes that share any tag with the origin.
+- `all`: every note you have, and every link between them. See below.
 
 With one strategy, colors show how many links each note is from the origin. With several, the graph has the notes found by any of them, colored by strategy. If the origin has no topic, subject, bibliography entries or tags, that strategy finds nothing.
+
+### Every note
+
+````tsx
+<Network strategy="all" maxHeight="large" />
+````
+
+`strategy="all"` shows your whole library: every note, with a line for every link in every note. Links from one note to another are shown once, however often the note repeats them. Notes without links are included too.
+
+It doesn't start from any note, so the note it's written in doesn't matter. Use it on its own, not in a list with other strategies. Colors show which notes are connected: each group of linked notes has its own color. To make one note stand out, name it with `origin`.
 
 `Network` needs an app with a library of notes, like Fluster.

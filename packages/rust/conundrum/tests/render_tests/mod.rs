@@ -8,4 +8,5 @@ pub mod state_locks;
 pub mod kanban_components;
 pub mod network_component;
 pub mod paper_component;
+pub mod pdf_component;
 pub mod logic_component;

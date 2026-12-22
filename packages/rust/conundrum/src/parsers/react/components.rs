@@ -45,6 +45,7 @@ use crate::{
                 audio::audio_component::AudioComponent,
                 model3d::model_component::ModelComponent,
                 paper::paper_component::PaperComponent,
+                pdf::pdf_component::PdfComponent,
                 video::{
                     local_video::local_video_component::LocalVideoComponent,
                     youtube::youtube_component::YoutubeComponent,
@@ -177,6 +178,10 @@ lazy_static! {
         m.insert(EmbeddableComponentId::Paper.to_string(),
                  Box::new(|props, children, state| {
                      PaperComponent::from_props(props, children, state).map(ConundrumComponentType::Paper)
+                 }));
+        m.insert(EmbeddableComponentId::Pdf.to_string(),
+                 Box::new(|props, children, state| {
+                     PdfComponent::from_props(props, children, state).map(ConundrumComponentType::Pdf)
                  }));
         m.insert(EmbeddableComponentId::Network.to_string(),
                  Box::new(|props, children, state| {

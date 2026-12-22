@@ -1,11 +1,12 @@
 /**
- * A stand-in for the app: answers `mock-asset://network/<note>?strategy=…` from the notes below.
+ * A stand-in for the app: answers `mock-asset://network/[<note>]?strategy=…` from the notes below.
  * `buildNetwork` is also the reference for what a real host does (`docs/provider_api.md`).
  */
 import type {
     NetworkData,
     NetworkLink,
     NetworkStrategyName,
+    RequestedStrategy,
 } from "../src/web_components/network/network_data";
 
 interface MockNote {
@@ -46,9 +47,22 @@ const RELATED: Record<Exclude<NetworkStrategyName, "link">, (a: MockNote, b: Moc
     tag: (a, b) => shares(a.tags, b.tags),
 };
 
-export function buildNetwork(originId: string, strategies: NetworkStrategyName[]): NetworkData | null {
+export function buildNetwork(originId: string, strategies: RequestedStrategy[]): NetworkData | null {
     const byId = new Map(NOTES.map((note) => [note.id, note]));
     const origin = byId.get(originId);
+    if (strategies.includes("all")) {
+        // The origin is optional, but one that's named has to exist.
+        if (originId && !origin) return null;
+        return {
+            origin: origin?.id,
+            nodes: NOTES.map(({ id, title }) => ({ id, title })),
+            links: NOTES.flatMap(({ id: source, links = [] }) =>
+                [...new Set(links)]
+                    .filter((target) => target !== source && byId.has(target))
+                    .map((target) => ({ source, target, strategy: "link" as const })),
+            ),
+        };
+    }
     if (!origin) return null;
     const found = new Set([origin.id]);
     const links: NetworkLink[] = [];
@@ -64,7 +78,7 @@ export function buildNetwork(originId: string, strategies: NetworkStrategyName[]
                     found.add(target);
                 }
             }
-        } else {
+        } else if (strategy !== "all") {
             for (const note of NOTES) {
                 if (note !== origin && RELATED[strategy](origin, note)) {
                     links.push({ source: origin.id, target: note.id, strategy });
@@ -85,7 +99,7 @@ export function installMockHost(): void {
         const url = input instanceof Request ? input.url : String(input);
         if (!url.startsWith(MOCK_BASE)) return realFetch(input, init);
         const [id, query] = url.slice(MOCK_BASE.length).split("?");
-        const strategies = new URLSearchParams(query).getAll("strategy") as NetworkStrategyName[];
+        const strategies = new URLSearchParams(query).getAll("strategy") as RequestedStrategy[];
         const data = buildNetwork(decodeURIComponent(id), strategies);
         return data ? Response.json(data) : new Response(null, { status: 404 });
     };

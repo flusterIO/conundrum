@@ -2,20 +2,22 @@ use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 use typeshare::typeshare;
-use winnow::error::ErrMode;
 
 use crate::{
     lang::{
         elements::parsed_elements::ParsedElement,
         lib::shared::traits::from_with_state::FromWithState,
         lib::ui::{
-            components::{component_trait::ConundrumComponent, media::image::image::Image},
+            components::{
+                component_trait::ConundrumComponent,
+                media::{image::image::Image, page_number::page_number_from_props},
+            },
             shared_props::sizable_option::SizableOption,
         },
         runtime::{
             state::{
                 conundrum_error::{ConundrumError, ConundrumErrorPurpose},
-                conundrum_error_variant::{ConundrumErrorVariant, ConundrumModalResult},
+                conundrum_error_variant::ConundrumModalResult,
                 parse_state::ParseState,
             },
             traits::{
@@ -29,10 +31,7 @@ use crate::{
         any_component_id::AnyComponentName, component_names::EmbeddableComponentName,
     },
     parsers::conundrum::{
-        logic::{
-            number::conundrum_number::ConundrumNumber, object::object::ConundrumObject,
-            string::conundrum_string::ConundrumString,
-        },
+        logic::{object::object::ConundrumObject, string::conundrum_string::ConundrumString},
         rhai::rhai_value_format::escape_html,
     },
 };
@@ -100,22 +99,6 @@ impl PaperComponent {
         Ok(format!("{}?appearance={}", url, appearance))
     }
 
-    /// The `page` property: a whole number from 1, which is also the default.
-    fn page_from_props(props: &ConundrumObject) -> ConundrumModalResult<u32> {
-        if !props.data.contains_key("page") {
-            return Ok(1);
-        }
-        match props.get_number("page", None) {
-            Ok(ConundrumNumber::Int(n)) => u32::try_from(n.0).ok().filter(|page| *page >= 1),
-            _ => None,
-        }.ok_or_else(|| {
-             ErrMode::Cut(ConundrumErrorVariant::InternalParserError(ConundrumError::from_msg_and_details(
-                 "Invalid paper page",
-                 "`page` is a whole number, and the first page is 1, like `page={2}`.",
-             )))
-         })
-    }
-
     fn page_label(page: u32) -> String {
         format!("Paper, page {}", page)
     }
@@ -166,7 +149,7 @@ impl ConundrumComponent for PaperComponent {
         let text = |key: &str| {
             props.get_string(key, None).ok().map(|s| s.0.trim().to_string()).filter(|s| !s.is_empty())
         };
-        let page = Self::page_from_props(&props)?;
+        let page = page_number_from_props(&props, "paper")?;
         let title = text("title");
         let (src, problem) = match Self::asset_url(&state, text("note"), page) {
             Ok(url) => (url, None),

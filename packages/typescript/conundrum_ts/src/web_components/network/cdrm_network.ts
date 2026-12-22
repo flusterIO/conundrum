@@ -7,13 +7,15 @@
  *
  * Attributes:
  * - `href`: the network's URL, without strategies. The host answers with `NetworkData`.
- * - `strategies`: `link`, `topic`, `subject`, `bib-entry` and `tag`, separated by spaces.
+ * - `strategies`: `link`, `topic`, `subject`, `bib-entry` and `tag`, separated by spaces. Or `all`,
+ *   every note and every link, which needs no origin.
  * - `theme`: the colors for each mode, `{"light": ["#2563eb", …], "dark": […]}`. CSS variables work.
  * - `zoom`: how close the network starts. 1, the default, fits all of it; 2 is twice as close, and
  *   looks at the origin. The reader can still zoom, and "Fit to view" shows all of it.
  *
  * With one strategy, notes are colored by how many links they are from the origin. With several,
- * they're colored by strategy, and there's a legend.
+ * they're colored by strategy, and there's a legend. With `all`, each group of connected notes has a
+ * color.
  *
  * Drag to turn, right-drag to pan, scroll to zoom, drag a note to move it. Pointing at a note
  * highlights its neighbors. Clicking one sends the same event as a link to a note
@@ -22,11 +24,15 @@
  * To work on this without Rust: `pnpm dev`, then open `/dev/network.html`.
  */
 import type { ForceGraph3DInstance } from "3d-force-graph";
+import type { Object3D } from "three";
 import type SpriteText from "three-spritetext";
 import { ConundrumWebEvents } from "../../code_gen/typeshare/conundrum";
 import { isDark, resolveColor, withAlpha } from "../../component_glue/plot/draw_plots";
 import {
+    ALL_NOTES,
     depthsOf,
+    gather,
+    groupsOf,
     labelHeight,
     LARGE_LABEL,
     loadNetwork,
@@ -39,10 +45,18 @@ import {
     type NetworkData,
     type NetworkNode,
     type NetworkStrategyName,
+    type RequestedStrategy,
 } from "./network_data";
 import { NETWORK_CSS } from "./network_styles";
 
-type GraphNode = NetworkNode & { x?: number; y?: number; z?: number; label?: SpriteText };
+type GraphNode = NetworkNode & {
+    x?: number;
+    y?: number;
+    z?: number;
+    label?: SpriteText;
+    /** The note's dot, set by the library. */
+    __threeObj?: Object3D;
+};
 type GraphLink = {
     source: string | GraphNode;
     target: string | GraphNode;
@@ -86,7 +100,8 @@ export class ConundrumNetwork extends Base {
     private graph?: Graph;
     private request?: AbortController;
     private data?: NetworkData;
-    private strategies: NetworkStrategyName[] = ["link"];
+    private strategies: RequestedStrategy[] = ["link"];
+    private createLabel?: (node: GraphNode) => SpriteText;
     private neighbors = new Map<string, Set<string>>();
     /** Each note's place in the color theme. */
     private colorIndex = new Map<string, number>();
@@ -135,7 +150,7 @@ export class ConundrumNetwork extends Base {
             ]);
             if (signal.aborted) return;
             if (data.nodes.length === 0) {
-                this.showStatus("No related notes.");
+                this.showStatus(this.showsAll ? "No notes yet." : "No related notes.");
                 return;
             }
             this.draw(data, ForceGraph3D, Label);
@@ -144,6 +159,10 @@ export class ConundrumNetwork extends Base {
                 this.showStatus(error instanceof Error ? error.message : "The network couldn't be drawn.");
             }
         }
+    }
+
+    private get showsAll(): boolean {
+        return this.strategies.includes(ALL_NOTES);
     }
 
     /** Frees the WebGL context (browsers allow only a few) and empties the shadow root. */
@@ -191,6 +210,16 @@ export class ConundrumNetwork extends Base {
             rendererConfig: { antialias: true, alpha: true },
         }) as unknown as Graph;
         this.graph = graph;
+        this.createLabel = (node) => {
+            const label = new Label(node.title, labelHeight(data.nodes.length), this.textColor);
+            label.fontFace = fontFamily;
+            label.fontWeight = node.id === data.origin ? "600" : "400";
+            // Crisp up close.
+            label.fontSize = 64;
+            label.material.depthWrite = false;
+            return label;
+        };
+        if (this.showsAll) graph.d3Force("gather", gather());
         let shown = false;
         let touched = false;
         for (const type of ["pointerdown", "wheel"]) {
@@ -218,15 +247,11 @@ export class ConundrumNetwork extends Base {
             .nodeLabel(() => "")
             .nodeThreeObjectExtend(true)
             .nodeThreeObject((node) => {
-                const label = new Label(node.title, labelHeight(data.nodes.length), this.textColor);
-                label.fontFace = fontFamily;
-                label.fontWeight = node.id === data.origin ? "600" : "400";
-                // Crisp up close.
-                label.fontSize = 64;
-                label.material.depthWrite = false;
-                node.label = label;
+                // Without a label, a note is only its dot. `styleLabel` adds it when it's needed.
+                if (!this.alwaysLabeled(node)) return null as unknown as Object3D;
+                node.label = this.createLabel!(node);
                 this.styleLabel(node);
-                return label;
+                return node.label;
             })
             .linkOpacity(1)
             .linkDirectionalArrowLength((link) => (link.strategy === "link" ? 3 : 0))
@@ -258,8 +283,9 @@ export class ConundrumNetwork extends Base {
         this.observe(canvas);
     }
 
-    /** By strategy when there are several, otherwise by distance from the origin. */
+    /** By strategy when there are several, otherwise by group or by distance from the origin. */
     private assignColors(data: NetworkData): Map<string, number> {
+        if (this.showsAll) return groupsOf(data, this.neighbors);
         if (this.strategies.length === 1) return depthsOf(data, this.neighbors);
         const indexes = new Map<string, number>();
         // A note found by several strategies has the color of the first.
@@ -338,11 +364,21 @@ export class ConundrumNetwork extends Base {
         return this.highlighted !== null && [endId(link.source), endId(link.target)].includes(this.highlighted);
     }
 
+    private alwaysLabeled(node: GraphNode): boolean {
+        return !!this.data && (this.data.nodes.length <= MAX_LABELS || node.id === this.data.origin);
+    }
+
     private styleLabel(node: GraphNode): void {
-        if (!node.label || !this.data) return;
+        if (!this.data) return;
         const dimmed = this.isDimmed(node.id);
-        const always = this.data.nodes.length <= MAX_LABELS || node.id === this.data.origin;
-        node.label.visible = always || (this.highlighted !== null && !dimmed);
+        const visible = this.alwaysLabeled(node) || (this.highlighted !== null && !dimmed);
+        if (!node.label) {
+            // Each label is a canvas, too much memory to give one to every note in a library.
+            if (!visible || !node.__threeObj || !this.createLabel) return;
+            node.label = this.createLabel(node);
+            node.__threeObj.add(node.label);
+        }
+        node.label.visible = visible;
         // Setting it draws the text again, even in the same color.
         if (node.label.color !== this.textColor) node.label.color = this.textColor;
         node.label.material.opacity = dimmed ? DIMMED : 1;
@@ -429,7 +465,7 @@ export class ConundrumNetwork extends Base {
     private legend(): HTMLElement {
         const legend = document.createElement("ul");
         legend.className = "legend";
-        for (const strategy of this.strategies) {
+        for (const strategy of NETWORK_STRATEGIES.filter((name) => this.strategies.includes(name))) {
             const item = document.createElement("li");
             const dot = document.createElement("i");
             dot.style.background = this.color(this.strategyColor(strategy));

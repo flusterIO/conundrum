@@ -1,6 +1,20 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest";
-import { labelHeight, LARGE_LABEL, MAX_LABELS, MAX_ZOOM, MIN_ZOOM, parseZoom } from "./network_data";
+import {
+    depthsOf,
+    gather,
+    groupsOf,
+    labelHeight,
+    LARGE_LABEL,
+    MAX_LABELS,
+    MAX_ZOOM,
+    MIN_ZOOM,
+    neighborsOf,
+    networkUrl,
+    parseStrategies,
+    parseZoom,
+    type NetworkData,
+} from "./network_data";
 
 describe("parseZoom", () => {
     it("reads positive numbers", () => {
@@ -29,5 +43,51 @@ describe("labelHeight", () => {
 
     it("is large when only the origin has a label", () => {
         expect(labelHeight(MAX_LABELS + 1)).toBe(LARGE_LABEL);
+    });
+});
+
+describe("parseStrategies", () => {
+    it("reads known names, and falls back to links", () => {
+        expect(parseStrategies("tag link nonsense")).toEqual(["link", "tag"]);
+        expect(parseStrategies(null)).toEqual(["link"]);
+    });
+
+    it("uses `all` on its own", () => {
+        expect(parseStrategies("all")).toEqual(["all"]);
+        expect(parseStrategies("link all")).toEqual(["all"]);
+    });
+});
+
+describe("a network of every note", () => {
+    const network = (ids: string, links: string[]): NetworkData => ({
+        nodes: [...ids].map((id) => ({ id, title: id })),
+        links: links.map(([source, target]) => ({ source, target, strategy: "link" as const })),
+    });
+
+    it("is asked for without a note", () => {
+        expect(networkUrl("fluster-asset://network/", ["all"])).toBe("fluster-asset://network/?strategy=all");
+    });
+
+    it("groups connected notes in either direction, largest first", () => {
+        const data = network("abcdef", ["ab", "dc", "ec", "de"]);
+        const groups = groupsOf(data, neighborsOf(data));
+        expect(Object.fromEntries(groups)).toEqual({ c: 1, d: 1, e: 1, a: 2, b: 2 });
+        expect(groups.has("f")).toBe(false);
+    });
+
+    it("has no distances without an origin", () => {
+        const data = network("ab", ["ab"]);
+        expect(depthsOf(data, neighborsOf(data)).size).toBe(0);
+        expect(depthsOf({ ...data, origin: "a" }, neighborsOf(data)).get("b")).toBe(1);
+    });
+
+    it("pulls notes toward the middle", () => {
+        const node = { x: 10, y: -10, z: 0, vx: 0, vy: 0, vz: 0 };
+        const force = gather();
+        force.initialize([node]);
+        force(1);
+        expect(node.vx).toBeLessThan(0);
+        expect(node.vy).toBeGreaterThan(0);
+        expect(node.vz).toBeCloseTo(0);
     });
 });

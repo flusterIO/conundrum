@@ -33,6 +33,7 @@ lazy_static! {
         map.insert(EmbeddableComponentName::Audio, EmbeddableComponentId::Audio);
         map.insert(EmbeddableComponentName::Model, EmbeddableComponentId::Model);
         map.insert(EmbeddableComponentName::Paper, EmbeddableComponentId::Paper);
+        map.insert(EmbeddableComponentName::Pdf, EmbeddableComponentId::Pdf);
         map.insert(EmbeddableComponentName::Network, EmbeddableComponentId::Network);
         map.insert(EmbeddableComponentName::KanbanBoard, EmbeddableComponentId::KanbanBoard);
         map.insert(EmbeddableComponentName::KanbanList, EmbeddableComponentId::KanbanList);

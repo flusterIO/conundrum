@@ -93,6 +93,9 @@ pub enum EmbeddableComponentId {
     #[serde(rename = "paper")]
     #[strum(to_string = "paper")]
     Paper,
+    #[serde(rename = "pdf")]
+    #[strum(to_string = "pdf")]
+    Pdf,
     #[serde(rename = "network")]
     #[strum(to_string = "network")]
     Network,

@@ -7,7 +7,11 @@ fn html(content: &str) -> String {
 }
 
 fn compile(content: &str) -> Option<String> {
-    let mut options = ParseConundrumOptions { note_id: Some("note-1".to_string()),
+    compile_as(Some("note-1"), content)
+}
+
+fn compile_as(note_id: Option<&str>, content: &str) -> Option<String> {
+    let mut options = ParseConundrumOptions { note_id: note_id.map(str::to_string),
                                               content: content.to_string(),
                                               trusted: true,
                                               ..Default::default() };
@@ -44,4 +48,31 @@ fn takes_an_origin_and_strategies() {
     let html = html("<Network origin=\"free body\" strategy={[\"bib-entry\", \"tag\", \"tag\"]} />\n");
     assert!(html.contains("href=\"fluster-asset://network/free%20body\""), "{}", html);
     assert!(html.contains("strategies=\"bib-entry tag\""), "{}", html);
+}
+
+#[test]
+fn shows_every_note_without_an_origin() {
+    for props in ["strategy={\"all\"}", "strategy=\"all\""] {
+        // The current note doesn't matter, so it works in a note without an id too.
+        for note_id in [Some("note-1"), None] {
+            let html = compile_as(note_id, &format!("<Network {} />\n", props)).expect("Compiles");
+            assert!(html.contains("href=\"fluster-asset://network/\""), "{}: {}", props, html);
+            assert!(html.contains("strategies=\"all\""), "{}: {}", props, html);
+        }
+    }
+}
+
+#[test]
+fn emphasizes_a_named_origin_among_every_note() {
+    let html = html("<Network origin=\"free body\" strategy=\"all\" />\n");
+    assert!(html.contains("href=\"fluster-asset://network/free%20body\""), "{}", html);
+    assert!(html.contains("strategies=\"all\""), "{}", html);
+}
+
+#[test]
+fn all_is_not_allowed_in_an_array() {
+    for props in ["strategy={[\"all\"]}", "strategy={[\"link\", \"all\"]}"] {
+        let html = compile(&format!("<Network {} />\n", props)).unwrap_or_default();
+        assert!(!html.contains("<cdrm-network"), "{}: {}", props, html);
+    }
 }
