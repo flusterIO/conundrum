@@ -1,6 +1,7 @@
 import { ConundrumTable } from "../initialize_conundrum_web";
 import { CDRMXPresentation } from "./cdrmx/components/cdrmx_presentation/cdrmx_presentation";
 import { CDRMXSlide } from "./cdrmx/components/cdrmx_slide/cdrmx_slide";
+import { ConundrumImage } from "./image/cdrm_image";
 import { ConundrumImagePopover } from "./image/cdrm_image_popover";
 import { CONUNDRUM_LINK_ELEMENTS } from "./links/cdrm_links";
 import { ConundrumNetwork } from "./network/cdrm_network";
@@ -40,7 +41,7 @@ export function defineConundrumElement(
 export function defineConundrumWebComponents(): void {
     defineConundrumElement(ConundrumTable.elementName, ConundrumTable);
     defineConundrumElement(ConundrumNetwork.elementName, ConundrumNetwork);
-    const elements = [CDRMXPresentation, CDRMXSlide, ConundrumImagePopover, ...CONUNDRUM_LINK_ELEMENTS];
+    const elements = [CDRMXPresentation, CDRMXSlide, ConundrumImagePopover, ConundrumImage, ...CONUNDRUM_LINK_ELEMENTS];
     for (const em of elements) {
         defineConundrumElement(em.elementName, em);
     }

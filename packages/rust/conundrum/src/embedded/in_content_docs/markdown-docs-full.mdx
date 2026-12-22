@@ -114,15 +114,13 @@ To create a link, enclose the link text in brackets `[ ]`, and then the URL in p
 **Result:** [Fluster](https://www.flusterapp.com)
 
 ### Images 
-> The standard markdown image syntax will be supported in the near future, but for now, prefer the included Image component. Using this component allows the passing of jsx properties, which allows the passing of information to customize the appearance of your image. This just isn't possible with the markdown syntax.
-
-Images are almost identical to links, but they start with an exclamation mark `!`.
+Images are almost identical to links, but they start with an exclamation mark `!`. Use the name of an image in your library, or a URL. If the name has spaces, put it in angle brackets: `![Alt Text](<my image>)`.
 
 **Syntax:** `![Alt Text](Image URL)`  
 
 **Result:** ![Markdown Logo](https://markdown-here.com/img/icon256.png)
 
-Or using the Image component:
+This is the same as `<Image src="Image URL" alt="Alt Text" />`. To set a size or add a caption, use the Image component:
 
 ````tsx -- title="my_note.cdrm"
 <Image src="https://markdown-here.com/img/icon256.png" />

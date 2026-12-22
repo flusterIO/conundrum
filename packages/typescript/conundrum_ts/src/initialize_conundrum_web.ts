@@ -25,7 +25,6 @@ export {
     defineConundrumWebComponents,
 } from "./web_components";
 import { defineConundrumWebComponents } from "./web_components";
-import { installImagePopover } from "./web_components/image/cdrm_image_popover";
 import { type ConundrumWebClient } from "./conundrum_web";
 
 declare global {
@@ -81,7 +80,6 @@ export const initializeConundrumWeb = () => {
     });
 
     defineConundrumWebComponents();
-    installImagePopover();
     window.addEventListener("cdrm-manual-resize", onResize);
     observePlotTheme();
 };

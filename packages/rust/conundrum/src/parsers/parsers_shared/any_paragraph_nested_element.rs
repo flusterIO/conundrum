@@ -11,6 +11,7 @@ use crate::parsers::markdown::bold_and_italic_text::MarkdownBoldAndItalicTextRes
 use crate::parsers::markdown::bold_text::MarkdownBoldTextResult;
 use crate::parsers::markdown::inline_code::InlineCodeResult;
 use crate::parsers::markdown::italic_text::MarkdownItalicTextResult;
+use crate::parsers::markdown::links::markdown_image::markdown_image;
 use crate::parsers::markdown::links::markdown_link_target::MarkdownLinkTarget;
 use crate::parsers::markdown::markdown_extensions::emoji::emoji_model::EmojiResult;
 use crate::parsers::markdown::markdown_extensions::footnote::footnote_anchor::FootnoteAnchor;
@@ -50,6 +51,12 @@ pub fn any_paragraph_nested_element<'a>(input: &mut ConundrumInput<'a>) -> Conun
                     MarkdownLinkTarget::parse_input_string.map(ParsedElement::MarkdownLink),
                     FootnoteAnchor::parse_input_string.map(ParsedElement::FootnoteAnchor),
                     any.map(|c: char| ParsedElement::Text(c.to_string()))
+            )).parse_next(x)
+        },
+        "!" => |x: &mut ConundrumInput<'a>| {
+            alt((
+                markdown_image,
+                any.map(|c: char| ParsedElement::Text(c.to_string()))
             )).parse_next(x)
         },
         "*" | "_" => |x: &mut ConundrumInput<'a>| {

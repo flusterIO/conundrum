@@ -7,13 +7,20 @@ use crate::{
 };
 
 /// ## Template (HTML)
+///
+/// `<cdrm-image>` (`conundrum_ts/src/web_components/image`) opens the picture when it's clicked. It
+/// adds no box of its own here, so the `<img>` is laid out as if it weren't there. With a title or a
+/// caption it's the figure instead: see [`ImageHtmlTemplateWithCaption`].
+///
+/// [`ImageHtmlTemplateWithCaption`]: super::image_html_templ_with_caption::ImageHtmlTemplateWithCaption
+///
 /// ```askama
-/// <img
-/// src="{{src | safe}}"
+/// <cdrm-image style="display:contents"><img
+/// src="{{src}}"
 /// {% if let Some(alt) = alt %}alt="{{alt}}"{% endif %}
 /// class="{{tw_merge!("cdrm-image max-h-full max-w-full", self.default_height_class(), self.sizable.as_class(crate::lang::lib::ui::shared_props::sizable::SizablePropsOutputTarget::Image), self.get_object_fit_class()) | safe}}"
 /// id="{{id | safe}}"
-/// ></img>
+/// /></cdrm-image>
 /// ```
 #[derive(Template)]
 #[template(in_doc = true, ext = "html")]

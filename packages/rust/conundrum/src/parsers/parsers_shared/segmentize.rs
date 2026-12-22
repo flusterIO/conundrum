@@ -20,7 +20,7 @@ use crate::{
             hr::MarkdownHorizontalRule,
             inline_code::InlineCodeResult,
             italic_text::MarkdownItalicTextResult,
-            links::markdown_link_target::MarkdownLinkTarget,
+            links::{markdown_image::markdown_image, markdown_link_target::MarkdownLinkTarget},
             lists::{
                 task_list::task_list_model::UnorderedTaskListModel, unordered::unordered_list_model::UnorderedListModel,
             },
@@ -89,6 +89,12 @@ pub fn until_paragraph_breaking_element<'a>(input: &mut ConundrumInput<'a>)
                                                                                        MarkdownLinkTarget::parse_input_string.map(ParsedElement::MarkdownLink),
                                                                                         FootnoteAnchor::parse_input_string.map(ParsedElement::FootnoteAnchor),
                                                                                        any.map(|c: char| ParsedElement::Text(c.to_string()))
+                                                                               )).parse_next(x)
+                                                                           },
+                                                                           "!" => |x: &mut ConundrumInput<'a>| {
+                                                                               alt((
+                                                                                   markdown_image,
+                                                                                   any.map(|c: char| ParsedElement::Text(c.to_string()))
                                                                                )).parse_next(x)
                                                                            },
                                                                            "*" | "_" => |x: &mut ConundrumInput<'a>| {

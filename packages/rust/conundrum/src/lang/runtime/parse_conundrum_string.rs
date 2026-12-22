@@ -21,6 +21,7 @@ use crate::parsers::markdown::heading::heading_model::MarkdownHeadingResult;
 use crate::parsers::markdown::hr::MarkdownHorizontalRule;
 use crate::parsers::markdown::inline_code::InlineCodeResult;
 use crate::parsers::markdown::italic_text::MarkdownItalicTextResult;
+use crate::parsers::markdown::links::markdown_image::{lone_markdown_image, markdown_image};
 use crate::parsers::markdown::links::markdown_link_target::MarkdownLinkTarget;
 use crate::parsers::markdown::lists::ordered::ordered_list_model::OrderedListModel;
 use crate::parsers::markdown::lists::task_list::task_list_model::UnorderedTaskListModel;
@@ -196,6 +197,21 @@ fn parse_block_elements<'a>(input: &mut ConundrumInput<'a>) -> ConundrumModalRes
                             FootnoteAnchor::parse_input_string.map(ParsedElement::FootnoteAnchor),
                             any.map(|c: char| ParsedElement::Text(c.to_string()))
                     )).parse_next(x)
+                    }
+                },
+                "!" => |x: &mut ConundrumInput<'a>| {
+                    if at_line_start {
+                        alt((
+                                lone_markdown_image,
+                                MarkdownParagraphResult::parse_input_string.map(ParsedElement::MarkdownParagraph),
+                                markdown_image,
+                                any.map(|c: char| ParsedElement::Text(c.to_string()))
+                        )).parse_next(x)
+                    } else {
+                        alt((
+                                markdown_image,
+                                any.map(|c: char| ParsedElement::Text(c.to_string()))
+                        )).parse_next(x)
                     }
                 },
                 "*" => |x: &mut ConundrumInput<'a>| {

@@ -1,16 +1,5 @@
-/**
- * Clicking an image in a note opens it over the page, as large as fits.
- *
- * Every image comes from Conundrum's image template, whether its `src` is a web address or a host's
- * asset (`fluster-asset://image/…`), and `<Paper>` uses it too, so one listener on the document
- * covers them all, including notes compiled after it was added.
- */
+/** The picture of a `<cdrm-image>`, open over the page as large as fits. */
 import { IMAGE_POPOVER_CSS } from "./image_popover_styles";
-
-const IMAGE_SELECTOR = "img.cdrm-image";
-
-/** Things that already do something when clicked, like a link or a Kanban card, keep doing that. */
-const CLICKABLE_SELECTOR = "a[href], button, summary, [role='button']";
 
 const CLOSE_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>`;
 
@@ -83,56 +72,4 @@ export class ConundrumImagePopover extends ElementBase {
 
 function isInCaption(popover: HTMLElement, target: Element): boolean {
     return (popover !== target && popover.contains(target)) || target.closest(".caption") !== null;
-}
-
-function imageToOpen(event: Event): HTMLImageElement | null {
-    const target = event.target;
-    if (event.defaultPrevented || !(target instanceof HTMLImageElement) || !opens(target)) {
-        return null;
-    }
-    // One that didn't load has nothing to show.
-    return target.complete && target.naturalWidth === 0 ? null : target;
-}
-
-function opens(image: HTMLImageElement): boolean {
-    return image.matches(IMAGE_SELECTOR) && !image.parentElement?.closest(CLICKABLE_SELECTOR);
-}
-
-let installed = false;
-
-/** Opens images when they're clicked. Safe to call more than once, and without a DOM. */
-export function installImagePopover(): void {
-    if (installed || typeof document === "undefined") {
-        return;
-    }
-    installed = true;
-    const style = document.createElement("style");
-    style.textContent = `${IMAGE_SELECTOR}:not(:is(${CLICKABLE_SELECTOR}) *) { cursor: zoom-in; }`;
-    document.head.append(style);
-
-    document.addEventListener("click", (event) => {
-        const image = event.metaKey || event.ctrlKey || event.shiftKey ? null : imageToOpen(event);
-        if (image) {
-            ConundrumImagePopover.open(image);
-        }
-    });
-    document.addEventListener("keydown", (event) => {
-        const image = event.key === "Enter" || event.key === " " ? imageToOpen(event) : null;
-        if (image) {
-            // Space would scroll the page.
-            event.preventDefault();
-            ConundrumImagePopover.open(image);
-        }
-    });
-}
-
-/** Lets the keyboard and screen readers reach the images that open. */
-export function onImagesLoad(): void {
-    document.querySelectorAll<HTMLImageElement>(IMAGE_SELECTOR).forEach((image) => {
-        if (opens(image)) {
-            image.tabIndex = 0;
-            image.setAttribute("role", "button");
-            image.setAttribute("aria-label", image.alt ? `Open image: ${image.alt}` : "Open image");
-        }
-    });
 }

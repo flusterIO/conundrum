@@ -4,6 +4,7 @@ use crate::parsers::markdown::bold_and_italic_text::MarkdownBoldAndItalicTextRes
 use crate::parsers::markdown::bold_text::MarkdownBoldTextResult;
 use crate::parsers::markdown::inline_code::InlineCodeResult;
 use crate::parsers::markdown::italic_text::MarkdownItalicTextResult;
+use crate::parsers::markdown::links::markdown_image::markdown_image;
 use crate::parsers::markdown::links::markdown_link_target::MarkdownLinkTarget;
 use crate::parsers::markdown::markdown_extensions::emoji::emoji_model::EmojiResult;
 use crate::parsers::markdown::math::inline_math::inline_math_model::InlineMathResult;
@@ -47,6 +48,12 @@ pub fn parse_inline_element<'a>(input: &mut ConundrumInput<'a>) -> ConundrumModa
                         ParsedCitation::parse_input_string.map(ParsedElement::ParsedCitation),
                         ParsedTag::parse_input_string.map(ParsedElement::Tag),
                         MarkdownLinkTarget::parse_input_string.map(ParsedElement::MarkdownLink),
+                        any.map(|c: char| ParsedElement::Text(c.to_string()))
+                    )).parse_next(x)
+                },
+                "!" => |x: &mut ConundrumInput<'a>| {
+                    alt((
+                        markdown_image,
                         any.map(|c: char| ParsedElement::Text(c.to_string()))
                     )).parse_next(x)
                 },

@@ -290,20 +290,25 @@
      * whole height, centered. (Text that isn't in an element of its own doesn't count here;
      * `--cdrmx-fit-height` makes room for it.)
      */
-    & :where(cdrmx-slide > :is(.cdrm-image, .cdrm-image-figure, .cdrm-grid):only-child) {
+    & :where(cdrmx-slide > :is(cdrm-image, .cdrm-grid):only-child) {
         --cdrmx-media-max-height: var(--cdrmx-content-height);
     }
 
-    & cdrmx-slide > :is(.cdrm-image, .cdrm-image-figure):only-child,
-    & .cdrm-grid > :is(.cdrm-image, .cdrm-image-figure) {
+    /* The picture is inside its `<cdrm-image>`, which is the figure itself when it has text. */
+    & cdrmx-slide > .cdrm-image-figure:only-child,
+    & cdrmx-slide > cdrm-image:not(.cdrm-image-figure):only-child > .cdrm-image,
+    & .cdrm-grid > .cdrm-image-figure,
+    & .cdrm-grid > cdrm-image:not(.cdrm-image-figure) > .cdrm-image {
         &:not(.cdrm-sidebar, .cdrm-float-left, .cdrm-float-right) {
             margin-inline: auto;
         }
     }
 
     /* The gap, and a container's own edge, space these already. */
-    & .cdrm-grid > :is(.cdrm-image, .cdrm-image-figure),
-    & .cdrm-grid > * > :is(.cdrm-image, .cdrm-image-figure):only-child {
+    & .cdrm-grid > .cdrm-image-figure,
+    & .cdrm-grid > cdrm-image > .cdrm-image,
+    & .cdrm-grid > * > .cdrm-image-figure:only-child,
+    & .cdrm-grid > * > cdrm-image:only-child > .cdrm-image {
         margin-block: 0;
     }
 

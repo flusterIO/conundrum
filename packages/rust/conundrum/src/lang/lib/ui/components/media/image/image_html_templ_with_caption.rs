@@ -9,27 +9,30 @@ use tw_merge::*;
 
 /// ## Template (HTML)
 ///
+/// Only elements that can go in a paragraph, since an image can: a browser would move a `<div>` out
+/// of the paragraph, and out of the `<cdrm-image>`.
+///
 /// ```askama
-/// <div
+/// <cdrm-image
 /// {% if let Some(figure_id) = figure_id %}id="{{figure_id}}"{% endif %}
 /// class="{{tw_merge!("cdrm-image-figure w-fit flex flex-col justify-center items-center gap-y-2 overflow-hidden", self.sizable.as_class(crate::lang::lib::ui::shared_props::sizable::SizablePropsOutputTarget::ImageParent)) | safe}}"
 /// >
-/// {% if let Some(title) = title %}<div class="cdrm-image-title {{self.text_width_class()}} text-center font-semibold">{{title}}</div>{% endif %}
+/// {% if let Some(title) = title %}<span class="cdrm-image-title block {{self.text_width_class()}} text-center font-semibold">{{title}}</span>{% endif %}
 /// <img
-/// src="{{self.img_templ.src | safe}}"
+/// src="{{self.img_templ.src}}"
 /// {% if let Some(alt) = self.img_templ.alt %}alt="{{alt}}"{% endif %}
 /// class="{{tw_merge!("cdrm-image max-h-full max-w-full w-full h-auto object-contain", self.img_templ.default_height_class(), self.sizable.as_class(crate::lang::lib::ui::shared_props::sizable::SizablePropsOutputTarget::ImageNested), match self.cover {
 /// true => "object-cover",
 /// false => "object-contain"
 /// }) | safe}}"
 /// id="{{self.img_templ.id | safe}}"
-/// ></img>
+/// />
 /// {% if let Some(caption) = caption %}
-/// <div class="cdrm-image-caption {{self.text_width_class()}} text-sm {{self.get_caption_text_alignment_class()}} [&>img]:w-full [&>img]:h-auto">
+/// <span class="cdrm-image-caption block {{self.text_width_class()}} text-sm {{self.get_caption_text_alignment_class()}} [&>img]:w-full [&>img]:h-auto">
 /// {{caption | safe}}
-/// </div>
+/// </span>
 /// {% endif %}
-/// </div>
+/// </cdrm-image>
 /// ```
 #[derive(Template)]
 #[template(in_doc = true, ext = "html")]

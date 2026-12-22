@@ -3,10 +3,8 @@ use serde::{Deserialize, Serialize};
 use typeshare::typeshare;
 use winnow::{
     Parser,
-    combinator::delimited,
     error::ErrMode,
     stream::{Offset, Stream},
-    token::take_while,
 };
 
 use crate::{
@@ -47,7 +45,10 @@ use crate::{
         parsing_result::{asset_reference_result::AssetType, note_outgoing_link_result::NoteOutgoingLinkResult},
     },
     parsers::{
-        markdown::links::link_destination::{LinkDestination, link_destination},
+        markdown::links::{
+            bracketed_text::bracketed_text,
+            link_destination::{LinkDestination, link_destination},
+        },
         parser_trait::ConundrumParser,
     },
 };
@@ -168,11 +169,13 @@ impl ConundrumParser<MarkdownLinkTarget> for MarkdownLinkTarget {
         input: &mut ConundrumInput<'a>,
     ) -> ConundrumModalResult<MarkdownLinkTarget> {
         let start = input.input.checkpoint();
-        let text = delimited('[', take_while(1.., |c| c != ']'), ']')
-            .parse_next(input)
-            .inspect_err(|_: &ErrMode<ConundrumErrorVariant>| {
-                input.input.reset(&start);
-            })?;
+        let text = bracketed_text(input, false)?;
+        if text.is_empty() {
+            input.input.reset(&start);
+            return Err(ErrMode::Backtrack(ConundrumErrorVariant::InternalParserError(
+                ConundrumError::from_message("A link needs text."),
+            )));
+        }
 
         '('.parse_next(input).inspect_err(|_: &ErrMode<ConundrumErrorVariant>| {
             input.input.reset(&start);
@@ -323,6 +326,16 @@ mod tests {
             }
             other => panic!("Expected a note link, got {:?}", other),
         }
+    }
+
+    #[test]
+    fn the_text_may_be_an_image() {
+        let link = parse("[![alt](a.png)](https://google.com)");
+        assert_eq!(link.href(), "https://google.com");
+        assert!(matches!(
+            link.children().0.first(),
+            Some(crate::lang::elements::parsed_elements::ParsedElement::ReactComponentSelfClosing(_))
+        ));
     }
 
     #[test]

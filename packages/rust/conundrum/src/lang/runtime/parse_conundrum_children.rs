@@ -19,6 +19,7 @@ use crate::parsers::markdown::heading::heading_model::MarkdownHeadingResult;
 use crate::parsers::markdown::hr::MarkdownHorizontalRule;
 use crate::parsers::markdown::inline_code::InlineCodeResult;
 use crate::parsers::markdown::italic_text::MarkdownItalicTextResult;
+use crate::parsers::markdown::links::markdown_image::markdown_image;
 use crate::parsers::markdown::links::markdown_link_target::MarkdownLinkTarget;
 use crate::parsers::markdown::markdown_extensions::emoji::emoji_model::EmojiResult;
 use crate::parsers::markdown::math::block_math::block_math_model::BlockMathResult;
@@ -112,6 +113,12 @@ pub fn parse_child_elements<'a>(input: &mut ConundrumInput<'a>) -> ConundrumModa
                         ParsedCitation::parse_input_string.map(ParsedElement::ParsedCitation),
                         ParsedTag::parse_input_string.map(ParsedElement::Tag),
                         MarkdownLinkTarget::parse_input_string.map(ParsedElement::MarkdownLink),
+                        any.map(|c: char| ParsedElement::Text(c.to_string()))
+                    )).parse_next(x)
+                },
+                "!" => |x: &mut ConundrumInput<'a>| {
+                    alt((
+                        markdown_image,
                         any.map(|c: char| ParsedElement::Text(c.to_string()))
                     )).parse_next(x)
                 },

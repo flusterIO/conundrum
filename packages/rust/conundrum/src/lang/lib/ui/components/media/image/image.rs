@@ -171,7 +171,9 @@ impl InlineMarkdownComponentResult for Image {
 
 impl MarkdownComponentResult for Image {
     fn to_markdown(&self, res: ArcState) -> ConundrumModalResult<String> {
-        let mut s = format!("![{}]({})", self.alt.as_ref().map(|a| a.to_string()).unwrap_or_default(), self.src);
+        // Markdown needs angle brackets around a `src` with spaces in it.
+        let src = if self.src.0.contains(' ') { format!("<{}>", self.src) } else { self.src.to_string() };
+        let mut s = format!("![{}]({})", self.alt.as_ref().map(|a| a.to_string()).unwrap_or_default(), src);
         if let Some(caption) = self.caption_text(res, true)? {
             s += &format!("\n\n_{}_", caption);
         }
