@@ -28,6 +28,7 @@ use crate::{
         conundrum::{
             logic::{object::object::ConundrumObject, string::conundrum_string::ConundrumString},
             rhai::{
+                logic_cell::CellHandle,
                 logic_runtime::{LogicOutcome, LogicRuntime},
                 rhai_value_format::escape_html,
             },
@@ -45,7 +46,8 @@ pub enum LogicRenderMode {
     Last,
     /// Everything printed, then the final value.
     All,
-    /// The code, without running it.
+    /// The code, without its output. It still runs, since later blocks may use its variables,
+    /// unless the block is private.
     Code,
     /// The code, then the final value.
     Both,
@@ -68,8 +70,8 @@ impl FromStr for LogicRenderMode {
 /// ## Logic
 ///
 /// Runs [Rhai](https://rhai.rs) code in a note and shows what it produced, like a notebook cell.
-/// Every `fn` defined in any `Logic` block is available to every other block and to the plot
-/// components' functions in the note (see [`LogicRuntime`]); variables stay local to their block.
+/// Blocks run in order and share their variables, and every `fn` defined in any block is available
+/// to every other block and to the plot components' functions in the note (see [`LogicRuntime`]).
 ///
 /// The full user-facing documentation lives in `embedded/component_docs/logic-full.mdx` and is
 /// registered through [`logic_component_config`](super::logic_config::logic_component_config).
@@ -79,6 +81,7 @@ impl FromStr for LogicRenderMode {
 /// - `render` (optional): `"last"` (default), `"all"`, `"code"` or `"both"`. See
 ///   [`LogicRenderMode`].
 /// - `inline` (optional): renders inside the surrounding text. Only `"last"` and `"code"`.
+/// - `private` (optional): shares no variables or functions with the rest of the note.
 ///
 /// Its children are the Rhai code, taken as written rather than parsed as Conundrum (see
 /// [`EmbeddableComponentId::takes_raw_children`](crate::output::general::component_constants::component_ids::EmbeddableComponentId::takes_raw_children)).
@@ -98,10 +101,17 @@ pub struct LogicComponent {
     pub code: String,
     pub render: LogicRenderMode,
     pub inline: bool,
+    /// Shares no variables or functions with the rest of the note, in either direction.
+    pub private: bool,
     /// A problem with the properties, shown instead of the block.
     pub prop_error: Option<String>,
     /// DOM id for the code block, when the code is shown.
     pub code_id: String,
+    /// The block's place in the note. `None` when the component didn't come from parsing a note
+    /// (it was deserialized), in which case it runs on its own.
+    #[serde(skip)]
+    #[typeshare(skip)]
+    pub cell: Option<CellHandle>,
 }
 
 impl LogicComponent {
@@ -122,7 +132,11 @@ impl LogicComponent {
 
     /// Runs the block, reporting an error to the note's warnings so the app can list it.
     fn evaluate(&self, res: &ArcState) -> LogicOutcome {
-        let outcome = Self::runtime(res).evaluate(&self.code);
+        let runtime = Self::runtime(res);
+        let outcome = match &self.cell {
+            Some(cell) => runtime.evaluate(cell),
+            None => runtime.evaluate(&runtime.register_cell(&self.code, true)),
+        };
         if let Some(error) = &outcome.error {
             self.report(res, error);
         }
@@ -296,7 +310,8 @@ impl MarkdownComponentResult for LogicComponent {
         if show_code {
             parts.push(format!("```rhai\n{}\n```", self.code));
         }
-        let mode = if for_ai && self.render == LogicRenderMode::Code { LogicRenderMode::Last } else { self.render };
+        // A private block that only shows its code is an example, and never runs.
+        let mode = if for_ai && self.render == LogicRenderMode::Code && !self.private { LogicRenderMode::Last } else { self.render };
         if mode != LogicRenderMode::Code {
             let mut outcome = self.evaluate(&res);
             // Outside AI input, a symbolic result is written as display math after the text.
@@ -355,7 +370,9 @@ impl ConundrumComponent for LogicComponent {
             _ => String::new(),
         };
         let code = dedent(&raw);
-        let inline = props.get_boolean("inline", None).map(|b| b.0).unwrap_or(false);
+        let flag = |key: &str| props.get_boolean(key, None).map(|b| b.0).unwrap_or(false);
+        let inline = flag("inline");
+        let private = flag("private");
         let (render, mut prop_error) = read_render_mode(&props);
         if inline && !matches!(render, LogicRenderMode::Last | LogicRenderMode::Code) {
             prop_error = Some("An inline `<Logic>` block can only use render=\"last\" or render=\"code\".".to_string());
@@ -364,13 +381,14 @@ impl ConundrumComponent for LogicComponent {
             let mut s = state.write();
             (s.logic.clone(), s.dom.new_id().value())
         };
-        // Its functions join the note's library, so blocks anywhere in the note can call them.
-        runtime.register_source(&code);
+        let cell = Some(runtime.register_cell(&code, private));
         Ok(LogicComponent { code,
                             render,
                             inline,
+                            private,
                             prop_error,
-                            code_id })
+                            code_id,
+                            cell })
     }
 }
 
@@ -436,12 +454,12 @@ mod tests {
     #[test]
     fn cdrm_text_is_parsed_as_conundrum() {
         let html = render("<Logic>\nlet n = 3;\ncdrm(`There are **${n}** cases.`)\n</Logic>\n");
-        assert!(html.contains("<strong>3</strong>") || html.contains(">3</strong>"), "{}", html);
+        assert!(html.contains("font-bold\">3<"), "{}", html);
     }
 
     #[test]
     fn code_is_not_parsed_as_markdown() {
-        let html = render("<Logic>\nlet a = [2, 3];\n# not a heading\na[0] * a[1] * 7\n</Logic>\n");
+        let html = render("<Logic>\nlet a = [2, 3];\n// *not* emphasis\na[0] * a[1] * 7\n</Logic>\n");
         assert!(html.contains(">42<"), "Runs the code as written: {}", html);
     }
 

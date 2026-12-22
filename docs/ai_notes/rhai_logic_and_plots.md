@@ -43,16 +43,15 @@ SVG drawing stay in `parsers/conundrum/rhai/`.
 
 - Children are raw Rhai source (not parsed as Markdown), common indentation removed.
 - `render`: `"last"` (default, the block's final value), `"all"` (every `print`/`debug` line, then
-  the final value), `"code"` (the source as a code block, not run for output), `"both"` (code, then
+  the final value), `"code"` (the source as a code block; it runs for its variables unless it's `private`), `"both"` (code, then
   the last value).
 - `inline`: renders inline. Only `"last"` and `"code"` are allowed; anything else shows an inline
   error.
 - **Functions are shared across the whole note** (hoisted): every `fn` defined in any `<Logic>`
   block is available in every other block and in plot arrow functions, above or below it. This
-  satisfies "available to blocks below" and keeps evaluation independent of render order (the HTML
-  renderer is parallel, `compile_multithreaded`).
-- Variables (`let`) are local to their block. (Shared variables would need ordered execution; a
-  later pass could add `const` exports.)
+  satisfies "available to blocks below".
+- **Variables are shared in order** (2026-12-22), like notebook cells: each block starts with what
+  the blocks above it left. `private` opts a block out, in both directions.
 - Errors render in place (parse or runtime, with line/position) and don't break the note.
 
 ## Plots: `<Plot />`
@@ -74,18 +73,21 @@ with the note's function library. Rhai syntax inside: `x ** 2` for powers (`^` i
 
 ## Runtime
 
-- `ParseState.logic: LogicRuntime` (Arc, shared by nested states). Parsing registers each block's
-  source (deduplicated); rendering compiles the function library once per document version and
-  caches each block's outcome.
+- `ParseState.logic: LogicRuntime` (Arc, shared by nested states). Parsing registers each block as
+  a cell and runs the ones a property needs; `seal()` runs the rest at the end of parsing, in order,
+  and rendering only reads the results. Results are cached between compiles (`logic_state.rs`): a
+  cell's key covers its code, everything above it and the note's functions. Anything a cell can
+  read from outside the note must be added to its key.
 - Limits: 2M operations, call depth 64, expression depth 64/32, strings 1 MB, arrays 100k,
-  maps 10k, `eval` disabled. Rhai has no file or network access.
+  maps 10k, `eval` disabled. Rhai has no file or network access:
+  `import` is refused (`NoImports`), because Rhai's default engine loads `.rhai` files from disk.
 - Helpers registered now: `linspace(a, b, n)`, `sum(array)`, `mean(array)`.
 
 ## Later
 
 - numpy-like array API (element-wise ops, `zeros`, `arange`, `map`, stats), probably as a Rhai
   package in its own crate so the CLI/server can reuse it.
-- Shared variables / ordered execution, interactive re-run in the editor.
+- Interactive re-run in the editor.
 - Tree-sitter grammar + Helix highlighting for `<Logic>` bodies (inject Rust highlighting).
 - Register `Logic`/`Plot` in the component registry (docs, autocomplete) and the in-app docs.
 - Run the `.plainText`/`.markdown` compile targets properly (see Fluster buglog: `run_conundrum`

@@ -27,5 +27,7 @@ fn snippets() -> Vec<ComponentSnippet> {
          ComponentSnippet::component("logic-both", "<Logic render=\"both\">\nfn square(x) { x * x }\n\nsquare(#{4})\n</Logic>")
              .with_detail("Shows the code, then the result"),
          ComponentSnippet::component("logic-inline", "<Logic inline>#{1 + 1}</Logic>")
-             .with_detail("A result inside a sentence")]
+             .with_detail("A result inside a sentence"),
+         ComponentSnippet::component("logic-private", "<Logic private>\n#{1 + 1}\n</Logic>")
+             .with_detail("Shares nothing with the note's other blocks")]
 }

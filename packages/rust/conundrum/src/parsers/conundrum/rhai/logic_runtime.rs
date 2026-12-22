@@ -1,21 +1,35 @@
-//! The Rhai runtime shared by every `<Logic>` block and plot in one document.
+//! The Rhai runtime shared by every `<Logic>` block, property and plot in one document.
 //!
-//! Parsing registers each block's source; rendering compiles every block's function definitions
-//! into one library, so a function defined in any block is available everywhere in the note
-//! (hoisted). Each block then runs on its own with a fresh scope, which keeps evaluation
-//! independent of render order (the HTML renderer runs elements in parallel).
+//! A note's `<Logic>` blocks are the cells of a notebook: they run in the order they're written,
+//! each starting with the variables the ones above it left. Functions are shared in both
+//! directions, so a function defined in any block works everywhere in the note (hoisted).
+//!
+//! 1. **Parsing** registers each block as a cell. A property (`x={speeds}`) is evaluated as it's
+//!    parsed, with the variables of the cells above it, so those cells run then.
+//! 2. **[`LogicRuntime::seal`]** ends parsing: the list of cells is fixed, and the rest run, in
+//!    order, on that thread.
+//! 3. **Rendering** happens on many threads at once, and only reads the results.
+//!
+//! No lock is held while Rhai runs. Results are kept between compiles in a
+//! [`StateCache`](super::logic_state::StateCache).
 
 use std::{
     collections::{HashMap, hash_map::DefaultHasher},
     fmt,
     hash::{Hash, Hasher},
-    sync::Arc,
+    sync::{Arc, LazyLock},
 };
 
 use parking_lot::Mutex;
-use rhai::{AST, Array, Dynamic, Engine, FLOAT, INT, Scope};
+use rhai::{
+    AST, Array, Dynamic, Engine, EvalAltResult, FLOAT, INT, ModuleResolver, Position, Scope, Shared,
+};
 
-use crate::parsers::conundrum::rhai::rhai_value_format::format_dynamic;
+use crate::parsers::conundrum::rhai::{
+    logic_cell::{CellHandle, CellRef, LogicCell},
+    logic_state::{CellResult, SavedState, StateCache, StateKey, next_key, tidy},
+    rhai_value_format::format_dynamic,
+};
 
 /// The most operations one evaluation may run, so a runaway loop can't hang the editor.
 const MAX_OPERATIONS: u64 = 2_000_000;
@@ -44,180 +58,351 @@ impl LogicOutcome {
     }
 }
 
-#[derive(Default)]
 struct LogicRuntimeInner {
-    /// Every block's source, in the order first seen, without duplicates.
-    sources: Vec<String>,
-    /// Bumped whenever `sources` changes, invalidating the library and the outcome cache.
-    version: u64,
-    /// The compiled function library for `version`.
-    library: Option<(u64, Arc<AST>)>,
-    /// Outcomes by (version, block source) hash.
-    outcomes: HashMap<u64, LogicOutcome>,
-    /// The variables left by running the first `n` blocks in order, as (version, n, variables).
-    variables: Option<(u64, usize, Scope<'static>)>,
+    /// The note's cells in order, apart from private and late ones.
+    cells: Vec<CellRef>,
+    /// Parsing is done: the list of cells doesn't change any more.
+    sealed: bool,
+    /// The notebook, once sealed.
+    notebook: Option<Arc<Notebook>>,
+    /// The functions of the cells so far, by the key of the code they came from.
+    library: Option<(StateKey, Arc<AST>)>,
+    /// What this note's cells showed. Kept here too, so rendering never depends on the cache.
+    outcomes: HashMap<StateKey, LogicOutcome>,
+    /// The last state saved, which may be too large for the cache.
+    latest: Option<(StateKey, Arc<SavedState>)>,
+    cache: Arc<StateCache>,
 }
 
-/// Cheap to clone: clones share the same runtime, so nested parse states see one library.
-#[derive(Clone, Default)]
+/// The note's cells at one moment, with the functions they share.
+struct Notebook {
+    cells: Vec<Arc<LogicCell>>,
+    /// Each cell's key: its code, everything above it, and the note's functions.
+    keys: Vec<StateKey>,
+    library: Arc<AST>,
+}
+
+/// Cheap to clone: clones share the same runtime, so nested parse states see one notebook.
+#[derive(Clone)]
 pub struct LogicRuntime(Arc<Mutex<LogicRuntimeInner>>);
+
+impl Default for LogicRuntime {
+    fn default() -> Self {
+        LogicRuntime::with_cache(StateCache::shared())
+    }
+}
 
 impl fmt::Debug for LogicRuntime {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let inner = self.0.lock();
-        f.debug_struct("LogicRuntime").field("blocks", &inner.sources.len()).finish()
+        f.debug_struct("LogicRuntime").field("cells", &inner.cells.len()).field("sealed", &inner.sealed).finish()
     }
 }
 
 impl LogicRuntime {
-    /// Records a block's source so its functions join the document's library.
-    pub fn register_source(&self, source: &str) {
-        let mut inner = self.0.lock();
-        if !inner.sources.iter().any(|s| s == source) {
-            inner.sources.push(source.to_string());
-            inner.version += 1;
-        }
+    pub fn with_cache(cache: Arc<StateCache>) -> LogicRuntime {
+        LogicRuntime(Arc::new(Mutex::new(LogicRuntimeInner { cells: Vec::new(),
+                                                             sealed: false,
+                                                             notebook: None,
+                                                             library: None,
+                                                             outcomes: HashMap::new(),
+                                                             latest: None,
+                                                             cache })))
     }
 
-    /// Adds another runtime's blocks to this one (for state parsed separately and merged in).
+    /// Adds a block to the note, after the ones already there. It counts for as long as the handle
+    /// is kept, until [`LogicRuntime::seal`].
+    pub fn register_cell(&self, source: &str, private: bool) -> CellHandle {
+        let mut inner = self.0.lock();
+        let handle = CellHandle::new(source, private, inner.sealed);
+        if !private && !inner.sealed {
+            inner.cells.push(CellRef::Weak(Arc::downgrade(&handle.0)));
+        }
+        handle
+    }
+
+    /// Adds code that counts whether or not its handle is kept.
+    pub fn register_source(&self, source: &str) -> CellHandle {
+        let mut inner = self.0.lock();
+        let handle = CellHandle::new(source, false, inner.sealed);
+        if !inner.sealed {
+            inner.cells.push(CellRef::Strong(Arc::clone(&handle.0)));
+        }
+        handle
+    }
+
+    /// Adds another runtime's cells after this one's (for state parsed separately and merged in).
     pub fn absorb(&self, other: &LogicRuntime) {
         if Arc::ptr_eq(&self.0, &other.0) {
             return;
         }
-        let sources = other.0.lock().sources.clone();
-        for source in sources {
-            self.register_source(&source);
+        let cells = other.0.lock().cells.clone();
+        let mut inner = self.0.lock();
+        if !inner.sealed {
+            inner.cells.extend(cells);
         }
     }
 
-    /// Runs a block and returns what it produced. Cached per document version.
-    pub fn evaluate(&self, source: &str) -> LogicOutcome {
-        let library = self.library();
-        let key = {
-            let inner = self.0.lock();
-            hash_key(inner.version, source)
-        };
-        if let Some(cached) = self.0.lock().outcomes.get(&key) {
-            return cached.clone();
-        }
-
-        let printed: Arc<Mutex<Vec<String>>> = Arc::new(Mutex::new(Vec::new()));
-        let engine = build_engine(Some(Arc::clone(&printed)));
-        let outcome = match engine.compile(source) {
-            Err(e) => LogicOutcome::error(format!("Couldn't read this Rhai code: {}", e)),
-            Ok(ast) => {
-                // The library supplies every note-level function; the block's own definitions
-                // (merged last) win over anything with the same signature.
-                let merged = library.merge(&ast);
-                let mut scope = Scope::new();
-                match engine.eval_ast_with_scope::<Dynamic>(&mut scope, &merged) {
-                    Ok(value) => {
-                        let conundrum = value.clone().try_cast::<ConundrumSource>().map(|s| s.0);
-                        LogicOutcome { printed: printed.lock().clone(),
-                                       value: conundrum.clone().or_else(|| format_dynamic(&value)),
-                                       value_latex: value.clone().try_cast::<cdrm_math::Expr>().map(|e| e.latex()),
-                                       value_conundrum: conundrum,
-                                       error: None }
-                    }
-                    Err(e) => LogicOutcome { printed: printed.lock().clone(),
-                                             value: None,
-                                             value_latex: None,
-                                             value_conundrum: None,
-                                             error: Some(format!("{}", e)) },
-                }
+    /// Ends parsing: fixes the note's cells, keeping them even if their components are dropped,
+    /// and runs the ones no property needed yet.
+    pub fn seal(&self) {
+        {
+            let mut inner = self.0.lock();
+            if inner.sealed {
+                return;
             }
-        };
+            let cells = inner.cells.iter().filter_map(CellRef::get).map(CellRef::Strong).collect();
+            inner.cells = cells;
+            inner.sealed = true;
+        }
+        let notebook = self.notebook();
+        self.variables_after(&notebook, notebook.cells.len());
+        for index in 0..notebook.cells.len() {
+            self.outcome_of(&notebook, index);
+        }
+    }
 
-        self.0.lock().outcomes.insert(key, outcome.clone());
-        outcome
+    /// What a block showed.
+    pub fn evaluate(&self, cell: &CellHandle) -> LogicOutcome {
+        let cell = &cell.0;
+        let notebook = self.notebook();
+        if !cell.private {
+            if let Some(index) = notebook.cells.iter().position(|c| Arc::ptr_eq(c, cell)) {
+                return self.outcome_of(&notebook, index);
+            }
+            if cell.late {
+                let last = notebook.keys.last().copied().unwrap_or_default();
+                return self.outcome_with(next_key(last, "late", &cell.source), cell, &notebook.library, || {
+                               self.variables_after(&notebook, notebook.cells.len())
+                           });
+            }
+        }
+        self.outcome_with(next_key(0, "alone", &cell.source), cell, &AST::empty(), Scope::new)
     }
 
     /// A hash of every block's code, for caching results that depend on the note's functions
     /// (plot data, say): it changes whenever any `Logic` block changes.
     pub fn fingerprint(&self) -> u64 {
-        let inner = self.0.lock();
         let mut hasher = DefaultHasher::new();
-        inner.sources.hash(&mut hasher);
+        for cell in &self.notebook().cells {
+            cell.source.hash(&mut hasher);
+        }
         hasher.finish()
     }
 
     /// Compiles `functions` (Rhai `fn` definitions, e.g. generated from arrow functions) together
     /// with the document's library, for calling with `call`.
     pub fn compile_with_library(&self, functions: &str) -> Result<CompiledFunctions, String> {
-        let library = self.library();
+        let library = Arc::clone(&self.notebook().library);
         let engine = build_engine(None);
         let ast = engine.compile(functions).map_err(|e| format!("Couldn't read this function: {}", e))?;
         Ok(CompiledFunctions { engine,
                                ast: library.merge(&ast) })
     }
 
-    /// Evaluates a Rhai expression (a component property such as `x={x}`) with every variable
-    /// the note's `<Logic>` blocks define in scope, running the blocks in order. A block that
-    /// fails still leaves the variables it set before failing.
+    /// Evaluates a Rhai expression (a component property such as `x={x}`) with the variables of
+    /// the cells registered so far: during parsing, the blocks above it. A block that fails still
+    /// leaves the variables it set before failing. The expression can't change them.
     pub fn eval_expression(&self, expression: &str) -> Result<Dynamic, String> {
-        let library = self.library();
-        let engine = build_engine(None);
-        let mut scope = self.variables(&engine, &library);
-        let ast = engine.compile_with_scope(&scope, expression)
-                        .map_err(|e| format!("Couldn't read `{}`: {}", expression, e))?;
-        engine.eval_ast_with_scope::<Dynamic>(&mut scope, &library.merge(&ast))
-              .map_err(|e| format!("`{}` failed: {}", expression, e))
+        let notebook = self.notebook();
+        let mut scope = self.variables_after(&notebook, notebook.cells.len());
+        let ast = SILENT_ENGINE.compile_with_scope(&scope, expression)
+                               .map_err(|e| format!("Couldn't read `{}`: {}", expression, e))?;
+        SILENT_ENGINE.eval_ast_with_scope::<Dynamic>(&mut scope, &notebook.library.merge(&ast))
+                     .map_err(|e| format!("`{}` failed: {}", expression, e))
     }
 
-    /// The variables left by running every block in order. Cached per document version; blocks
-    /// are only ever added, so a newer version runs just the blocks added since.
-    fn variables(&self, engine: &Engine, library: &AST) -> Scope<'static> {
-        let (version, sources, ran, scope) = {
-            let inner = self.0.lock();
-            match &inner.variables {
-                Some((v, _, scope)) if *v == inner.version => return scope.clone(),
-                Some((_, ran, scope)) if *ran <= inner.sources.len() => {
-                    (inner.version, inner.sources.clone(), *ran, scope.clone())
+    fn cache(&self) -> Arc<StateCache> {
+        Arc::clone(&self.0.lock().cache)
+    }
+
+    fn notebook(&self) -> Arc<Notebook> {
+        let (cells, sealed, known_library) = {
+            let mut inner = self.0.lock();
+            if let Some(notebook) = &inner.notebook {
+                return Arc::clone(notebook);
+            }
+            inner.cells.retain(|cell| cell.get().is_some());
+            let cells: Vec<Arc<LogicCell>> = inner.cells.iter().filter_map(CellRef::get).collect();
+            (cells, inner.sealed, inner.library.clone())
+        };
+
+        // Cells that don't compile contribute nothing; they show their own error.
+        let functions: Vec<&Arc<LogicCell>> = cells.iter().filter(|cell| cell.defines_functions()).collect();
+        let functions_key = functions.iter().fold(0, |key, cell| next_key(key, "functions", &cell.source));
+        let library = match known_library {
+            Some((key, library)) if key == functions_key => library,
+            _ => {
+                let mut library = AST::empty();
+                for ast in functions.iter().filter_map(|cell| cell.compiled().ok()) {
+                    library = library.merge(&ast.clone_functions_only());
                 }
-                _ => (inner.version, inner.sources.clone(), 0, Scope::new()),
+                Arc::new(library)
             }
         };
-        // A new block that defines functions can change what earlier blocks do (functions are
-        // hoisted), so then every block runs again.
-        let (ran, mut scope) = if sources[ran..].iter()
-                                                .any(|s| engine.compile(s).map(|a| a.iter_functions().next().is_some()).unwrap_or(false))
-        {
-            (0, Scope::new())
-        } else {
-            (ran, scope)
-        };
-        for source in &sources[ran..] {
-            if let Ok(ast) = engine.compile_with_scope(&scope, source) {
-                let _ = engine.eval_ast_with_scope::<Dynamic>(&mut scope, &library.merge(&ast));
-            }
+        let keys = cells.iter()
+                        .scan(functions_key, |key, cell| {
+                            *key = next_key(*key, "cell", &cell.source);
+                            Some(*key)
+                        })
+                        .collect();
+        let notebook = Arc::new(Notebook { cells,
+                                           keys,
+                                           library: Arc::clone(&library) });
+        let mut inner = self.0.lock();
+        inner.library = Some((functions_key, library));
+        if sealed {
+            inner.notebook = Some(Arc::clone(&notebook));
         }
-        self.0.lock().variables = Some((version, sources.len(), scope.clone()));
+        notebook
+    }
+
+    fn saved_state(&self, key: StateKey) -> Option<Arc<SavedState>> {
+        let cache = {
+            let inner = self.0.lock();
+            if let Some((latest, state)) = &inner.latest {
+                if *latest == key {
+                    return Some(Arc::clone(state));
+                }
+            }
+            Arc::clone(&inner.cache)
+        };
+        cache.get(key)?.state
+    }
+
+    /// The variables after the first `count` cells, as a copy the caller can change. Starts from
+    /// the nearest saved state and runs the rest.
+    fn variables_after(&self, notebook: &Notebook, count: usize) -> Scope<'static> {
+        let saved = (0..count).rev()
+                              .find_map(|i| self.saved_state(notebook.keys[i]).map(|state| (i + 1, state.scope.clone())));
+        let (start, mut scope) = saved.unwrap_or_else(|| (0, Scope::new()));
+        if start == count {
+            return scope;
+        }
+        let runner = CellRunner::new(self.cache());
+        for index in start..count {
+            let outcome = runner.run(&notebook.cells[index], &notebook.library, &mut scope);
+            scope = self.store(notebook.keys[index], outcome, scope);
+        }
         scope
     }
 
-    /// The document's function library: every `fn` from every block that compiles.
-    fn library(&self) -> Arc<AST> {
-        let (version, sources) = {
-            let inner = self.0.lock();
-            if let Some((v, lib)) = &inner.library {
-                if *v == inner.version {
-                    return Arc::clone(lib);
-                }
-            }
-            (inner.version, inner.sources.clone())
-        };
+    fn outcome_of(&self, notebook: &Notebook, index: usize) -> LogicOutcome {
+        self.outcome_with(notebook.keys[index], &notebook.cells[index], &notebook.library, || {
+                self.variables_after(notebook, index)
+            })
+    }
 
-        let engine = build_engine(None);
-        let mut library = AST::empty();
-        for source in &sources {
-            // Blocks that don't compile contribute nothing; they show their own error.
-            if let Ok(ast) = engine.compile(source) {
-                library = library.merge(&ast.clone_functions_only());
+    /// The outcome with this key, running the cell on `variables()` if it isn't known.
+    fn outcome_with(&self,
+                    key: StateKey,
+                    cell: &LogicCell,
+                    library: &AST,
+                    variables: impl FnOnce() -> Scope<'static>)
+                    -> LogicOutcome {
+        let cache = {
+            let inner = self.0.lock();
+            if let Some(outcome) = inner.outcomes.get(&key) {
+                return outcome.clone();
             }
+            Arc::clone(&inner.cache)
+        };
+        if let Some(result) = cache.get(key) {
+            self.0.lock().outcomes.insert(key, result.outcome.clone());
+            return result.outcome;
         }
-        let library = Arc::new(library);
-        self.0.lock().library = Some((version, Arc::clone(&library)));
-        library
+        let mut scope = variables();
+        let outcome = CellRunner::new(cache).run(cell, library, &mut scope);
+        self.store(key, outcome.clone(), scope);
+        outcome
+    }
+
+    /// Keeps a cell's outcome, and the variables after it if they can be copied. Returns the
+    /// variables to go on with.
+    fn store(&self, key: StateKey, outcome: LogicOutcome, scope: Scope<'static>) -> Scope<'static> {
+        let (scope, state) = match tidy(scope) {
+            Ok(scope) => {
+                let state = Arc::new(SavedState::new(scope.clone()));
+                (scope, Some(state))
+            }
+            Err(scope) => (scope, None),
+        };
+        let cache = {
+            let mut inner = self.0.lock();
+            inner.outcomes.insert(key, outcome.clone());
+            if let Some(state) = &state {
+                inner.latest = Some((key, Arc::clone(state)));
+            }
+            Arc::clone(&inner.cache)
+        };
+        cache.insert(key, CellResult { outcome, state });
+        scope
+    }
+}
+
+/// Runs cells one after another on one engine.
+struct CellRunner {
+    engine: Engine,
+    printed: Arc<Mutex<Vec<String>>>,
+    cache: Arc<StateCache>,
+}
+
+impl CellRunner {
+    fn new(cache: Arc<StateCache>) -> CellRunner {
+        let printed = Arc::new(Mutex::new(Vec::new()));
+        CellRunner { engine: build_engine(Some(Arc::clone(&printed))),
+                     printed,
+                     cache }
+    }
+
+    fn run(&self, cell: &LogicCell, library: &AST, scope: &mut Scope<'static>) -> LogicOutcome {
+        self.cache.count_run();
+        let ast = match cell.compiled() {
+            Ok(ast) => ast,
+            Err(problem) => return LogicOutcome::error(problem.to_string()),
+        };
+        self.printed.lock().clear();
+        // The library supplies every note-level function; the block's own definitions (merged
+        // last) win over anything with the same signature.
+        let result = self.engine.eval_ast_with_scope::<Dynamic>(scope, &library.merge(ast));
+        let printed = std::mem::take(&mut *self.printed.lock());
+        match result {
+            Ok(value) => {
+                let conundrum = value.clone().try_cast::<ConundrumSource>().map(|s| s.0);
+                LogicOutcome { printed,
+                               value: conundrum.clone().or_else(|| format_dynamic(&value)),
+                               value_latex: value.clone().try_cast::<cdrm_math::Expr>().map(|e| e.latex()),
+                               value_conundrum: conundrum,
+                               error: None }
+            }
+            Err(e) => LogicOutcome { printed,
+                                     error: Some(format!("{}", e)),
+                                     ..Default::default() },
+        }
+    }
+}
+
+/// The engine for compiling, and for running expressions, whose printed output isn't shown.
+static SILENT_ENGINE: LazyLock<Engine> = LazyLock::new(|| build_engine(None));
+
+/// Compiles a block's code.
+pub(super) fn compile(source: &str) -> Result<AST, String> {
+    SILENT_ENGINE.compile(source).map_err(|e| format!("Couldn't read this Rhai code: {}", e))
+}
+
+/// Refuses every `import`. Without it, Rhai's default engine loads `.rhai` files from any path on
+/// the computer, so a shared note could run them, and one that uses them breaks everywhere else.
+struct NoImports;
+
+impl ModuleResolver for NoImports {
+    fn resolve(&self,
+               _: &Engine,
+               _: Option<&str>,
+               path: &str,
+               position: Position)
+               -> Result<Shared<rhai::Module>, Box<EvalAltResult>> {
+        let message = format!("`import` isn't available in notes yet, so \"{}\" can't be loaded.", path);
+        Err(Box::new(EvalAltResult::ErrorRuntime(message.into(), position)))
     }
 }
 
@@ -306,13 +491,6 @@ pub fn dynamic_to_f64(value: &Dynamic) -> f64 {
     }
 }
 
-fn hash_key(version: u64, source: &str) -> u64 {
-    let mut hasher = DefaultHasher::new();
-    version.hash(&mut hasher);
-    source.hash(&mut hasher);
-    hasher.finish()
-}
-
 /// An engine with safety limits and Conundrum's helper functions. `printed` collects
 /// `print`/`debug` output; without it, output is discarded.
 pub fn build_engine(printed: Option<Arc<Mutex<Vec<String>>>>) -> Engine {
@@ -324,6 +502,7 @@ pub fn build_engine(printed: Option<Arc<Mutex<Vec<String>>>>) -> Engine {
     engine.set_max_array_size(100_000);
     engine.set_max_map_size(10_000);
     engine.disable_symbol("eval");
+    engine.set_module_resolver(NoImports);
 
     match printed {
         Some(printed) => {
@@ -607,8 +786,8 @@ mod tests {
     #[test]
     fn evaluates_the_last_value() {
         let runtime = LogicRuntime::default();
-        runtime.register_source("1 + 2");
-        let outcome = runtime.evaluate("1 + 2");
+        let cell = runtime.register_source("1 + 2");
+        let outcome = runtime.evaluate(&cell);
         assert_eq!(outcome.value.as_deref(), Some("3"));
         assert!(outcome.error.is_none());
     }
@@ -618,17 +797,17 @@ mod tests {
         let runtime = LogicRuntime::default();
         let first = "double(21)";
         let second = "fn double(x) { x * 2 }";
-        runtime.register_source(first);
+        let first = runtime.register_source(first);
         runtime.register_source(second);
-        assert_eq!(runtime.evaluate(first).value.as_deref(), Some("42"));
+        assert_eq!(runtime.evaluate(&first).value.as_deref(), Some("42"));
     }
 
     #[test]
     fn collects_printed_output() {
         let runtime = LogicRuntime::default();
         let source = "print(\"a\"); print(1 + 1); 3";
-        runtime.register_source(source);
-        let outcome = runtime.evaluate(source);
+        let cell = runtime.register_source(source);
+        let outcome = runtime.evaluate(&cell);
         assert_eq!(outcome.printed, vec!["a".to_string(), "2".to_string()]);
         assert_eq!(outcome.value.as_deref(), Some("3"));
     }
@@ -637,8 +816,8 @@ mod tests {
     fn stops_runaway_loops() {
         let runtime = LogicRuntime::default();
         let source = "loop { }";
-        runtime.register_source(source);
-        assert!(runtime.evaluate(source).error.is_some());
+        let cell = runtime.register_source(source);
+        assert!(runtime.evaluate(&cell).error.is_some());
     }
 
     #[test]
@@ -654,8 +833,8 @@ mod tests {
     fn array_math_is_elementwise() {
         let runtime = LogicRuntime::default();
         let source = "let x = [1.0, 2.0, 3.0]; x * 2.0 + x ** 2";
-        runtime.register_source(source);
-        assert_eq!(runtime.evaluate(source).value.as_deref(), Some("[3, 8, 15]"));
+        let cell = runtime.register_source(source);
+        assert_eq!(runtime.evaluate(&cell).value.as_deref(), Some("[3, 8, 15]"));
     }
 
     #[test]
@@ -676,5 +855,239 @@ mod tests {
         let before = runtime.fingerprint();
         runtime.register_source("fn f(x) { x }");
         assert_ne!(before, runtime.fingerprint());
+    }
+
+    /// A runtime with its own cache, so counts and limits aren't affected by other tests.
+    fn alone() -> (LogicRuntime, Arc<StateCache>) {
+        let cache = Arc::new(StateCache::new(1024 * 1024));
+        (LogicRuntime::with_cache(Arc::clone(&cache)), cache)
+    }
+
+    /// What each block shows (or `!` and its error), as a note made of `sources`.
+    fn notebook_with(cache: &Arc<StateCache>, sources: &[&str]) -> Vec<String> {
+        let runtime = LogicRuntime::with_cache(Arc::clone(cache));
+        let cells: Vec<CellHandle> = sources.iter().map(|s| runtime.register_cell(s, false)).collect();
+        runtime.seal();
+        cells.iter().map(|c| shown(&runtime.evaluate(c))).collect()
+    }
+
+    fn notebook(sources: &[&str]) -> Vec<String> {
+        notebook_with(&Arc::new(StateCache::new(1024 * 1024)), sources)
+    }
+
+    fn shown(outcome: &LogicOutcome) -> String {
+        match &outcome.error {
+            Some(e) => format!("!{}", e),
+            None => outcome.value.clone().unwrap_or_default(),
+        }
+    }
+
+    fn runs(cache: &StateCache) -> u64 {
+        cache.runs.load(std::sync::atomic::Ordering::Relaxed)
+    }
+
+    #[test]
+    fn blocks_share_variables_in_order() {
+        assert_eq!(notebook(&["let a = 1;", "a += 1; a", "a * 10"]), ["", "2", "20"]);
+    }
+
+    #[test]
+    fn identical_blocks_each_run() {
+        assert_eq!(notebook(&["let x = 0;", "x += 1; x", "x += 1; x"]), ["", "1", "2"]);
+    }
+
+    #[test]
+    fn a_block_does_not_see_later_variables() {
+        let shown = notebook(&["later", "let later = 1; later"]);
+        assert!(shown[0].starts_with('!') && shown[0].contains("later"), "{:?}", shown);
+        assert_eq!(shown[1], "1");
+    }
+
+    #[test]
+    fn values_of_every_kind_pass_down() {
+        assert_eq!(notebook(&["let list = [1, 2, 3];", "list.push(4); list.len()", "list.len()"])[1..], ["4", "4"]);
+        assert_eq!(notebook(&["let m = #{ a: 1 };", "m.b = 2; m.len()", "m.a + m.b"])[1..], ["2", "3"]);
+        let constant = notebook(&["const LIMIT = 5;", "LIMIT + 1", "LIMIT = 6; LIMIT", "LIMIT"]);
+        assert_eq!((constant[1].as_str(), constant[3].as_str()), ("6", "5"));
+        assert!(constant[2].starts_with('!'), "Still a constant in later blocks: {:?}", constant);
+        let symbolic = notebook(&["let v = sym(\"v\");", "let f = v ** 2;", "f.diff(v).value(#{ v: 3.0 })"]);
+        assert_eq!(symbolic[2], "6");
+        assert_eq!(notebook(&["fn twice(v) { v * 2 }\nlet f = Fn(\"twice\");", "f.call(4)"])[1], "8");
+        assert_eq!(notebook(&["let k = 3;\nlet f = |v| v * k;", "f.call(4)"])[1], "12");
+    }
+
+    #[test]
+    fn a_dropped_cell_does_not_count() {
+        let (runtime, _) = alone();
+        let _first = runtime.register_cell("let x = 0;", false);
+        drop(runtime.register_cell("x += 1;", false));
+        let _second = runtime.register_cell("x += 1;", false);
+        assert_eq!(runtime.eval_expression("x").unwrap().as_int().unwrap(), 1);
+    }
+
+    #[test]
+    fn seal_keeps_cells_whose_handles_are_dropped() {
+        let (runtime, _) = alone();
+        let first = runtime.register_cell("let x = 7;", false);
+        let second = runtime.register_cell("x", false);
+        runtime.seal();
+        drop(first);
+        assert_eq!(shown(&runtime.evaluate(&second)), "7");
+        assert_eq!(runtime.eval_expression("x").unwrap().as_int().unwrap(), 7);
+    }
+
+    #[test]
+    fn a_late_cell_reads_final_variables_and_passes_nothing_on() {
+        let (runtime, _) = alone();
+        let _first = runtime.register_cell("let x = 1;", false);
+        let _last = runtime.register_cell("x = 5;", false);
+        runtime.seal();
+        let late = runtime.register_cell("x += 1; x", false);
+        assert_eq!(shown(&runtime.evaluate(&late)), "6");
+        assert_eq!(shown(&runtime.evaluate(&late)), "6");
+        assert_eq!(runtime.eval_expression("x").unwrap().as_int().unwrap(), 5);
+    }
+
+    #[test]
+    fn private_cells_share_nothing() {
+        let (runtime, _) = alone();
+        let _first = runtime.register_cell("let x = 1;\nfn f() { 1 }", false);
+        let reads = runtime.register_cell("x", true);
+        let calls = runtime.register_cell("f()", true);
+        let own = runtime.register_cell("let x = 9; let y = 2;\nfn f() { 9 }\nfn g() { 9 }\nx + f()", true);
+        let after = runtime.register_cell("x + f()", false);
+        runtime.seal();
+        assert!(shown(&runtime.evaluate(&reads)).starts_with('!'));
+        assert!(shown(&runtime.evaluate(&calls)).starts_with('!'));
+        assert_eq!(shown(&runtime.evaluate(&own)), "18");
+        assert_eq!(shown(&runtime.evaluate(&after)), "2");
+        assert!(runtime.eval_expression("y").is_err());
+        assert!(runtime.eval_expression("g()").is_err());
+        let helpers = runtime.register_cell("sum(linspace(0.0, 1.0, 3)) + PI() * 0.0", true);
+        assert_eq!(shown(&runtime.evaluate(&helpers)), "1.5");
+    }
+
+    #[test]
+    fn a_failed_block_keeps_its_variables_for_the_next() {
+        for failure in ["undefined_fn();", "loop {}"] {
+            let source = format!("let a = 1;\n{}\nlet b = 2;", failure);
+            let shown = notebook(&[&source, "a", "b"]);
+            assert!(shown[0].starts_with('!'), "{:?}", shown);
+            assert_eq!(shown[1], "1");
+            assert!(shown[2].starts_with('!'), "Nothing after the failure ran: {:?}", shown);
+        }
+        let shown = notebook(&["let a = 1;", "let a = = 2;", "a"]);
+        assert!(shown[1].contains("Couldn't read"), "{:?}", shown);
+        assert_eq!(shown[2], "1");
+    }
+
+    #[test]
+    fn errors_use_the_blocks_own_line_numbers() {
+        let shown = notebook(&["let a = 1;\n\n\n\na", "fn f(x) {\n\n\n x }", "let b = a;\nmissing + b"]);
+        assert!(shown[2].contains("line 2"), "{:?}", shown);
+    }
+
+    #[test]
+    fn printed_output_stays_with_its_block() {
+        let (runtime, _) = alone();
+        let first = runtime.register_cell("print(\"one\");", false);
+        let second = runtime.register_cell("print(\"two\");", false);
+        runtime.seal();
+        assert_eq!(runtime.evaluate(&first).printed, ["one"]);
+        assert_eq!(runtime.evaluate(&second).printed, ["two"]);
+    }
+
+    #[test]
+    fn editing_the_last_block_runs_one_cell() {
+        let (_, cache) = alone();
+        notebook_with(&cache, &["let a = 1;", "let b = a + 1;", "b"]);
+        assert_eq!(runs(&cache), 3);
+        notebook_with(&cache, &["let a = 1;", "let b = a + 1;", "b"]);
+        assert_eq!(runs(&cache), 3, "Nothing changed");
+        assert_eq!(notebook_with(&cache, &["let a = 1;", "let b = a + 1;", "b * 5"])[2], "10");
+        assert_eq!(runs(&cache), 4);
+    }
+
+    #[test]
+    fn editing_a_function_runs_every_cell() {
+        let (_, cache) = alone();
+        assert_eq!(notebook_with(&cache, &["let a = f();", "a", "fn f() { 1 }"])[1], "1");
+        let before = runs(&cache);
+        assert_eq!(notebook_with(&cache, &["let a = f();", "a", "fn f() { 2 }"])[1], "2");
+        assert_eq!(runs(&cache) - before, 3);
+    }
+
+    #[test]
+    fn reading_a_variable_in_a_closure_keeps_states_reusable() {
+        let (_, cache) = alone();
+        let first = "let a = 2; let x = [1, 2]; let y = x.map(|v| v * a);";
+        assert_eq!(notebook_with(&cache, &[first, "a += 1; a", "a"])[1..], ["3", "3"]);
+        let before = runs(&cache);
+        assert_eq!(notebook_with(&cache, &[first, "a += 1; a", "a * 2"])[1..], ["3", "6"]);
+        assert_eq!(runs(&cache) - before, 1);
+    }
+
+    #[test]
+    fn a_kept_closure_that_changes_its_capture_is_repeatable() {
+        let (runtime, cache) = alone();
+        let sources = ["let n = 0; let next = || { n += 1; n };", "next.call()", "next.call()", "n"];
+        let _cells: Vec<CellHandle> = sources.iter().map(|s| runtime.register_cell(s, false)).collect();
+        for _ in 0..5 {
+            assert_eq!(runtime.eval_expression("next.call()").unwrap().as_int().unwrap(), 3);
+            assert_eq!(notebook_with(&cache, &sources)[1..], ["1", "2", "2"]);
+        }
+    }
+
+    #[test]
+    fn redefining_a_variable_does_not_grow_the_state() {
+        let runtime = LogicRuntime::with_cache(Arc::new(StateCache::new(1024 * 1024)));
+        for i in 0..50 {
+            runtime.register_source(&format!("let x = {};", i));
+        }
+        let notebook = runtime.notebook();
+        let scope = runtime.variables_after(&notebook, 50);
+        assert_eq!(scope.len(), 1);
+        assert_eq!(scope.get_value::<INT>("x"), Some(49));
+    }
+
+    #[test]
+    fn results_are_right_when_nothing_fits_the_cache() {
+        let sources = ["let a = [1, 2, 3];", "a.push(4); a.len()", "a.len() * 2", "fn f() { 3 }", "f() + a.len()"];
+        let expected = notebook(&sources);
+        for budget in [0, 200, 700] {
+            let cache = Arc::new(StateCache::new(budget));
+            for _ in 0..3 {
+                assert_eq!(notebook_with(&cache, &sources), expected, "With {} bytes", budget);
+            }
+        }
+    }
+
+    #[test]
+    fn a_series_of_edits_matches_starting_fresh() {
+        let edits: [&[&str]; 9] = [&["let a = 1;", "a"],
+                                   &["let a = 1;", "a", "a + 1"],
+                                   &["let a = 2;", "a", "a + 1"],
+                                   &["let a = 2;", "a += 1; a", "a + 1"],
+                                   &["let a = 2;", "a += f(); a", "a + 1"],
+                                   &["let a = 2;", "a += f(); a", "a + 1", "fn f() { 5 }"],
+                                   &["fn f() { 5 }", "let a = 2;", "a += f(); a", "a + 1"],
+                                   &["fn f() { 6 }", "a += f(); a", "a + 1"],
+                                   &["let a = 1;", "a"]];
+        let (_, cache) = alone();
+        for note in edits {
+            assert_eq!(notebook_with(&cache, note), notebook(note), "{:?}", note);
+        }
+    }
+
+    #[test]
+    fn importing_a_file_is_refused() {
+        let folder = std::env::temp_dir().join(format!("cdrm-import-{}", std::process::id()));
+        std::fs::create_dir_all(&folder).unwrap();
+        std::fs::write(folder.join("helpers.rhai"), "fn secret() { 42 }").unwrap();
+        let source = format!("import {:?} as h;\nh::secret()", folder.join("helpers").to_string_lossy());
+        let shown = notebook(&[&source, "1 + 1"]);
+        std::fs::remove_dir_all(&folder).unwrap();
+        assert!(shown[0].contains("import") && shown[0].contains("isn't available"), "{:?}", shown);
+        assert_eq!(shown[1], "2");
     }
 }

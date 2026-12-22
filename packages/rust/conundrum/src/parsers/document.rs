@@ -43,12 +43,22 @@ impl ConundrumDocument {
             return Self::parse_implicit_presentation(input);
         }
         let res = parse_elements.parse_next(input)?;
+        // Before anything is dropped: slides can use variables from blocks outside them.
+        Self::seal_logic(&input.state);
         // Only the page shows the presentation alone; text output (search, AI, Markdown) keeps the
         // whole note.
         if presentation_mode && input.state.read_arc().targets_html_js() {
             return Ok(Self(Self::presentation_only(res, &input.state)));
         }
         Ok(Self(res))
+    }
+
+    /// Fixes the order of the note's `Logic` blocks and runs them, before rendering starts on many
+    /// threads at once.
+    fn seal_logic(state: &ArcState) {
+        // Clone the runtime, so the state isn't locked while the blocks run.
+        let runtime = state.read_arc().logic.clone();
+        runtime.seal();
     }
 
     /// A presentation written without tags (a `.cdrmx` file, or a note with `presentationMode:
@@ -62,6 +72,7 @@ impl ConundrumDocument {
                                                    state: Arc::clone(&state) };
             slides.push(parse_elements.parse_next(&mut slide_input)?);
         }
+        Self::seal_logic(&state);
         let presentation = CDRMXPresentationComponent::implicit(slides, &state);
         Ok(Self(vec![ParsedElement::ReactComponentWithChildren(ReactComponentWithChildrenResult {
             full_text: source.to_string(),
