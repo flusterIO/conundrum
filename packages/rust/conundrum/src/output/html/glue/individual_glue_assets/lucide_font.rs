@@ -38,3 +38,18 @@ impl GlueCssAsset for LucideFontAsset {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Fluster's webviews and website load this copy instead of the embedded font. If it's older
+    /// than the crate, newer icons are blank there. To update it, copy `lucide.ttf` from the
+    /// `lucide-icons` crate.
+    #[test]
+    fn the_frontend_font_is_current() {
+        let path = concat!(env!("CARGO_MANIFEST_DIR"), "/../../typescript/conundrum_frontend/public/lucide.ttf");
+        let font = std::fs::read(path).expect("Reads the font");
+        assert!(font == LucideFontAsset::as_bytes(), "{path} isn't the lucide-icons crate's font");
+    }
+}
