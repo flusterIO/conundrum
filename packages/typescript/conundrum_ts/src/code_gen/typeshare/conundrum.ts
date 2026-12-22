@@ -1961,7 +1961,10 @@ export enum LogicRenderMode {
 	Last = "Last",
 	/** Everything printed, then the final value. */
 	All = "All",
-	/** The code, without running it. */
+	/**
+	 * The code, without its output. It still runs, since later blocks may use its variables,
+	 * unless the block is private.
+	 */
 	Code = "Code",
 	/** The code, then the final value. */
 	Both = "Both",
@@ -1971,8 +1974,8 @@ export enum LogicRenderMode {
  * ## Logic
  * 
  * Runs [Rhai](https://rhai.rs) code in a note and shows what it produced, like a notebook cell.
- * Every `fn` defined in any `Logic` block is available to every other block and to the plot
- * components' functions in the note (see [`LogicRuntime`]); variables stay local to their block.
+ * Blocks run in order and share their variables, and every `fn` defined in any block is available
+ * to every other block and to the plot components' functions in the note (see [`LogicRuntime`]).
  * 
  * The full user-facing documentation lives in `embedded/component_docs/logic-full.mdx` and is
  * registered through [`logic_component_config`](super::logic_config::logic_component_config).
@@ -1982,6 +1985,7 @@ export enum LogicRenderMode {
  * - `render` (optional): `"last"` (default), `"all"`, `"code"` or `"both"`. See
  * [`LogicRenderMode`].
  * - `inline` (optional): renders inside the surrounding text. Only `"last"` and `"code"`.
+ * - `private` (optional): shares no variables or functions with the rest of the note.
  * 
  * Its children are the Rhai code, taken as written rather than parsed as Conundrum (see
  * [`EmbeddableComponentId::takes_raw_children`](crate::output::general::component_constants::component_ids::EmbeddableComponentId::takes_raw_children)).
@@ -2000,6 +2004,8 @@ export interface LogicComponent {
 	code: string;
 	render: LogicRenderMode;
 	inline: boolean;
+	/** Shares no variables or functions with the rest of the note, in either direction. */
+	private: boolean;
 	/** A problem with the properties, shown instead of the block. */
 	prop_error?: string;
 	/** DOM id for the code block, when the code is shown. */

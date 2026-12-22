@@ -40,9 +40,26 @@ Put a result inside a sentence with `inline`:
 The area is <Logic inline>PI() * 2.0 * 2.0</Logic> square meters.
 ````
 
-### Sharing functions across a note
+### Sharing between blocks
 
-Every `fn` defined in any `Logic` block is available to every other block in the note, wherever it's written, so a block near the top can use a function defined at the bottom. Variables are not shared: each block runs on its own, starting from scratch, so the note renders the same whichever block runs first.
+The `Logic` blocks in a note work like the cells of a notebook. They run in order, from top to bottom, and each one starts with the variables the blocks above it left:
+
+````tsx -- title="shared-variables.cdrm"
+<Logic>
+let speeds = [1.5, 2.5, 4.0];
+</Logic>
+
+<Logic>
+let doubled = speeds * 2.0;
+doubled
+</Logic>
+
+The fastest was <Logic inline>max(speeds)</Logic> m/s.
+````
+
+A component's property sees the variables as they are where the component is written, so `x={speeds}` uses the blocks above it. If a block fails, its error is shown, the variables it had already set are kept, and the blocks below still run.
+
+Functions go further: every `fn` defined in any `Logic` block is available to every other block, wherever it's written, so a block near the top can use a function defined at the bottom.
 
 ````tsx -- title="shared-functions.cdrm"
 <Logic>
@@ -50,6 +67,15 @@ fn celsius(fahrenheit) { (fahrenheit - 32.0) * 5.0 / 9.0 }
 </Logic>
 
 Water boils at <Logic inline>celsius(212.0)</Logic> °C.
+````
+
+Add `private` to keep a block to itself. It sees none of the note's variables or functions, and the rest of the note sees none of its own:
+
+````tsx -- title="logic-private.cdrm"
+<Logic private>
+let speeds = [100.0];
+sum(speeds)
+</Logic>
 ````
 
 Functions defined in `Logic` blocks can also be used by the plotting components: `LinePlot`, `ScatterPlot`, `BarChart`, `SurfacePlot` and the rest.
@@ -133,7 +159,7 @@ What the block shows.
 
 - `last`: the final value. The default.
 - `all`: everything printed with `print` or `debug`, then the final value.
-- `code`: the code, without running it.
+- `code`: the code, without its output. It still runs, since blocks below may use its variables. Add `private` to show example code that shouldn't run.
 - `both`: the code, then the final value.
 
 **Enum (optional):** One of the following:
@@ -148,6 +174,12 @@ What the block shows.
 #### inline
 
 Places the result inside the surrounding text instead of on its own line. An inline block can only use `render="last"` or `render="code"`.
+
+**Boolean (optional)**
+
+#### private
+
+Keeps the block separate from the rest of the note: it shares no variables or functions, in either direction. The built-in helpers still work.
 
 **Boolean (optional)**
 
@@ -192,5 +224,13 @@ square(4)
 
 ```md
 <Logic inline>1 + 1</Logic>
+```
+
+`logic-private`: Shares nothing with the note's other blocks
+
+```md
+<Logic private>
+1 + 1
+</Logic>
 ```
 
