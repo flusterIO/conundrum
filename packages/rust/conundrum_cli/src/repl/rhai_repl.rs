@@ -8,7 +8,9 @@
 //! features; they're resolved here for the Rhai this crate builds (optimizer, modules and
 //! `metadata` all on).
 
-use conundrum_lang::parsers::conundrum::rhai::logic_runtime::build_engine;
+use conundrum_lang::{
+    ecosystem::modules::module_session::NoteModules, parsers::conundrum::rhai::logic_runtime::build_engine,
+};
 use rhai::{Dynamic, Engine, EvalAltResult, Module, Scope, AST};
 use rustyline::config::Builder;
 use rustyline::error::ReadlineError;
@@ -303,7 +305,12 @@ pub fn run(scripts: Vec<String>) {
     {
         let mut resolver = rhai::module_resolvers::FileModuleResolver::new();
         resolver.enable_cache(false);
-        engine.set_module_resolver(resolver);
+        // The modules notes can import come first, then files by their path.
+        crate::module_providers::use_modules_near(Path::new("./repl"));
+        let mut resolvers = rhai::module_resolvers::ModuleResolversCollection::new();
+        resolvers.push(NoteModules { elsewhere: |path| Path::new(path).with_extension("rhai").exists() });
+        resolvers.push(resolver);
+        engine.set_module_resolver(resolvers);
     }
 
     // Create scope

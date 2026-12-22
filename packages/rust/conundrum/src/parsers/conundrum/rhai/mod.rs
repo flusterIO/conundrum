@@ -9,3 +9,5 @@ pub mod physical_constants;
 #[rustfmt::skip]
 pub mod physical_constants_generated;
 pub mod rhai_value_format;
+#[cfg(test)]
+mod module_import_tests;

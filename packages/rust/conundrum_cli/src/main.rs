@@ -11,6 +11,7 @@ mod commands;
 mod environments;
 mod errors;
 mod models;
+mod module_providers;
 mod note_datasets;
 mod repl;
 #[cfg(feature = "tui")]
@@ -26,6 +27,12 @@ use clap_verbosity::{InfoLevel, Verbosity};
 struct Args {
     #[command(subcommand)]
     command: Option<Commands>,
+    /// Where notes get the modules they import, as <name>=<address>. For example, with
+    /// `--provider fluster=http://localhost:4000`, `import "fluster/lab" as lab;` asks
+    /// http://localhost:4000/module/lab. Can be repeated. Without it, notes import the .rhai files
+    /// near them.
+    #[arg(long = "provider", value_name = "NAME=ADDRESS", global = true)]
+    providers: Vec<String>,
     #[command(flatten)]
     verbose: Verbosity<InfoLevel>,
 }
@@ -84,6 +91,10 @@ async fn main() {
     pretty_env_logger::formatted_builder()
         .filter_level(args.verbose.log_level_filter())
         .init();
+    if let Err(problem) = module_providers::use_providers(&args.providers) {
+        eprintln!("{problem}");
+        std::process::exit(2);
+    }
     match &args.command {
         Some(Commands::ToHtml { file_path, output }) => {
             if let err = parse_conundrum(file_path.as_str(), output.as_str()).await {

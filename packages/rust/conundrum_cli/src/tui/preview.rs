@@ -125,6 +125,7 @@ impl Preview {
             let text = match std::fs::read_to_string(&file) {
                 Ok(content) => {
                     crate::note_datasets::register_datasets_near(&file);
+                    crate::module_providers::use_modules_near(&file);
                     let opts = ParseConundrumOptions { content,
                                                        target: ConundrumCompileTarget::Terminal,
                                                        trusted: true,

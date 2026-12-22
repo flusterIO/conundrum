@@ -3309,6 +3309,7 @@ dependencies = [
  "tui-nodes",
  "tui-piechart",
  "tui-scrollview",
+ "ureq 3.5.2",
  "vt100",
  "walkdir",
 ]

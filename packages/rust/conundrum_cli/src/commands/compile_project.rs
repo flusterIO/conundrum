@@ -4,6 +4,7 @@ use crate::{environments::web::next::write_next_output, errors::ConundrumCliResu
 
 pub async fn compile_directory(config: &ProjectConfig) -> ConundrumCliResult<()> {
     crate::note_datasets::register_datasets_in(&config.source.input.resolve(), true);
+    crate::module_providers::use_modules_in(&config.source.input.resolve());
     let files = config.get_blog_summaries()?;
     write_next_output(files, config)?;
     Ok(())

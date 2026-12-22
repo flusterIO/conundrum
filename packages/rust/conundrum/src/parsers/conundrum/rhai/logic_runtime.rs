@@ -22,13 +22,19 @@ use std::{
 
 use parking_lot::Mutex;
 use rhai::{
-    AST, Array, Dynamic, Engine, EvalAltResult, FLOAT, INT, ModuleResolver, Position, Scope, Shared,
+    AST, Array, Dynamic, Engine, EvalAltResult, FLOAT, INT, Module, ModuleResolver, Position, Scope, Shared,
 };
 
-use crate::parsers::conundrum::rhai::{
-    logic_cell::{CellHandle, CellRef, LogicCell},
-    logic_state::{CellResult, SavedState, StateCache, StateKey, next_key, tidy},
-    rhai_value_format::format_dynamic,
+use crate::{
+    ecosystem::modules::{
+        import_scanner::ImportStatement,
+        module_session::{ModuleSession, Reads, SessionResolver},
+    },
+    parsers::conundrum::rhai::{
+        logic_cell::{CellHandle, CellRef, LogicCell},
+        logic_state::{CellResult, SavedState, StateCache, StateKey, next_key, tidy},
+        rhai_value_format::format_dynamic,
+    },
 };
 
 /// The most operations one evaluation may run, so a runaway loop can't hang the editor.
@@ -71,6 +77,9 @@ struct LogicRuntimeInner {
     outcomes: HashMap<StateKey, LogicOutcome>,
     /// The last state saved, which may be too large for the cache.
     latest: Option<(StateKey, Arc<SavedState>)>,
+    /// The engine for properties, for the cells up to this key, when they import modules.
+    property_engine: Option<(StateKey, Arc<Engine>)>,
+    modules: Arc<ModuleSession>,
     cache: Arc<StateCache>,
 }
 
@@ -80,6 +89,43 @@ struct Notebook {
     /// Each cell's key: its code, everything above it, and the note's functions.
     keys: Vec<StateKey>,
     library: Arc<AST>,
+}
+
+/// The modules some code can use, and what loading them read.
+#[derive(Default)]
+struct Imports {
+    aliases: Vec<(String, Shared<Module>)>,
+    reads: Reads,
+}
+
+impl Imports {
+    /// Loads what `statements` import. `carried` ones also count for the code that follows.
+    fn load(&mut self, modules: &ModuleSession, statements: &[ImportStatement], carried: bool) {
+        for statement in statements {
+            let Some(path) = &statement.path else { continue };
+            let import = modules.import(path);
+            self.reads.add(&import.reads);
+            if let (true, true, Some(alias)) = (carried, statement.top_level, &statement.alias) {
+                // One that failed still takes the name, so code below can't get an older module
+                // that had it.
+                let module = import.module.unwrap_or_else(|_| {
+                                              let mut empty = Module::new();
+                                              empty.set_id(path.clone());
+                                              empty.build_index();
+                                              empty.into()
+                                          });
+                self.aliases.retain(|(name, _)| name != alias);
+                self.aliases.push((alias.clone(), module));
+            }
+        }
+    }
+
+    /// Lets code on `engine` use these modules.
+    fn register(&self, engine: &mut Engine) {
+        for (alias, module) in &self.aliases {
+            engine.register_static_module(alias, module.clone());
+        }
+    }
 }
 
 /// Cheap to clone: clones share the same runtime, so nested parse states see one notebook.
@@ -107,6 +153,8 @@ impl LogicRuntime {
                                                              library: None,
                                                              outcomes: HashMap::new(),
                                                              latest: None,
+                                                             property_engine: None,
+                                                             modules: Arc::default(),
                                                              cache })))
     }
 
@@ -172,20 +220,47 @@ impl LogicRuntime {
             }
             if cell.late {
                 let last = notebook.keys.last().copied().unwrap_or_default();
-                return self.outcome_with(next_key(last, "late", &cell.source), cell, &notebook.library, || {
+                let imports = self.imports(&notebook, notebook.cells.len(), Some(cell));
+                return self.outcome_with(next_key(last, "late", &cell.source), cell, &notebook.library, imports, || {
                                self.variables_after(&notebook, notebook.cells.len())
                            });
             }
         }
-        self.outcome_with(next_key(0, "alone", &cell.source), cell, &AST::empty(), Scope::new)
+        let mut imports = Imports::default();
+        imports.load(&self.modules(), &cell.imports, true);
+        self.outcome_with(next_key(0, "alone", &cell.source), cell, &AST::empty(), imports, Scope::new)
+    }
+
+    fn modules(&self) -> Arc<ModuleSession> {
+        Arc::clone(&self.0.lock().modules)
+    }
+
+    /// What the first `count` cells, then `last`, can use between them. Functions work everywhere
+    /// in the note, so what they import inside themselves is loaded wherever they're defined.
+    fn imports(&self, notebook: &Notebook, count: usize, last: Option<&LogicCell>) -> Imports {
+        let modules = self.modules();
+        let mut imports = Imports::default();
+        for (index, cell) in notebook.cells.iter().enumerate() {
+            if index < count || (!cell.imports.is_empty() && cell.defines_functions()) {
+                imports.load(&modules, &cell.imports, index < count);
+            }
+        }
+        if let Some(cell) = last {
+            imports.load(&modules, &cell.imports, true);
+        }
+        imports
     }
 
     /// A hash of every block's code, for caching results that depend on the note's functions
-    /// (plot data, say): it changes whenever any `Logic` block changes.
+    /// (plot data, say): it changes whenever any `Logic` block, or a module one imports, changes.
     pub fn fingerprint(&self) -> u64 {
         let mut hasher = DefaultHasher::new();
-        for cell in &self.notebook().cells {
+        let notebook = self.notebook();
+        for cell in &notebook.cells {
             cell.source.hash(&mut hasher);
+        }
+        for read in self.imports(&notebook, notebook.cells.len(), None).reads.iter() {
+            read.hash(&mut hasher);
         }
         hasher.finish()
     }
@@ -193,8 +268,11 @@ impl LogicRuntime {
     /// Compiles `functions` (Rhai `fn` definitions, e.g. generated from arrow functions) together
     /// with the document's library, for calling with `call`.
     pub fn compile_with_library(&self, functions: &str) -> Result<CompiledFunctions, String> {
-        let library = Arc::clone(&self.notebook().library);
-        let engine = build_engine(None);
+        let notebook = self.notebook();
+        let library = Arc::clone(&notebook.library);
+        let mut engine = build_engine(None);
+        engine.set_module_resolver(SessionResolver(self.modules()));
+        self.imports(&notebook, notebook.cells.len(), None).register(&mut engine);
         let ast = engine.compile(functions).map_err(|e| format!("Couldn't read this function: {}", e))?;
         Ok(CompiledFunctions { engine,
                                ast: library.merge(&ast) })
@@ -206,10 +284,31 @@ impl LogicRuntime {
     pub fn eval_expression(&self, expression: &str) -> Result<Dynamic, String> {
         let notebook = self.notebook();
         let mut scope = self.variables_after(&notebook, notebook.cells.len());
-        let ast = SILENT_ENGINE.compile_with_scope(&scope, expression)
-                               .map_err(|e| format!("Couldn't read `{}`: {}", expression, e))?;
-        SILENT_ENGINE.eval_ast_with_scope::<Dynamic>(&mut scope, &notebook.library.merge(&ast))
-                     .map_err(|e| format!("`{}` failed: {}", expression, e))
+        let with_modules = self.property_engine(&notebook);
+        let engine = with_modules.as_deref().unwrap_or(&SILENT_ENGINE);
+        let ast = engine.compile_with_scope(&scope, expression)
+                        .map_err(|e| format!("Couldn't read `{}`: {}", expression, e))?;
+        engine.eval_ast_with_scope::<Dynamic>(&mut scope, &notebook.library.merge(&ast))
+              .map_err(|e| format!("`{}` failed: {}", expression, e))
+    }
+
+    /// An engine with the modules the cells so far import, or `None` when they import none.
+    fn property_engine(&self, notebook: &Notebook) -> Option<Arc<Engine>> {
+        if notebook.cells.iter().all(|cell| cell.imports.is_empty()) {
+            return None;
+        }
+        let key = notebook.keys.last().copied().unwrap_or_default();
+        if let Some((known, engine)) = &self.0.lock().property_engine {
+            if *known == key {
+                return Some(Arc::clone(engine));
+            }
+        }
+        let mut engine = build_engine(None);
+        engine.set_module_resolver(SessionResolver(self.modules()));
+        self.imports(notebook, notebook.cells.len(), None).register(&mut engine);
+        let engine = Arc::new(engine);
+        self.0.lock().property_engine = Some((key, Arc::clone(&engine)));
+        Some(engine)
     }
 
     fn cache(&self) -> Arc<StateCache> {
@@ -258,16 +357,16 @@ impl LogicRuntime {
     }
 
     fn saved_state(&self, key: StateKey) -> Option<Arc<SavedState>> {
-        let cache = {
+        let (cache, modules) = {
             let inner = self.0.lock();
             if let Some((latest, state)) = &inner.latest {
                 if *latest == key {
                     return Some(Arc::clone(state));
                 }
             }
-            Arc::clone(&inner.cache)
+            (Arc::clone(&inner.cache), Arc::clone(&inner.modules))
         };
-        cache.get(key)?.state
+        cache.get(key).filter(|result| modules.unchanged(&result.reads))?.state
     }
 
     /// The variables after the first `count` cells, as a copy the caller can change. Starts from
@@ -279,16 +378,19 @@ impl LogicRuntime {
         if start == count {
             return scope;
         }
-        let runner = CellRunner::new(self.cache());
+        let mut runner = CellRunner::new(self.cache(), self.modules());
         for index in start..count {
+            let imports = self.imports(notebook, index + 1, None);
+            imports.register(&mut runner.engine);
             let outcome = runner.run(&notebook.cells[index], &notebook.library, &mut scope);
-            scope = self.store(notebook.keys[index], outcome, scope);
+            scope = self.store(notebook.keys[index], outcome, scope, imports.reads);
         }
         scope
     }
 
     fn outcome_of(&self, notebook: &Notebook, index: usize) -> LogicOutcome {
-        self.outcome_with(notebook.keys[index], &notebook.cells[index], &notebook.library, || {
+        let imports = self.imports(notebook, index + 1, None);
+        self.outcome_with(notebook.keys[index], &notebook.cells[index], &notebook.library, imports, || {
                 self.variables_after(notebook, index)
             })
     }
@@ -298,28 +400,31 @@ impl LogicRuntime {
                     key: StateKey,
                     cell: &LogicCell,
                     library: &AST,
+                    imports: Imports,
                     variables: impl FnOnce() -> Scope<'static>)
                     -> LogicOutcome {
-        let cache = {
+        let (cache, modules) = {
             let inner = self.0.lock();
             if let Some(outcome) = inner.outcomes.get(&key) {
                 return outcome.clone();
             }
-            Arc::clone(&inner.cache)
+            (Arc::clone(&inner.cache), Arc::clone(&inner.modules))
         };
-        if let Some(result) = cache.get(key) {
+        if let Some(result) = cache.get(key).filter(|result| modules.unchanged(&result.reads)) {
             self.0.lock().outcomes.insert(key, result.outcome.clone());
             return result.outcome;
         }
         let mut scope = variables();
-        let outcome = CellRunner::new(cache).run(cell, library, &mut scope);
-        self.store(key, outcome.clone(), scope);
+        let mut runner = CellRunner::new(cache, modules);
+        imports.register(&mut runner.engine);
+        let outcome = runner.run(cell, library, &mut scope);
+        self.store(key, outcome.clone(), scope, imports.reads);
         outcome
     }
 
     /// Keeps a cell's outcome, and the variables after it if they can be copied. Returns the
     /// variables to go on with.
-    fn store(&self, key: StateKey, outcome: LogicOutcome, scope: Scope<'static>) -> Scope<'static> {
+    fn store(&self, key: StateKey, outcome: LogicOutcome, scope: Scope<'static>, reads: Reads) -> Scope<'static> {
         let (scope, state) = match tidy(scope) {
             Ok(scope) => {
                 let state = Arc::new(SavedState::new(scope.clone()));
@@ -335,7 +440,9 @@ impl LogicRuntime {
             }
             Arc::clone(&inner.cache)
         };
-        cache.insert(key, CellResult { outcome, state });
+        cache.insert(key, CellResult { outcome,
+                                       state,
+                                       reads: Arc::new(reads) });
         scope
     }
 }
@@ -348,9 +455,11 @@ struct CellRunner {
 }
 
 impl CellRunner {
-    fn new(cache: Arc<StateCache>) -> CellRunner {
+    fn new(cache: Arc<StateCache>, modules: Arc<ModuleSession>) -> CellRunner {
         let printed = Arc::new(Mutex::new(Vec::new()));
-        CellRunner { engine: build_engine(Some(Arc::clone(&printed))),
+        let mut engine = build_engine(Some(Arc::clone(&printed)));
+        engine.set_module_resolver(SessionResolver(modules));
+        CellRunner { engine,
                      printed,
                      cache }
     }
@@ -390,7 +499,7 @@ pub(super) fn compile(source: &str) -> Result<AST, String> {
     SILENT_ENGINE.compile(source).map_err(|e| format!("Couldn't read this Rhai code: {}", e))
 }
 
-/// Refuses every `import`. Without it, Rhai's default engine loads `.rhai` files from any path on
+/// Refuses every `import`, on engines that aren't running a note's code. Without it, Rhai's default engine loads `.rhai` files from any path on
 /// the computer, so a shared note could run them, and one that uses them breaks everywhere else.
 struct NoImports;
 
@@ -401,7 +510,7 @@ impl ModuleResolver for NoImports {
                path: &str,
                position: Position)
                -> Result<Shared<rhai::Module>, Box<EvalAltResult>> {
-        let message = format!("`import` isn't available in notes yet, so \"{}\" can't be loaded.", path);
+        let message = format!("`import` isn't available here, so \"{}\" can't be loaded.", path);
         Err(Box::new(EvalAltResult::ErrorRuntime(message.into(), position)))
     }
 }
@@ -1087,7 +1196,7 @@ mod tests {
         let source = format!("import {:?} as h;\nh::secret()", folder.join("helpers").to_string_lossy());
         let shown = notebook(&[&source, "1 + 1"]);
         std::fs::remove_dir_all(&folder).unwrap();
-        assert!(shown[0].contains("import") && shown[0].contains("isn't available"), "{:?}", shown);
+        assert!(shown[0].starts_with('!') && shown[0].contains("isn't a module's name"), "{:?}", shown);
         assert_eq!(shown[1], "2");
     }
 }

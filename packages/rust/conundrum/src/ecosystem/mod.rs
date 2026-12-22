@@ -10,3 +10,4 @@ pub mod glue;
 pub mod server;
 pub mod theme;
 pub mod kanban;
+pub mod modules;

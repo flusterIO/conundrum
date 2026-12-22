@@ -82,6 +82,8 @@ fuzzy-matcher = { version = "0.3.7", optional = true }
 # Decodes rendered math for ratatui-image; must match ratatui-image's `image` version.
 image = { version = "0.25.6", default-features = false, features = ["png"], optional = true }
 rustyline = "19.0.0"
+# Asks `--provider` addresses for the modules notes import.
+ureq = "3"
 # For `cdrm repl` (src/repl). The same Rhai as conundrum_lang's engine; `metadata` for the REPL's
 # `functions` and `json` commands.
 rhai = { version = "1", features = ["sync", "no_time", "metadata"] }

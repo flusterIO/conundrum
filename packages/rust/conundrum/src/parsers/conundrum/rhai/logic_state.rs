@@ -3,8 +3,9 @@
 //!
 //! The key of an entry covers everything the result depends on: the cell's code, every cell above
 //! it, and the note's functions. Rhai has no clock, random numbers or files here, so the same key
-//! always means the same result. Anything new that a cell can read from outside the note (a
-//! dataset, an imported module) must become part of its key.
+//! always means the same result, except for what a cell reads from outside the note (an imported
+//! module). Each entry records those reads, and is used only while they're unchanged.
+//! Anything new that a cell can read from outside the note must be recorded too.
 
 use std::{
     collections::{HashMap, HashSet, hash_map::DefaultHasher},
@@ -18,7 +19,7 @@ use std::{
 use parking_lot::Mutex;
 use rhai::{Array, Dynamic, FnPtr, ImmutableString, Map, Scope};
 
-use crate::parsers::conundrum::rhai::logic_runtime::LogicOutcome;
+use crate::{ecosystem::modules::module_session::Reads, parsers::conundrum::rhai::logic_runtime::LogicOutcome};
 
 /// How much memory saved variables and outputs may take, for all notes together.
 pub const LOGIC_CACHE_BUDGET_BYTES: usize = 64 * 1024 * 1024;
@@ -54,6 +55,9 @@ pub(super) struct CellResult {
     pub outcome: LogicOutcome,
     /// `None` when the variables can't be copied safely (see [`tidy`]).
     pub state: Option<Arc<SavedState>>,
+    /// What this cell and the ones above it read from outside the note. The result only holds
+    /// while all of it is unchanged.
+    pub reads: Arc<Reads>,
 }
 
 impl CellResult {

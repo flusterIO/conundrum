@@ -7,7 +7,10 @@ use std::{
 
 use rhai::AST;
 
-use crate::parsers::conundrum::rhai::logic_runtime::compile;
+use crate::{
+    ecosystem::modules::import_scanner::{ImportStatement, imports_in},
+    parsers::conundrum::rhai::logic_runtime::compile,
+};
 
 pub struct LogicCell {
     pub source: String,
@@ -16,6 +19,8 @@ pub struct LogicCell {
     /// Parsed while the note was rendering (inside `cdrm(…)` output, say), after every other cell
     /// had its place. It reads the note's final variables and passes nothing on.
     pub late: bool,
+    /// The modules it imports.
+    pub(super) imports: Vec<ImportStatement>,
     compiled: OnceLock<Result<AST, String>>,
 }
 
@@ -41,6 +46,7 @@ impl CellHandle {
         CellHandle(Arc::new(LogicCell { source: source.to_string(),
                                         private,
                                         late,
+                                        imports: imports_in(source),
                                         compiled: OnceLock::new() }))
     }
 }

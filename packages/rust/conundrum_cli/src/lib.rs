@@ -1,4 +1,5 @@
 mod commands;
+mod module_providers;
 mod note_datasets;
 mod environments;
 mod errors;

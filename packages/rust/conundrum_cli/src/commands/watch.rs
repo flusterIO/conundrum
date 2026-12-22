@@ -34,6 +34,7 @@ pub async fn watch_directory(config: &ProjectConfig) -> ConundrumCliResult<()> {
     })?;
 
     crate::note_datasets::register_datasets_in(&config.source.input.resolve(), true);
+    crate::module_providers::use_modules_in(&config.source.input.resolve());
     let mut cache: BTreeMap<PathBuf, ProjectFileDescription> =
         config.get_files()?.into_iter().map(|f| (f.input_path.clone(), f)).collect();
     write_output(&cache, config)?;
@@ -60,6 +61,11 @@ pub async fn watch_directory(config: &ProjectConfig) -> ConundrumCliResult<()> {
 
         let mut needs_full_rescan = false;
         let mut dirty = false;
+        if changed.iter().any(|path| path.extension().is_some_and(|e| e == "rhai")) {
+            // Any note may use the module, directly or through another one.
+            crate::module_providers::use_modules_in(&config.source.input.resolve());
+            needs_full_rescan = true;
+        }
         for path in changed {
             let known = cache.contains_key(&path);
             if path.is_file() {
