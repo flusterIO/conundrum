@@ -8,6 +8,7 @@ pub mod logic_state;
 pub mod physical_constants;
 #[rustfmt::skip]
 pub mod physical_constants_generated;
+pub(crate) mod rhai_latex;
 pub mod rhai_value_format;
 #[cfg(test)]
 mod module_import_tests;

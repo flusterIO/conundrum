@@ -30,14 +30,12 @@ async fn runs_conundrum() {
     assert!(!res.dictionary_entries.is_empty(),
             "Finds a dictionary entry when one is present and appends it to the return data.");
 
-    assert!(res.content.contains("<DictionaryEntry"), "Conundrum parses DictionaryEntry components");
-    assert!(res.content.contains("<NoteLink"), "Conundrum parses NoteLink components");
-    assert!(res.content.contains("<FlusterCitation"), "Conundrum parses FlusterCitation components");
-    assert!(res.content.contains("<AutoInsertedTag"), "Conundrum parses AutoInsertedTag components");
+    assert!(res.content.contains("cdrm-dict-entry"), "Conundrum parses DictionaryEntry components");
+    assert!(res.content.contains("<cdrm-note-link>"), "Conundrum parses NoteLink components");
+    assert!(res.content.contains("data-cdrm-cit-key=\"myCitation\""), "Conundrum parses FlusterCitation components");
+    assert!(res.content.contains("data-cdrm-tag-body"), "Conundrum parses AutoInsertedTag components");
 
-    assert!(res.content
-               .contains(&format!("<{}", &AutoInsertedComponentName::FlusterAiParsePendingContainer.to_string())),
-            "Conundrum parses Ai Parsing Request components");
+    assert!(res.content.contains("Can you help me summarize this note please?"), "Conundrum shows AI requests");
 
     assert!(res.outgoing_links.iter().any(|x| x.link_to_note_id == "testNoteId"), "Finds nested outgoing links.");
 
@@ -48,73 +46,23 @@ async fn runs_conundrum() {
 
 #[tokio::test]
 async fn conundrum_parses_documentation_requests() {
-    for name in EmbeddableComponentName::iter() {
-        let short_test_content = format!("# My markdown\n\n{}?", name);
-        let full_test_content = format!("# My markdown\n\n{}??", name);
-
-        let short_opts = ParseConundrumOptions { note_id: None,
-                                                 content: short_test_content,
-                                                 modifiers: Vec::new(),
-                                                 hide_components: Vec::new(),
-                                                 ..Default::default() };
-
-        let short_res = run_conundrum(short_opts).expect("Returns a vald result when a valid input was provided.");
-
-        let full_opts = ParseConundrumOptions { note_id: None,
-                                                content: full_test_content,
-                                                modifiers: Vec::new(),
-                                                hide_components: Vec::new(),
-                                                ..Default::default() };
-
-        let full_res = run_conundrum(full_opts).expect("Returns a vald result when a valid input was provided.");
-
-        if name != EmbeddableComponentName::Emoji {
-            // Emoji docs are stored in the core
-            // documentation, not with components.
-            assert!(short_res.content
-                         .contains(&format!("<InContentDocumentationContainer componentName=\"{}\" format=\"short\">",
-                                            name.to_component_id())),
-                "Conundrum parses the proper 'short' documentation request for {}.",
-                name);
-
-            assert!(full_res.content
-                            .contains(&format!("<InContentDocumentationContainer componentName=\"{}\" format=\"full\">",
-                                               name.to_component_id())),
-                    "Conundrum parses the proper 'full' documentation request for {}.",
-                    name);
+    let names = EmbeddableComponentName::iter().map(|name| name.to_string())
+                                               .chain(InContentDocumentationId::iter().map(|id| id.to_string()));
+    let requests = std::sync::Mutex::new(names.flat_map(|name| [format!("{name}?"), format!("{name}??")]));
+    let next = || requests.lock().unwrap().next();
+    // Each compiles a page of help, about a second in a debug build, so they share the cores.
+    std::thread::scope(|scope| {
+        for _ in 0..std::thread::available_parallelism().map_or(4, |n| n.get()) {
+            scope.spawn(|| {
+                     while let Some(request) = next() {
+                         let page = run_conundrum(ParseConundrumOptions { content: format!("# My markdown\n\n{request}"),
+                                                                          ..Default::default() })
+                                    .unwrap_or_else(|e| panic!("`{request}` compiles: {e:?}"))
+                                    .content;
+                         // The help is a whole page of its own inside this one. Without it there's one container.
+                         assert_eq!(page.matches("cdrm-body-container").count(), 2, "`{request}` shows its help");
+                     }
+                 });
         }
-    }
-
-    for id in InContentDocumentationId::iter() {
-        let short_test_content = format!("# My markdown\n\n{}?", id);
-        let full_test_content = format!("# My markdown\n\n{}??", id);
-
-        let short_opts = ParseConundrumOptions { note_id: None,
-                                                 content: short_test_content,
-                                                 modifiers: Vec::new(),
-                                                 hide_components: Vec::new(),
-                                                 ..Default::default() };
-
-        let short_res = run_conundrum(short_opts).expect("Returns a vald result when a valid input was provided.");
-
-        let full_opts = ParseConundrumOptions { note_id: None,
-                                                content: full_test_content,
-                                                modifiers: Vec::new(),
-                                                hide_components: Vec::new(),
-                                                ..Default::default() };
-
-        let full_res = run_conundrum(full_opts).expect("Returns a vald result when a valid input was provided.");
-
-        assert!(short_res.content
-                         .contains(&format!("<InContentDocumentationContainer inContentId=\"{}\" format=\"short\">",
-                                            id)),
-                "Conundrum parses the proper 'short' documentation request for {}.",
-                id);
-
-        assert!(full_res.content
-                        .contains(&format!("<InContentDocumentationContainer inContentId=\"{}\" format=\"full\">",
-                                           id)),
-                "Conundrum parses the proper 'full' documentation request for {}.",
-                id);
-    }
+    });
 }

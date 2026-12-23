@@ -1,6 +1,9 @@
-use crate::output::parsing_result::mdx_parsing_result::MdxParsingResult;
+use crate::{
+    output::parsing_result::mdx_parsing_result::MdxParsingResult,
+    parsers::markdown::code_block::general::highlight_lines::highlight_lines,
+};
 use scraper::{Html, Selector};
-use syntect::{highlighting::Style, util::as_24_bit_terminal_escaped};
+use syntect::util::as_24_bit_terminal_escaped;
 
 /// A simple utilty struct that does absolutely nothing for now. Will be more
 /// useful when I get back on wifi and can install some html utils.
@@ -23,11 +26,8 @@ impl TestResult {
         let ss = assets.get_syntax_set().expect("Gets syntaxes.");
         let s = ss.find_syntax_by_name("HTML").unwrap();
         let t = assets.get_theme("dracula");
-        let mut x = syntect::easy::HighlightLines::new(s, t);
-        for l in self.0.content.lines() {
-            let z: Vec<(Style, &str)> = x.highlight(l, ss);
-            let escaped = as_24_bit_terminal_escaped(&z, true);
-            println!("{}", escaped);
+        for line in highlight_lines(&self.0.content, ss, s, t).expect("Highlights the page.") {
+            print!("{}", as_24_bit_terminal_escaped(&line, true));
         }
     }
 }

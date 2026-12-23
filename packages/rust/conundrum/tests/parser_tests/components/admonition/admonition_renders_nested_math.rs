@@ -29,6 +29,6 @@ $$
         ..Default::default()
         }).expect("Returns a vald result when a valid input was provided.");
 
-        assert_snapshot!(res.content)
+        assert_snapshot!(crate::parser_tests::stable_math::stable_math(&res.content))
     }
 }

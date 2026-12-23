@@ -3,24 +3,21 @@ source: packages/rust/conundrum/tests/parser_tests/components/grid/parses_grid_c
 expression: res.content
 ---
 
-<Grid
-    columns={2}
+<div class="cdrm-body-container @container/mdx @container/cdrm w-full h-fit [&>p]:my-3">
+<div class="cdrm-grid grid w-full p-4 my-6 grid-cols-1 @[0px]/mdx:grid-cols-2 @[320px]/mdx:grid-cols-2 @[480px]/mdx:grid-cols-2 @[640px]/mdx:grid-cols-2 @[768px]/mdx:grid-cols-2 @[896px]/mdx:grid-cols-2 @[1024px]/mdx:grid-cols-2 @[0px]/mdx:grid-cols-2 @[1080px]/mdx:grid-cols-2"
+style=" --cdrmx-columns: 2;"
+>
 
-<AutoInsertedBlockQuote>
-
-</AutoInsertedBlockQuote>
-<Container
-
-card>
+<div class="">
 
    Container 1
-
-</Container>
-<Container
-
-card>
+</div>
+<div class="">
 
    Container 2
+</div>
 
-</Container>
-</Grid>
+</div>
+        
+
+</div>

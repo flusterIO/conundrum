@@ -6,3 +6,4 @@ pub mod markdown;
 pub mod math;
 pub mod paragraph;
 pub mod lists;
+pub mod stable_math;

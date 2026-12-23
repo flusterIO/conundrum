@@ -1,6 +1,5 @@
 ---
 source: packages/rust/conundrum/tests/parser_tests/lists/unordered_checkbox/simple_unordered_checkbox_list.rs
-assertion_line: 26
 expression: res.content
 ---
 
@@ -11,7 +10,7 @@ expression: res.content
 <li class="cdrm-task-list w-full [&>*]:inline bg-fd-card text-fd-card-foreground p-2 border rounded [&>.cdrm-task-list]:border-none [&>.cdrm-task-list]:bg-transparent! my-1 grid grid-cols-[auto_1fr] gap-x-2">
 <div class="w-fit flex flex-col justify-start items-start py-1">
 <span
-data-task-status=&#34;complete&#34;
+data-task-status="complete"
 type="checkbox"
 class="w-4 h-4 rounded-sm border shadow focus-visible:outline-none focus-visible:ring-1 flex! flex-col justify-center items-center text-sm place-self-center [&>*]:leading-none font-lucide text-[10px] bg-primary! text-primary-foreground! [&#38;_*]:text-primary-foreground!"
 >
@@ -20,7 +19,7 @@ class="w-4 h-4 rounded-sm border shadow focus-visible:outline-none focus-visible
 </div>
 <div class="w-full flex flex-col justify-start items-start">
 <div>
- Built-in Snippets for every component
+Built-in Snippets for every component
 </div>
 <div class="prose-sm [&>p]:mt-2">
   <ul class="w-full my-4 max-w-[1080px] list-inside">
@@ -28,14 +27,14 @@ class="w-4 h-4 rounded-sm border shadow focus-visible:outline-none focus-visible
 
 <li class="cdrm-task-list w-full [&>*]:inline bg-fd-card text-fd-card-foreground p-2 border rounded [&>.cdrm-task-list]:border-none [&>.cdrm-task-list]:bg-transparent! my-1 grid grid-cols-[auto_1fr] gap-x-2">
 <span
-data-task-status=&#34;complete&#34;
+data-task-status="complete"
 type="checkbox"
 class="w-4 h-4 rounded-sm border shadow focus-visible:outline-none focus-visible:ring-1 flex! flex-col justify-center items-center text-sm place-self-center font-lucide text-[10px] bg-primary! text-primary-foreground! [&#38;_*]:text-primary-foreground!"
 >
 
 </span>
 <span>
- Context aware snippets (Math snippets that only appear where math is available, etc.)
+Context aware snippets (Math snippets that only appear where math is available, etc.)
 </span>
 </li>
 
@@ -50,7 +49,7 @@ class="w-4 h-4 rounded-sm border shadow focus-visible:outline-none focus-visible
 <li class="cdrm-task-list w-full [&>*]:inline bg-fd-card text-fd-card-foreground p-2 border rounded [&>.cdrm-task-list]:border-none [&>.cdrm-task-list]:bg-transparent! my-1 grid grid-cols-[auto_1fr] gap-x-2">
 <div class="w-fit flex flex-col justify-start items-start py-1">
 <span
-data-task-status=&#34;complete&#34;
+data-task-status="complete"
 type="checkbox"
 class="w-4 h-4 rounded-sm border shadow focus-visible:outline-none focus-visible:ring-1 flex! flex-col justify-center items-center text-sm place-self-center [&>*]:leading-none font-lucide text-[10px] bg-primary! text-primary-foreground! [&#38;_*]:text-primary-foreground!"
 >
@@ -59,7 +58,7 @@ class="w-4 h-4 rounded-sm border shadow focus-visible:outline-none focus-visible
 </div>
 <div class="w-full flex flex-col justify-start items-start">
 <div>
- Syntax highlighting
+Syntax highlighting
 </div>
 <div class="prose-sm [&>p]:mt-2">
   <ul class="w-full my-4 max-w-[1080px] list-disc list-inside">
@@ -79,14 +78,14 @@ This actually currently uses the mdx syntax highlighter. Because mdx and conundr
 
 <li class="cdrm-task-list w-full [&>*]:inline bg-fd-card text-fd-card-foreground p-2 border rounded [&>.cdrm-task-list]:border-none [&>.cdrm-task-list]:bg-transparent! my-1 grid grid-cols-[auto_1fr] gap-x-2">
 <span
-data-task-status=&#34;complete&#34;
+data-task-status="complete"
 type="checkbox"
 class="w-4 h-4 rounded-sm border shadow focus-visible:outline-none focus-visible:ring-1 flex! flex-col justify-center items-center text-sm place-self-center font-lucide text-[10px] bg-primary! text-primary-foreground! [&#38;_*]:text-primary-foreground!"
 >
 
 </span>
 <span>
- Embedded documentation, available completely offline built directly into the language itself.
+Embedded documentation, available completely offline built directly into the language itself.
 </span>
 </li>
 
@@ -95,7 +94,7 @@ class="w-4 h-4 rounded-sm border shadow focus-visible:outline-none focus-visible
 <li class="cdrm-task-list w-full [&>*]:inline bg-fd-card text-fd-card-foreground p-2 border rounded [&>.cdrm-task-list]:border-none [&>.cdrm-task-list]:bg-transparent! my-1 grid grid-cols-[auto_1fr] gap-x-2">
 <div class="w-fit flex flex-col justify-start items-start py-1">
 <span
-data-task-status=&#34;incomplete&#34;
+data-task-status="incomplete"
 type="checkbox"
 class="w-4 h-4 rounded-sm border shadow focus-visible:outline-none focus-visible:ring-1 flex! flex-col justify-center items-center text-sm place-self-center [&>*]:leading-none font-lucide text-[10px] border bg-muted"
 >
@@ -104,7 +103,7 @@ class="w-4 h-4 rounded-sm border shadow focus-visible:outline-none focus-visible
 </div>
 <div class="w-full flex flex-col justify-start items-start">
 <div>
- LSP driven intellisense.
+LSP driven intellisense.
 </div>
 <div class="prose-sm [&>p]:mt-2">
   <ul class="w-full my-4 max-w-[1080px] list-disc list-inside">

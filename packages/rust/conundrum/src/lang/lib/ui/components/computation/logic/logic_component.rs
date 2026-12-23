@@ -232,7 +232,7 @@ impl LogicComponent {
             Some(Ok(content)) => html += &format!(r#"<div class="cdrm-logic-rendered mt-2">{}</div>"#, content),
             Some(Err(problem)) => {
                 html += &format!(
-                    r#"<div class="cdrm-logic-error font-mono text-sm rounded-md border border-destructive text-destructive px-4 py-3 mt-2 whitespace-pre-wrap">{}</div>"#,
+                    r#"<div class="cdrm-logic-error font-mono text-sm rounded-md border border-destructive text-destructive px-4 py-3 mt-2 whitespace-pre-wrap overflow-x-auto">{}</div>"#,
                     escape_html(&problem)
                 )
             }
@@ -240,7 +240,7 @@ impl LogicComponent {
         }
         if let Some(error) = &outcome.error {
             html += &format!(
-                r#"<div class="cdrm-logic-error font-mono text-sm rounded-md border border-destructive text-destructive px-4 py-3 mt-2 whitespace-pre-wrap">{}</div>"#,
+                r#"<div class="cdrm-logic-error font-mono text-sm rounded-md border border-destructive text-destructive px-4 py-3 mt-2 whitespace-pre-wrap overflow-x-auto">{}</div>"#,
                 escape_html(error)
             );
         }
@@ -252,7 +252,7 @@ impl LogicComponent {
             format!(r#"<span class="cdrm-logic-error text-destructive">⚠ {}</span>"#, escape_html(message))
         } else {
             format!(
-                r#"<div class="cdrm-logic-error not-prose font-mono text-sm rounded-md border border-destructive text-destructive px-4 py-3 my-4 whitespace-pre-wrap">{}</div>"#,
+                r#"<div class="cdrm-logic-error not-prose font-mono text-sm rounded-md border border-destructive text-destructive px-4 py-3 my-4 whitespace-pre-wrap overflow-x-auto">{}</div>"#,
                 escape_html(message)
             )
         }

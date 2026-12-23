@@ -46,6 +46,7 @@ use crate::{
                 model3d::model_component::ModelComponent,
                 paper::paper_component::PaperComponent,
                 pdf::pdf_component::PdfComponent,
+                qr_code::qr_code_component::QrCodeComponent,
                 video::{
                     local_video::local_video_component::LocalVideoComponent,
                     youtube::youtube_component::YoutubeComponent,
@@ -182,6 +183,10 @@ lazy_static! {
         m.insert(EmbeddableComponentId::Pdf.to_string(),
                  Box::new(|props, children, state| {
                      PdfComponent::from_props(props, children, state).map(ConundrumComponentType::Pdf)
+                 }));
+        m.insert(EmbeddableComponentId::QrCode.to_string(),
+                 Box::new(|props, children, state| {
+                     QrCodeComponent::from_props(props, children, state).map(ConundrumComponentType::QrCode)
                  }));
         m.insert(EmbeddableComponentId::Network.to_string(),
                  Box::new(|props, children, state| {

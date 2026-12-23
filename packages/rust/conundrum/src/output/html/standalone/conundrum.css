@@ -2362,6 +2362,9 @@
   .no-underline {
     text-decoration-line: none;
   }
+  .overline {
+    text-decoration-line: overline;
+  }
   .underline {
     text-decoration-line: underline;
   }
@@ -2466,6 +2469,10 @@
     @supports (color: color-mix(in lab, red, red)) {
       --tw-inset-shadow-color: color-mix(in oklab, currentcolor var(--tw-inset-shadow-alpha), transparent);
     }
+  }
+  .outline {
+    outline-style: var(--tw-outline-style);
+    outline-width: 1px;
   }
   .filter {
     filter: var(--tw-blur,) var(--tw-brightness,) var(--tw-contrast,) var(--tw-grayscale,) var(--tw-hue-rotate,) var(--tw-invert,) var(--tw-saturate,) var(--tw-sepia,) var(--tw-drop-shadow,);
@@ -3753,15 +3760,15 @@
     font-size: 0.75rem;
     line-height: 1.3;
   }
-  & :where(cdrmx-slide > :is(cdrm-image, .cdrm-grid):only-child) {
+  & :where(cdrmx-slide > :is(cdrm-image, .cdrm-image, .cdrm-grid):only-child) {
     --cdrmx-media-max-height: var(--cdrmx-content-height);
   }
-  & cdrmx-slide > .cdrm-image-figure:only-child, & cdrmx-slide > cdrm-image:not(.cdrm-image-figure):only-child > .cdrm-image, & .cdrm-grid > .cdrm-image-figure, & .cdrm-grid > cdrm-image:not(.cdrm-image-figure) > .cdrm-image {
+  & cdrmx-slide > .cdrm-image-figure:only-child, & cdrmx-slide > cdrm-image:not(.cdrm-image-figure):only-child > .cdrm-image, & cdrmx-slide > .cdrm-image:only-child, & .cdrm-grid > .cdrm-image-figure, & .cdrm-grid > cdrm-image:not(.cdrm-image-figure) > .cdrm-image, & .cdrm-grid > .cdrm-image {
     &:not(.cdrm-sidebar, .cdrm-float-left, .cdrm-float-right) {
       margin-inline: auto;
     }
   }
-  & .cdrm-grid > .cdrm-image-figure, & .cdrm-grid > cdrm-image > .cdrm-image, & .cdrm-grid > * > .cdrm-image-figure:only-child, & .cdrm-grid > * > cdrm-image:only-child > .cdrm-image {
+  & .cdrm-grid > .cdrm-image-figure, & .cdrm-grid > cdrm-image > .cdrm-image, & .cdrm-grid > .cdrm-image, & .cdrm-grid > * > .cdrm-image-figure:only-child, & .cdrm-grid > * > cdrm-image:only-child > .cdrm-image, & .cdrm-grid > * > .cdrm-image:only-child {
     margin-block: 0;
   }
   & .cdrm-sidebar {
@@ -4338,6 +4345,11 @@ p {
   inherits: false;
   initial-value: 0 0 #0000;
 }
+@property --tw-outline-style {
+  syntax: "*";
+  inherits: false;
+  initial-value: solid;
+}
 @property --tw-blur {
   syntax: "*";
   inherits: false;
@@ -4436,6 +4448,7 @@ p {
       --tw-ring-offset-width: 0px;
       --tw-ring-offset-color: #fff;
       --tw-ring-offset-shadow: 0 0 #0000;
+      --tw-outline-style: solid;
       --tw-blur: initial;
       --tw-brightness: initial;
       --tw-contrast: initial;

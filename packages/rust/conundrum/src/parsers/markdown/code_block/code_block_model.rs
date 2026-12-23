@@ -404,15 +404,8 @@ impl ConundrumParser<ParsedCodeBlockVariant> for GeneralCodeBlock {
                 };
                 let child_ems = parse_elements(&mut nested_input)?;
 
-                let _term = props.ok_or_else(|| {
-                ErrMode::Cut(
-                    ConundrumErrorVariant::InvalidComponentProperty { 
-                        component: crate::output::general::component_constants::any_component_id::AnyComponentName::AutoInserted(AutoInsertedComponentName::AutoInsertedCodeBlock),
-                    key: "term".to_string(), expected: "String".to_string(), received: "Nothing".to_string() }
-                )
-            })
-            .map_err(|_| {
-                        ErrMode::Cut(ConundrumErrorVariant::InternalParserError(ConundrumError::from_msg_and_details(
+                let _term = props.and_then(|p| p.get_string("term", None).ok()).ok_or_else(|| {
+                    ErrMode::Cut(ConundrumErrorVariant::InternalParserError(ConundrumError::from_msg_and_details(
                 "Invalid dictionary entry",
                 r#"Each dictionary entry requires a 'term' property, defined after two `--` characters:
 
@@ -422,8 +415,7 @@ A derivative is...
 ```
 ````"#,
             )))
-                    })?
-            .get_string("term", Some("Failed to gather 'term' property required for all dictionary entries.")).map_err(ErrMode::Cut)?;
+                })?;
 
 
                 let mut title_input = ConundrumInput {

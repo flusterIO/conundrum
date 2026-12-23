@@ -142,6 +142,50 @@ fn every_broken_block_shows_its_own_error() {
 }
 
 #[test]
+fn math_values_go_into_an_equation() {
+    let setup = "import \"linear_algebra\" as la;\nimport \"stats\" as stats;\n";
+    for value in ["la::matrix([[1, 2], [3, 4]])",
+                  "stats::normal(0, 2)",
+                  "stats::student_t(4)",
+                  "stats::chi_squared(3)",
+                  "stats::f(2, 10)",
+                  "stats::binomial(10, 0.5)",
+                  "stats::poisson(4)",
+                  "stats::linear_regression([1, 2, 3], [2, 4, 7])",
+                  "expr(\"x^2 - 4\").solve(\"x\")",
+                  "expr(\"x^2\").lambdify()",
+                  "6.02e23"]
+    {
+        let html = html(&format!("<Logic>\n{setup}let m = {value};\ncdrm(`$$\n\\mathbf{{A}} = ${{m.latex()}}\n$$`)\n</Logic>\n"));
+        assert!(html.contains("cdrm-logic-rendered") && html.contains("katex") && html.contains("mathbf"), "{value}: {html}");
+        assert!(!html.contains("cdrm-logic-error") && !html.contains("katex-error"), "{value}: {html}");
+    }
+}
+
+#[test]
+fn physics_works_across_a_note() {
+    let note = "<Logic>\nimport \"classical_physics\" as physics;\nimport \"relativistic_physics\" as rel;\nlet v = sym(\"v\");\n</Logic>\n\n\
+                <Logic>\nphysics::kinetic_energy(1, 3)\n</Logic>\n\n\
+                <Logic>\ncdrm(`$$ \\gamma = ${rel::lorentz_factor(v).latex()} $$`)\n</Logic>\n\n\
+                <LinePlot y={(t) => physics::projectile_position(20, PI() / 4, t).y} xMin={0} xMax={2.9} />\n";
+    let html = html(note);
+    assert_eq!(values_in(note)[0], "4.5");
+    assert!(html.contains("cdrm-logic-rendered") && html.contains("katex"), "{html}");
+    assert!(!html.contains("cdrm-logic-error") && !html.contains("cdrm-plot-error"), "{html}");
+
+    let error = compile("<Logic>\nimport \"relativistic_physics\" as rel;\nrel::lorentz_factor(4e8)\n</Logic>\n", ConundrumCompileTarget::Html, vec![]);
+    assert!(error.content.contains("`speed` must be slower than light"), "{}", error.content);
+}
+
+#[test]
+fn a_long_error_scrolls_in_its_own_box() {
+    let html = html("<Logic>\nimport \"a_very_long_module_name_that_does_not_exist\" as m;\n</Logic>\n");
+    let error = html.split("<div class=\"cdrm-logic-error").nth(1).expect("shows an error");
+    let classes = error.split('"').next().unwrap_or_default();
+    assert!(classes.contains("overflow-x-auto"), "{html}");
+}
+
+#[test]
 fn documentation_in_a_note_leaves_its_variables_alone() {
     let note = "<Logic>\nlet x = 1;\n</Logic>\n\nLogic??\n\n<Logic>\nx\n</Logic>\n";
     assert_eq!(values_in(note).last().map(String::as_str), Some("1"));

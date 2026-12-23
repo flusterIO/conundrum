@@ -1,6 +1,7 @@
 //! The modules Conundrum comes with. Each is made the first time a note imports it.
 
 pub mod linear_algebra;
+pub mod physics;
 pub mod reference;
 pub mod stats;
 #[cfg(not(target_arch = "wasm32"))]
@@ -12,7 +13,9 @@ use rhai::{Module, Shared};
 
 /// The names notes can import.
 pub fn builtin_names() -> &'static [&'static str] {
-    if cfg!(target_arch = "wasm32") { &["linear_algebra", "stats"] } else { &["linear_algebra", "stats", "table"] }
+    const EVERYWHERE: &[&str] = &["classical_physics", "linear_algebra", "relativistic_physics", "stats"];
+    const IN_APPS: &[&str] = &["classical_physics", "linear_algebra", "relativistic_physics", "stats", "table"];
+    if cfg!(target_arch = "wasm32") { EVERYWHERE } else { IN_APPS }
 }
 
 /// The built-in module with this name.
@@ -26,11 +29,15 @@ pub fn builtin(name: &str) -> Option<Shared<Module>> {
         return Some(module.into());
     }
     static LINEAR_ALGEBRA: LazyLock<Shared<Module>> = LazyLock::new(linear_algebra::module);
+    static CLASSICAL: LazyLock<Shared<Module>> = LazyLock::new(physics::classical::module);
+    static RELATIVISTIC: LazyLock<Shared<Module>> = LazyLock::new(physics::relativistic::module);
     static STATS: LazyLock<Shared<Module>> = LazyLock::new(stats::module);
     #[cfg(not(target_arch = "wasm32"))]
     static TABLE: LazyLock<Shared<Module>> = LazyLock::new(table::module);
     match name {
         "linear_algebra" => Some(LINEAR_ALGEBRA.clone()),
+        "classical_physics" => Some(CLASSICAL.clone()),
+        "relativistic_physics" => Some(RELATIVISTIC.clone()),
         "stats" => Some(STATS.clone()),
         #[cfg(not(target_arch = "wasm32"))]
         "table" => Some(TABLE.clone()),
@@ -47,4 +54,15 @@ pub(crate) fn shown(value: &rhai::Dynamic) -> Option<String> {
         return Some(line.to_string());
     }
     value.read_lock::<stats::distribution::Distribution>().map(|d| d.to_string())
+}
+
+/// The LaTeX of these modules' mathematical values, the same as their `latex()` gives.
+pub(crate) fn latex(value: &rhai::Dynamic) -> Option<String> {
+    if let Some(matrix) = value.read_lock::<linear_algebra::Matrix>() {
+        return Some(matrix.latex());
+    }
+    if let Some(line) = value.read_lock::<stats::Regression>() {
+        return Some(line.latex());
+    }
+    value.read_lock::<stats::distribution::Distribution>().map(|d| d.latex())
 }

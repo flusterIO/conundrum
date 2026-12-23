@@ -240,7 +240,8 @@ impl Expr {
         self.0
             .compile(&names)
             .map(|f| NumericFn { f,
-                                 vars: vars.to_vec() })
+                                 vars: vars.to_vec(),
+                                 source: self.clone() })
             .map_err(|e| MathError::from_symplex(format!("make a numeric function of {}", vars.join(", ")), e))
     }
 
@@ -276,6 +277,8 @@ impl PartialEq for Expr {
 pub struct NumericFn {
     f: CompiledFn,
     vars: Vec<String>,
+    /// What it was made from.
+    source: Expr,
 }
 
 impl NumericFn {
@@ -285,6 +288,11 @@ impl NumericFn {
 
     pub fn arity(&self) -> usize {
         self.vars.len()
+    }
+
+    /// LaTeX for the expression the function computes.
+    pub fn latex(&self) -> String {
+        self.source.latex()
     }
 
     fn operation(&self) -> String {

@@ -106,6 +106,9 @@ pub enum EmbeddableComponentName {
     #[serde(rename = "PDF")]
     #[strum(to_string = "PDF")]
     Pdf,
+    #[serde(rename = "QRCode")]
+    #[strum(to_string = "QRCode")]
+    QrCode,
     #[serde(rename = "Network")]
     #[strum(to_string = "Network")]
     Network,
@@ -198,6 +201,7 @@ impl EmbeddableComponentName {
             EmbeddableComponentName::Model => EmbeddableComponentId::Model,
             EmbeddableComponentName::Paper => EmbeddableComponentId::Paper,
             EmbeddableComponentName::Pdf => EmbeddableComponentId::Pdf,
+            EmbeddableComponentName::QrCode => EmbeddableComponentId::QrCode,
             EmbeddableComponentName::Network => EmbeddableComponentId::Network,
             EmbeddableComponentName::KanbanBoard => EmbeddableComponentId::KanbanBoard,
             EmbeddableComponentName::KanbanList => EmbeddableComponentId::KanbanList,

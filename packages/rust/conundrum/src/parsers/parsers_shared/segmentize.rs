@@ -248,11 +248,6 @@ pub fn until_paragraph_breaking_element<'a>(input: &mut ConundrumInput<'a>)
                                                                                            }).map(ParsedElement::ReactComponentSelfClosing),
                                                                                    )).parse_next(x)
                                                                                },
-                                                                               "\\" => |x: &mut ConundrumInput<'a>| {
-                                                                                   (take(1usize).void(),take(1usize)).map(|(_, c): (_, &str)| {
-                                                                                       ParsedElement::Text(c.to_string())
-                                                                                   }).parse_next(x)
-                                                                               },
                                                                                " " => |x: &mut ConundrumInput<'a>| {
                                                                                    literal("  \n").map(|_| {
                                                                                        ParsedElement::Text(String::from(""))

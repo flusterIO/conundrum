@@ -171,6 +171,10 @@ pub struct KanbanCardInput {
     pub title: String,
     pub body: String,
     pub due_date: Option<DateTime>,
+    /// Whether `due_date` is a moment. Otherwise it's a day, and its time means nothing.
+    pub due_has_time: Option<bool>,
+    /// Whether the host may show the due date in the user's calendar. Left out, it stays as it was.
+    pub show_in_calendar: Option<bool>,
     pub tags: Vec<String>,
     pub topic: Option<String>,
     pub subject: Option<String>,

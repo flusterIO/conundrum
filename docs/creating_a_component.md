@@ -26,6 +26,7 @@ Paths are relative to this repository. `core/` is short for `packages/rust/conun
 
 - [ ] `core/src/parsers/react/components.rs`: insert its id and `from_props`. The compiler doesn't catch this one.
 - [ ] `core/src/parsers/react/conundrum_component.rs`: add it to `ConundrumComponentType`, then to `component_is_block_level` and each output's `match` **(compiler)**.
+- [ ] `core/src/output/typst/typst_target.rs`: how it prints in a PDF **(compiler)**. It should look like part of an ordinary academic paper: black text, no cards or icons. Call a function in `core/src/embedded/typst/conundrum.typ`, adding one if none fits, and pass text through `escape`. If only the web page can draw it, use `picture`, which prints a labeled box until the host supplies the image. Add it to `every_kind_of_element_can_be_typeset` in `typst_tests.rs`.
 
 ## 4. Web component, only if it needs one
 

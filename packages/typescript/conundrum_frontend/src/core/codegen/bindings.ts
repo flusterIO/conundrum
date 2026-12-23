@@ -50,13 +50,77 @@ export type AiSerializationRequestPhase1 = { parsing_result: GeneralCodeBlock }
  */
 export type AnyComponentKey = { tag: "AutoInserted"; content: AutoInsertedComponentName } | { tag: "Embeddable"; content: EmbeddableComponentId } | { tag: "General"; content: WebGlueCodeGeneralFiles } | { tag: "Docs"; content: DocumentationComponentName } | { tag: "Markdown"; content: MarkdownElementGlueKey }
 
+/**
+ * One asset a note uses, by the id the note refers to it with. Hosts use these to find a note's
+ * assets, for example to bundle a note with them when it's shared.
+ */
+export type AssetReferenceResult = { asset_type: AssetType; 
+/**
+ * The asset's id (or, for images, its library name or path) as the note writes it.
+ */
+id: string }
+
+/**
+ * The kinds of asset a note can embed from the host's library.
+ */
+export type AssetType = 
+/**
+ * A recording: the `Audio` component and `audio:` links.
+ */
+"Audio" | 
+/**
+ * A library image: the `Image` component with a library name or path as its `src`.
+ */
+"Image" | 
+/**
+ * A library video: the `Video` component by id, and `video:` links.
+ */
+"Video" | 
+/**
+ * A 3D model: the `Model` component.
+ */
+"Model" | 
+/**
+ * A dataset: `<Table data="…">` and the plots' `data="…"`.
+ */
+"Dataset" | 
+/**
+ * A PDF, one page of which is shown as an image: the `PDF` component.
+ */
+"Pdf"
+
 export type AutoInsertedComponentName = "NoteLink" | "AutoInsertedTag" | "FlusterCitation" | "DictionaryEntry" | "FlusterAiParsePendingContainer" | "AutoInsertedHeading" | "AutoInsertedCodeBlock" | "AutoInsertedBlockQuote" | "AutoInsertedMathBlock" | "AutoInsertedMarkdownLink" | "AutoInsertedMarkdownParagraph"
+
+/**
+ * What a host needs to show a note's presentation: whether the note is shown as one, and where
+ * each slide starts, so an editor can show the slide under its cursor.
+ */
+export type CDRMXPresentationResult = { 
+/**
+ * True when the note is a presentation: a `.cdrmx` file, or front matter with
+ * `presentationMode: true`. Show it in the presentation view instead of the preview.
+ */
+presentation_mode: boolean; 
+/**
+ * The zero based line, in the whole source with its front matter, each slide of the note's
+ * first presentation starts at.
+ */
+slide_lines: number[] }
 
 export type CaseInsensitiveString = string
 
 export type CdrmContent = string
 
-export type ConundrumCompileTarget = "jsx" | "html" | "markdown" | "text" | "mdx" | "math_svg"
+export type ConundrumCompileTarget = "jsx" | "html" | "markdown" | "text" | "mdx" | "math_svg" | 
+/**
+ * Text styled with ANSI escape codes, for printing in a terminal. Math stays as LaTeX, and
+ * plots and diagrams are drawn with text.
+ */
+"terminal" | 
+/**
+ * [Typst](https://typst.app) source, for making a PDF (`output::typst`).
+ */
+"typst"
 
 export type ConundrumError = { 
 /**
@@ -141,7 +205,20 @@ export type ConundrumModifier = "HideEmojis" |
  * all have the proper listeners applied. So far it comes out to only about
  * 200 lines of javascript.
  */
-"EmbedJavascript"
+"EmbedJavascript" | 
+/**
+ * Render `Model` components with Apple's HTML `<model>` element, which shows the model in 3D
+ * in the page. Set it only where the page will be shown by a browser that supports it:
+ * Safari 27 (WebKit on iOS, iPadOS and macOS 27) and Safari on visionOS. Without it, a model
+ * is shown as its picture (the host's thumbnail), which opens the host's 3D viewer.
+ */
+"UseAppleModelElement" | 
+/**
+ * Compile the note as a presentation, as if its front matter set `presentationMode: true`.
+ * Set it for `.cdrmx` files, which are always presentations. A note without a
+ * `<CDRMXPresentation>` becomes one, split into slides at lines that are exactly `---`.
+ */
+"PresentationMode"
 
 /**
  * # DBTableDescription
@@ -164,7 +241,7 @@ export type DOMId = string
 
 export type DatabaseId = string
 
-export type DatabaseTable = "ecosystem_log" | "tag" | "topic" | "subject" | "cdrm" | "html" | "pdf" | "notebook" | "front_matter" | "typst" | "user_workspace" | "workspace_path" | "qa_pair" | "chat_conversation" | "agent_message" | "system_prompt_message" | "user_message" | "reasoning_block" | "tool_execution" | "academic_res_metric" | "bib_entry" | "auto_taggable" | "milestone" | "assignment" | "assignment_tag" | "assignment_topic" | "assignment_subject" | "agent_description" | "git_repository" | "keyboard_shortcut" | "ecosystem_setting" | "long_term_goal" | "short_term_goal" | "alarm" | "street_address" | "phone_contact" | 
+export type DatabaseTable = "ecosystem_log" | "application_theme" | "tag" | "topic" | "subject" | "cdrm" | "html" | "pdf" | "notebook" | "front_matter" | "typst" | "user_workspace" | "workspace_path" | "qa_pair" | "chat_conversation" | "agent_message" | "system_prompt_message" | "user_message" | "reasoning_block" | "tool_execution" | "academic_res_metric" | "bib_entry" | "auto_taggable" | "milestone" | "assignment" | "assignment_tag" | "assignment_topic" | "assignment_subject" | "agent_description" | "git_repository" | "keyboard_shortcut" | "ecosystem_setting" | "long_term_goal" | "short_term_goal" | "alarm" | "street_address" | "phone_contact" | 
 /**
  * --- 'Joining' tables ---
  */
@@ -178,6 +255,9 @@ export type DatabaseTable = "ecosystem_log" | "tag" | "topic" | "subject" | "cdr
  * # DateTime
  * 
  * A simple wrapper around a UTC timestamp in milliseconds.
+ * 
+ * Available in every build, since components like `KanbanCard` use it. Only its database parts
+ * need the `db` feature.
  */
 export type DateTime = string
 
@@ -188,7 +268,7 @@ export type DictionaryEntryResult = { label: string; body: string }
 
 export type DocumentSpan = { start: number; end: number }
 
-export type DocumentationComponentName = "InContentDocumentationContainer" | "InContentDocsEmphasisTypeList" | "InContentDocsHighlightDemo" | "InContentDocsUnderlineDemo" | "AutoInsertedNestedEmojiDocumentation"
+export type DocumentationComponentName = "InContentDocumentationContainer" | "InContentDocsEmphasisTypeList" | "InContentDocsHighlightDemo" | "InContentDocsUnderlineDemo" | "AutoInsertedNestedEmojiDocumentation" | "AutoInsertedNestedIconDocumentation"
 
 /**
  * # TODO
@@ -205,9 +285,13 @@ export type EcosystemLogSeverity = "success" | "information" | "warning" | "erro
 /**
  * From typescript to swift.
  */
-export type EmbeddableComponentId = "toc" | "admonition" | "highlight" | "underline" | "color" | "quote" | "card" | "grid" | "util-container" | "image" | "hr-with-children" | "embeddable-hint-component" | "emoji-component" | "tab-group" | "tab-group-tab" | "equation-reference" | "youtube" | "video"
+export type EmbeddableComponentId = "toc" | "admonition" | "highlight" | "underline" | "color" | "quote" | "card" | "grid" | "util-container" | "image" | "hr-with-children" | "embeddable-hint-component" | "emoji-component" | "tab-group" | "tab-group-tab" | "equation-reference" | "youtube" | "video" | "audio" | "model" | "paper" | "pdf" | "qr-code" | "network" | "kanban-board" | "kanban-list" | "kanban-card" | "logic" | "table" | "figure-reference" | "line-plot" | "scatter-plot" | "bar-chart" | "pie-chart" | "line-plot-3d" | "scatter-plot-3d" | "surface-plot" | "cdrmx-presentation" | "cdrmx-slide"
 
-export type EmbeddableComponentName = "Toc" | "Admonition" | "Hl" | "Highlight" | "Ul" | "Underline" | "Color" | "Card" | "Grid" | "Container" | "Hr" | "Hint" | "Quote" | "Emoji" | "EqRef" | "Tabs" | "Tab" | "Image" | "Youtube" | "Video"
+export type EmbeddableComponentName = "Toc" | "Admonition" | "Hl" | "Highlight" | "Ul" | "Underline" | "Color" | "Card" | "Grid" | "Container" | "Hr" | "Hint" | "Quote" | "Emoji" | "EqRef" | "Tabs" | "Tab" | "Image" | "Youtube" | "Video" | "Audio" | "Model" | "Paper" | "PDF" | "QRCode" | "Network" | "KanbanBoard" | "KanbanList" | "KanbanCard" | "Logic" | "Table" | 
+/**
+ * The original name of `LinePlot`.
+ */
+"Plot" | "FigRef" | "LinePlot" | "ScatterPlot" | "BarChart" | "PieChart" | "LinePlot3D" | "ScatterPlot3D" | "SurfacePlot" | "CDRMXPresentation" | "CDRMXSlide"
 
 export type FlashcardValue = { Float: number } | { Int: number } | { Text: string }
 
@@ -215,7 +299,7 @@ export type FlashcardValue = { Float: number } | { Int: number } | { Text: strin
  * ## TODO
  * - [ ] Add a meta field that can collect arbitrary front-matter.
  */
-export type FrontMatterResult = { ignored_parsers: string[]; title: string | null; user_defined_id: string | null; file_path: string | null; topic: string | null; subject: string | null; summary: string | null }
+export type FrontMatterResult = { ignored_parsers: string[]; title: string | null; user_defined_id: string | null; file_path: string | null; topic: string | null; subject: string | null; summary: string | null; presentation_mode: boolean | null }
 
 export type GeneralCodeBlock = { language: SupportedCodeBlockSyntax; meta_data: string | null; depth: number; content: string; full_match: string; id: DOMId }
 
@@ -261,7 +345,11 @@ export type PaginationParams = { per_page: number; page: number }
  * All string representations must match the file type, without the leading
  * period.
  */
-export type ParsableFileType = "cdrm" | "md" | "mdx" | "typst" | "npy" | "ipynb" | "json" | "pdf" | "html"
+export type ParsableFileType = "cdrm" | 
+/**
+ * A presentation: a Conundrum note that is always compiled in presentation mode.
+ */
+"cdrmx" | "md" | "mdx" | "typst" | "npy" | "ipynb" | "json" | "pdf" | "html"
 
 /**
  * This is the core 'input' for Conundrum.
@@ -431,7 +519,7 @@ resource_dir?: string; ai: AIInteractions; ctime?: DateTime })[] } | { key: "des
  * A user facing name for this entity. Example: 'workspace' for the
  * `user_workspace` table.
  */
-entity_name: string; is_joining_table: boolean; description: string }[] } | { key: "describe.table"; input: "ecosystem_log" | "tag" | "topic" | "subject" | "cdrm" | "html" | "pdf" | "notebook" | "front_matter" | "typst" | "user_workspace" | "workspace_path" | "qa_pair" | "chat_conversation" | "agent_message" | "system_prompt_message" | "user_message" | "reasoning_block" | "tool_execution" | "academic_res_metric" | "bib_entry" | "auto_taggable" | "milestone" | "assignment" | "assignment_tag" | "assignment_topic" | "assignment_subject" | "agent_description" | "git_repository" | "keyboard_shortcut" | "ecosystem_setting" | "long_term_goal" | "short_term_goal" | "alarm" | "street_address" | "phone_contact" | 
+entity_name: string; is_joining_table: boolean; description: string }[] } | { key: "describe.table"; input: "ecosystem_log" | "application_theme" | "tag" | "topic" | "subject" | "cdrm" | "html" | "pdf" | "notebook" | "front_matter" | "typst" | "user_workspace" | "workspace_path" | "qa_pair" | "chat_conversation" | "agent_message" | "system_prompt_message" | "user_message" | "reasoning_block" | "tool_execution" | "academic_res_metric" | "bib_entry" | "auto_taggable" | "milestone" | "assignment" | "assignment_tag" | "assignment_topic" | "assignment_subject" | "agent_description" | "git_repository" | "keyboard_shortcut" | "ecosystem_setting" | "long_term_goal" | "short_term_goal" | "alarm" | "street_address" | "phone_contact" | 
 /**
  * --- 'Joining' tables ---
  */
@@ -476,7 +564,7 @@ message: string | null;
 /**
  * A description of the event logged written directly to AI.
  */
-ai_description: string; purpose: EcosystemLogIntention; severity: EcosystemLogSeverity; ctime: DateTime })[] } | { key: "ollama.list_models"; input: null; result: ({ id: string; name: string | null; desc: string | null; model_type: string | null; ctime: DateTime | null; max_context: number | null })[] } | { key: "remote_ai.list_models"; input: null; result: ({ id: string; name: string | null; desc: string | null; model_type: string | null; ctime: DateTime | null; max_context: number | null })[] } | { key: "rpc_health"; input: null; result: { table_reports: TableHealthReport[]; is_healthy: boolean; all_tables_exist: boolean } } | { key: "settings.read"; input: "first-name" | "last-name" | "profession" | "auto-sync-on-new-chat" | "auto-sync-on-new-msg" | "local-ai-preference" | "save-log-duration" | "log-vector-gen-method" | "auto-clean-vectors" | "max-sync-threads"; result: { category: "Personalization"; data: PersonalizationSettingKey } | { category: "Sync"; data: SyncSettingKey } | { category: "AI"; data: AISettingKey } | { category: "Storage"; data: StorageSettingKey } } | { key: "tables.current_tables"; input: null; result: ("ecosystem_log" | "tag" | "topic" | "subject" | "cdrm" | "html" | "pdf" | "notebook" | "front_matter" | "typst" | "user_workspace" | "workspace_path" | "qa_pair" | "chat_conversation" | "agent_message" | "system_prompt_message" | "user_message" | "reasoning_block" | "tool_execution" | "academic_res_metric" | "bib_entry" | "auto_taggable" | "milestone" | "assignment" | "assignment_tag" | "assignment_topic" | "assignment_subject" | "agent_description" | "git_repository" | "keyboard_shortcut" | "ecosystem_setting" | "long_term_goal" | "short_term_goal" | "alarm" | "street_address" | "phone_contact" | 
+ai_description: string; purpose: EcosystemLogIntention; severity: EcosystemLogSeverity; ctime: DateTime })[] } | { key: "ollama.list_models"; input: null; result: ({ id: string; name: string | null; desc: string | null; model_type: string | null; ctime: DateTime | null; max_context: number | null })[] } | { key: "remote_ai.list_models"; input: null; result: ({ id: string; name: string | null; desc: string | null; model_type: string | null; ctime: DateTime | null; max_context: number | null })[] } | { key: "rpc_health"; input: null; result: { table_reports: TableHealthReport[]; is_healthy: boolean; all_tables_exist: boolean } } | { key: "settings.read"; input: "first-name" | "last-name" | "profession" | "auto-sync-on-new-chat" | "auto-sync-on-new-msg" | "local-ai-preference" | "save-log-duration" | "log-vector-gen-method" | "auto-clean-vectors" | "max-sync-threads"; result: { category: "Personalization"; data: PersonalizationSettingKey } | { category: "Sync"; data: SyncSettingKey } | { category: "AI"; data: AISettingKey } | { category: "Storage"; data: StorageSettingKey } } | { key: "tables.current_tables"; input: null; result: ("ecosystem_log" | "application_theme" | "tag" | "topic" | "subject" | "cdrm" | "html" | "pdf" | "notebook" | "front_matter" | "typst" | "user_workspace" | "workspace_path" | "qa_pair" | "chat_conversation" | "agent_message" | "system_prompt_message" | "user_message" | "reasoning_block" | "tool_execution" | "academic_res_metric" | "bib_entry" | "auto_taggable" | "milestone" | "assignment" | "assignment_tag" | "assignment_topic" | "assignment_subject" | "agent_description" | "git_repository" | "keyboard_shortcut" | "ecosystem_setting" | "long_term_goal" | "short_term_goal" | "alarm" | "street_address" | "phone_contact" | 
 /**
  * --- 'Joining' tables ---
  */
@@ -484,7 +572,7 @@ ai_description: string; purpose: EcosystemLogIntention; severity: EcosystemLogSe
 /**
  * ---- Chunks ----
  */
-"cdrm_chunk" | "typst_chunk" | "message_chunk" | "mcp_tool" | "documentation_chunk" | "notebook_cell_chunk" | "html_chunk")[] } | { key: "tables.describe_table"; input: "ecosystem_log" | "tag" | "topic" | "subject" | "cdrm" | "html" | "pdf" | "notebook" | "front_matter" | "typst" | "user_workspace" | "workspace_path" | "qa_pair" | "chat_conversation" | "agent_message" | "system_prompt_message" | "user_message" | "reasoning_block" | "tool_execution" | "academic_res_metric" | "bib_entry" | "auto_taggable" | "milestone" | "assignment" | "assignment_tag" | "assignment_topic" | "assignment_subject" | "agent_description" | "git_repository" | "keyboard_shortcut" | "ecosystem_setting" | "long_term_goal" | "short_term_goal" | "alarm" | "street_address" | "phone_contact" | 
+"cdrm_chunk" | "typst_chunk" | "message_chunk" | "mcp_tool" | "documentation_chunk" | "notebook_cell_chunk" | "html_chunk")[] } | { key: "tables.describe_table"; input: "ecosystem_log" | "application_theme" | "tag" | "topic" | "subject" | "cdrm" | "html" | "pdf" | "notebook" | "front_matter" | "typst" | "user_workspace" | "workspace_path" | "qa_pair" | "chat_conversation" | "agent_message" | "system_prompt_message" | "user_message" | "reasoning_block" | "tool_execution" | "academic_res_metric" | "bib_entry" | "auto_taggable" | "milestone" | "assignment" | "assignment_tag" | "assignment_topic" | "assignment_subject" | "agent_description" | "git_repository" | "keyboard_shortcut" | "ecosystem_setting" | "long_term_goal" | "short_term_goal" | "alarm" | "street_address" | "phone_contact" | 
 /**
  * --- 'Joining' tables ---
  */
@@ -501,7 +589,12 @@ entity_name: string; is_joining_table: boolean; description: string } } | { key:
 /**
  * The total number of each parsable file found.
  */
-count: Partial<{ [key in ParsableFileType]: number }> } }; mutations: { key: "agent.save_chat_data"; input: { convo_id: DatabaseId; agent_id: DatabaseId | null; reasoning: string[]; system_prompt: string | null; response: string; tool_calls: ToolExecutionPartial[]; tokens: TokenExpendeture }; result: null } | { key: "cdrm.compile_cdrm"; input: { opts: ParseConundrumOptions }; result: { note_id: string | null; content: string; tags: TagResult[]; front_matter: FrontMatterResult | null; ordered_citation_keys: string[]; dictionary_entries: DictionaryEntryResult[]; outgoing_links: NoteOutgoingLinkResult[]; toc: MarkdownHeadingStringifiedResult[]; 
+count: Partial<{ [key in ParsableFileType]: number }> } }; mutations: { key: "agent.save_chat_data"; input: { convo_id: DatabaseId; agent_id: DatabaseId | null; reasoning: string[]; system_prompt: string | null; response: string; tool_calls: ToolExecutionPartial[]; tokens: TokenExpendeture }; result: null } | { key: "cdrm.compile_cdrm"; input: { opts: ParseConundrumOptions }; result: { note_id: string | null; content: string; tags: TagResult[]; front_matter: FrontMatterResult | null; ordered_citation_keys: string[]; dictionary_entries: DictionaryEntryResult[]; outgoing_links: NoteOutgoingLinkResult[]; 
+/**
+ * The library assets the note uses (recordings, images, videos, 3D models), each once, in
+ * the order they first appear. Appended as each component and link is parsed.
+ */
+assets: AssetReferenceResult[]; toc: MarkdownHeadingStringifiedResult[]; 
 /**
  * Always set to false initially, but can be set to true by certain parsers
  * to avoid further parsing.
@@ -511,14 +604,24 @@ ignore_all_parsers: boolean; ai_secondary_parse_requests: AiSerializationRequest
  * The map of the user provided equation id (to the `EqRef` component) and
  * the index that the equation appears.
  */
-eq_ref_map: Partial<{ [key in string]: number }>; warnings: ConundrumError[]; 
+eq_ref_map: Partial<{ [key in string]: number }>; 
+/**
+ * The map of the user provided figure id (images and plots, referenced by the `FigRef`
+ * component) and the zero based index of that figure. Only figures with an id are numbered.
+ */
+fig_ref_map: Partial<{ [key in string]: number }>; warnings: ConundrumError[]; 
 /**
  * A map of type `Map<The anchor index of the footnote, FootnoteResult>`.
  * This field isn't populated until the footnotes are rendered at the end,
  * so don't rely on this data during parsing *or* compilation. Use the
  * field on `ParseState` instead.
  */
-footnotes: Partial<{ [key in number]: RenderedFootnoteResult }>; included_components: AnyComponentKey[] } } | { key: "code.highlight_code"; input: { code: string; lang: SupportedCodeBlockSyntax; theme: SupportedCodeBlockTheme; inline: boolean }; result: string } | { key: "crud.agent_description.delete_by_predicate"; input: string; result: null } | { key: "crud.agent_description.save_many"; input: ({ id: DatabaseId; 
+footnotes: Partial<{ [key in number]: RenderedFootnoteResult }>; 
+/**
+ * Set when the note is a presentation or contains one: whether to show it in the
+ * presentation view, and the line each slide starts at.
+ */
+presentation: CDRMXPresentationResult | null; included_components: AnyComponentKey[] } } | { key: "code.highlight_code"; input: { code: string; lang: SupportedCodeBlockSyntax; theme: SupportedCodeBlockTheme; inline: boolean }; result: string } | { key: "crud.agent_description.delete_by_predicate"; input: string; result: null } | { key: "crud.agent_description.save_many"; input: ({ id: DatabaseId; 
 /**
  * The name that the AI should be referred to as. AI should reference this
  * field when a user asks for another agent by name.
@@ -766,7 +869,13 @@ export type UIParams = { dark_mode: boolean;
 /**
  * A number 0-n, where n > 1 increases the fontsize.
  */
-font_scalar: number; math_font_scalar: number; syntax_theme: SupportedCodeBlockTheme | null }
+font_scalar: number; math_font_scalar: number; syntax_theme: SupportedCodeBlockTheme | null; 
+/**
+ * The base URL of the host's asset library, like Fluster's `fluster-asset://`. When set, an
+ * `Image` whose `src` is a library name or path (no scheme, no leading `/`) loads from
+ * `<base>image/<src>`. See [`UIParams::asset_url`].
+ */
+asset_base_url?: string | null }
 
 export type UserMessage = { id: DatabaseId; convo_id: DatabaseId; 
 /**
@@ -810,154 +919,4 @@ export type VectorMode = "local" | "remote"
 
 export type WebGlueCodeGeneralFiles = "styles.css" | "katex.min.css" | "katex_ams_regular.woff2" | "katex_caligraphic_bold.woff2" | "katex_caligraphic_regular.woff2" | "katex_fraktur_bold.woff2" | "katex_fraktur_regular.woff2" | "katex_main_bold.woff2" | "katex_main_bolditalic.woff2" | "katex_main_italic.woff2" | "katex_main_regular.woff2" | "katex_math_bolditalic.woff2" | "katex_math_italic.woff2" | "katex_sansserif_bold.woff2" | "katex_sansserif_italic.woff2" | "katex_sansserif_regular.woff2" | "katex_script_regular.woff2" | "katex_size1_regular.woff2" | "katex_size2_regular.woff2" | "katex_size3_regular.woff2" | "katex_size4_regular.woff2" | "katex_typewriter_regular.woff2" | "Fira_Code_Regular.ttf"
 
-export type Procedures = {
-	agent: {
-	load_chat_history: { kind: "query", input: { convo_id: DatabaseId; max_count: number }, output: [UserMessage[], SystemPromptMessage[], AIMessage[], ReasoningBlock[], ToolExecution[]], error: unknown },
-	save_chat_data: { kind: "mutation", input: { convo_id: DatabaseId; agent_id: DatabaseId | null; reasoning: string[]; system_prompt: string | null; response: string; tool_calls: ToolExecutionPartial[]; tokens: TokenExpendeture }, output: null, error: unknown },
-},
-	backend_status: { kind: "query", input: null, output: { local_client_access: boolean; remote_client_access: boolean; all_tables_exist: boolean; any_tables_exist: boolean; is_online: boolean }, error: unknown },
-	cdrm: {
-	compile_cdrm: { kind: "mutation", input: { opts: ParseConundrumOptions }, output: { note_id: string | null; content: string; tags: TagResult[]; front_matter: FrontMatterResult | null; ordered_citation_keys: string[]; dictionary_entries: DictionaryEntryResult[]; outgoing_links: NoteOutgoingLinkResult[]; toc: MarkdownHeadingStringifiedResult[]; ignore_all_parsers: boolean; ai_secondary_parse_requests: AiSerializationRequestPhase1[]; eq_ref_map: Partial<{ [key in string]: number }>; warnings: ConundrumError[]; footnotes: Partial<{ [key in number]: RenderedFootnoteResult }>; included_components: AnyComponentKey[] }, error: unknown },
-},
-	code: {
-	highlight_code: { kind: "mutation", input: { code: string; lang: SupportedCodeBlockSyntax; theme: SupportedCodeBlockTheme; inline: boolean }, output: string, error: unknown },
-},
-	crud: {
-	agent_description: {
-	delete_by_predicate: { kind: "mutation", input: string, output: null, error: unknown },
-	get_by_predicate: { kind: "query", input: { predicate: PredicateType; pagination: PaginationParams; sort: SortQuery[] | null }, output: ({ id: DatabaseId; name: string | null; max_tokens: number | null; allow_tools: boolean; embedding_mode: VectorMode; chat_mode: VectorMode; model: string; reasoning: boolean; is_local: boolean; instructions: string | null; always_include_tools: MCPToolNameList; temperature_scalar: number; primary_task: AgentPrimaryTask | null; ctime: DateTime; utime: DateTime })[], error: unknown },
-	save_many: { kind: "mutation", input: ({ id: DatabaseId; name: string | null; max_tokens: number | null; allow_tools: boolean; embedding_mode: VectorMode; chat_mode: VectorMode; model: string; reasoning: boolean; is_local: boolean; instructions: string | null; always_include_tools: MCPToolNameList; temperature_scalar: number; primary_task: AgentPrimaryTask | null; ctime: DateTime; utime: DateTime })[], output: null, error: unknown },
-	update_many: { kind: "mutation", input: ({ id: DatabaseId; name: string | null; max_tokens: number | null; allow_tools: boolean | null; embedding_mode: VectorMode | null; chat_mode: VectorMode | null; model: string | null; reasoning: boolean | null; is_local: boolean | null; instructions: string | null; always_include_tools: MCPToolNameList | null; temperature_scalar: number | null; primary_task: AgentPrimaryTask | null; ctime: DateTime | null; utime: DateTime | null })[], output: null, error: unknown },
-},
-	agent_message: {
-	delete_by_predicate: { kind: "mutation", input: string, output: null, error: unknown },
-	get_by_predicate: { kind: "query", input: { predicate: PredicateType; pagination: PaginationParams; sort: SortQuery[] | null }, output: { id: DatabaseId; convo_id: DatabaseId; agent_id: DatabaseId; body: string; ctime: DateTime }[], error: unknown },
-	save_many: { kind: "mutation", input: { id: DatabaseId; convo_id: DatabaseId; agent_id: DatabaseId; body: string; ctime: DateTime }[], output: null, error: unknown },
-	update_many: { kind: "mutation", input: ({ id: DatabaseId; convo_id: DatabaseId | null; agent_id: DatabaseId | null; body: string | null; ctime: DateTime | null })[], output: null, error: unknown },
-},
-	assignment: {
-	delete_by_predicate: { kind: "mutation", input: string, output: null, error: unknown },
-	get_by_predicate: { kind: "query", input: { predicate: PredicateType; pagination: PaginationParams; sort: SortQuery[] | null }, output: ({ id: DatabaseId; label: string; description: string | null; due_at: DateTime | null; ctime: DateTime; utime: DateTime })[], error: unknown },
-	save_many: { kind: "mutation", input: ({ id: DatabaseId; label: string; description: string | null; due_at: DateTime | null; ctime: DateTime; utime: DateTime })[], output: null, error: unknown },
-	update_many: { kind: "mutation", input: ({ id: DatabaseId; label: string | null; description: string | null; due_at: DateTime | null; ctime: DateTime | null; utime: DateTime | null })[], output: null, error: unknown },
-},
-	auto_taggable: {
-	delete_by_predicate: { kind: "mutation", input: string, output: null, error: unknown },
-	get_by_predicate: { kind: "query", input: { predicate: PredicateType; pagination: PaginationParams; sort: SortQuery[] | null }, output: { id: DatabaseId; value: string; variant: TaggableVariant; glob: string; ctime: DateTime; utime: DateTime }[], error: unknown },
-	save_many: { kind: "mutation", input: { id: DatabaseId; value: string; variant: TaggableVariant; glob: string; ctime: DateTime; utime: DateTime }[], output: null, error: unknown },
-	update_many: { kind: "mutation", input: ({ id: DatabaseId; value: string | null; variant: TaggableVariant | null; glob: string | null; ctime: DateTime | null; utime: DateTime | null })[], output: null, error: unknown },
-},
-	cdrm: {
-	delete_by_predicate: { kind: "mutation", input: string, output: null, error: unknown },
-	get_by_predicate: { kind: "query", input: { predicate: PredicateType; pagination: PaginationParams; sort: SortQuery[] | null }, output: (TextBasedContent<CdrmContent, TextBasedChunk, ParseConundrumOptions>)[], error: unknown },
-	save_many: { kind: "mutation", input: (TextBasedContent<CdrmContent, TextBasedChunk, ParseConundrumOptions>)[], output: null, error: unknown },
-	update_many: { kind: "mutation", input: (TextBasedContentPartial<CdrmContent, TextBasedChunk, ParseConundrumOptions>)[], output: null, error: unknown },
-},
-	chat_conversation: {
-	delete_by_predicate: { kind: "mutation", input: string, output: null, error: unknown },
-	delete_conversation: { kind: "mutation", input: string, output: null, error: unknown },
-	get_by_predicate: { kind: "query", input: { predicate: PredicateType; pagination: PaginationParams; sort: SortQuery[] | null }, output: ({ id: DatabaseId; label: string; desc: string | null; requires_label_update: boolean; selected_model?: ModelSelection | null; ctime: DateTime; utime?: DateTime })[], error: unknown },
-	save_many: { kind: "mutation", input: ({ id: DatabaseId; label: string; desc: string | null; requires_label_update: boolean; selected_model?: ModelSelection | null; ctime: DateTime; utime?: DateTime })[], output: null, error: unknown },
-	update_many: { kind: "mutation", input: ({ id: DatabaseId; label: string | null; desc: string | null; requires_label_update: boolean | null; selected_model: ModelSelection | null; ctime: DateTime | null; utime: DateTime | null })[], output: null, error: unknown },
-},
-	git_repository: {
-	delete_by_predicate: { kind: "mutation", input: string, output: null, error: unknown },
-	get_by_predicate: { kind: "query", input: { predicate: PredicateType; pagination: PaginationParams; sort: SortQuery[] | null }, output: ({ id?: DatabaseId; fs_path: string | null; url: string | null; label: string; ai: AIInteractions; is_workspace?: boolean; allow_ai_access: boolean; local_vector: DBVector; remote_vector: DBVector })[], error: unknown },
-	save_many: { kind: "mutation", input: ({ id?: DatabaseId; fs_path: string | null; url: string | null; label: string; ai: AIInteractions; is_workspace?: boolean; allow_ai_access: boolean; local_vector: DBVector; remote_vector: DBVector })[], output: null, error: unknown },
-	update_many: { kind: "mutation", input: ({ id: DatabaseId; fs_path: string | null; url: string | null; label: string | null; ai: AIInteractions | null; is_workspace: boolean | null; allow_ai_access: boolean | null; local_vector: DBVector | null; remote_vector: DBVector | null })[], output: null, error: unknown },
-},
-	keyboard_shortcut: {
-	delete_by_predicate: { kind: "mutation", input: string, output: null, error: unknown },
-	get_by_predicate: { kind: "query", input: { predicate: PredicateType; pagination: PaginationParams; sort: SortQuery[] | null }, output: { action: EcosystemApplicationAction; key: string; shift: boolean; meta: boolean; alt: boolean; ctrl: boolean }[], error: unknown },
-	save_many: { kind: "mutation", input: { action: EcosystemApplicationAction; key: string; shift: boolean; meta: boolean; alt: boolean; ctrl: boolean }[], output: null, error: unknown },
-	update_many: { kind: "mutation", input: ({ action: EcosystemApplicationAction; key: string | null; shift: boolean | null; meta: boolean | null; alt: boolean | null; ctrl: boolean | null })[], output: null, error: unknown },
-},
-	qa_pair: {
-	delete_by_predicate: { kind: "mutation", input: string, output: null, error: unknown },
-	get_by_predicate: { kind: "query", input: { predicate: PredicateType; pagination: PaginationParams; sort: SortQuery[] | null }, output: ({ id?: DatabaseId; question: string; answer: FlashcardValue; explanation: string | null; correct_responses?: number; incorrect_responses?: number; difficulty: number | null; ctime?: DateTime; utime?: DateTime; last_access?: DateTime })[], error: unknown },
-	save_many: { kind: "mutation", input: ({ id?: DatabaseId; question: string; answer: FlashcardValue; explanation: string | null; correct_responses?: number; incorrect_responses?: number; difficulty: number | null; ctime?: DateTime; utime?: DateTime; last_access?: DateTime })[], output: null, error: unknown },
-	update_many: { kind: "mutation", input: ({ id: DatabaseId; question: string | null; answer: FlashcardValue | null; explanation: string | null; correct_responses: number | null; incorrect_responses: number | null; difficulty: number | null; ctime: DateTime | null; utime: DateTime | null; last_access: DateTime | null })[], output: null, error: unknown },
-},
-	subject: {
-	delete_by_predicate: { kind: "mutation", input: string, output: null, error: unknown },
-	get_by_predicate: { kind: "query", input: { predicate: PredicateType; pagination: PaginationParams; sort: SortQuery[] | null }, output: { value: CaseInsensitiveString; location: TagLocation; ctime: DateTime; last_access: DateTime; ai: AIInteractions }[], error: unknown },
-	save_many: { kind: "mutation", input: { value: CaseInsensitiveString; location: TagLocation; ctime: DateTime; last_access: DateTime; ai: AIInteractions }[], output: null, error: unknown },
-	update_many: { kind: "mutation", input: ({ value: CaseInsensitiveString; location: TagLocation | null; ctime: DateTime | null; last_access: DateTime | null; ai: AIInteractions | null })[], output: null, error: unknown },
-},
-	system_prompt_message: {
-	delete_by_predicate: { kind: "mutation", input: string, output: null, error: unknown },
-	get_by_predicate: { kind: "query", input: { predicate: PredicateType; pagination: PaginationParams; sort: SortQuery[] | null }, output: { id: DatabaseId; body: string; convo_id: DatabaseId; ctime: DateTime }[], error: unknown },
-	save_many: { kind: "mutation", input: { id: DatabaseId; body: string; convo_id: DatabaseId; ctime: DateTime }[], output: null, error: unknown },
-	update_many: { kind: "mutation", input: ({ id: DatabaseId; body: string | null; convo_id: DatabaseId | null; ctime: DateTime | null })[], output: null, error: unknown },
-},
-	tag: {
-	delete_by_predicate: { kind: "mutation", input: string, output: null, error: unknown },
-	get_by_predicate: { kind: "query", input: { predicate: PredicateType; pagination: PaginationParams; sort: SortQuery[] | null }, output: { value: CaseInsensitiveString; location: TagLocation; ai: AIInteractions; ctime: DateTime; last_access: DateTime }[], error: unknown },
-	save_many: { kind: "mutation", input: { value: CaseInsensitiveString; location: TagLocation; ai: AIInteractions; ctime: DateTime; last_access: DateTime }[], output: null, error: unknown },
-	update_many: { kind: "mutation", input: ({ value: CaseInsensitiveString; location: TagLocation | null; ai: AIInteractions | null; ctime: DateTime | null; last_access: DateTime | null })[], output: null, error: unknown },
-},
-	tool_execution: {
-	delete_by_predicate: { kind: "mutation", input: string, output: null, error: unknown },
-	get_by_predicate: { kind: "query", input: { predicate: PredicateType; pagination: PaginationParams; sort: SortQuery[] | null }, output: ({ id: DatabaseId; tool_name: MCPToolName; args: JsonContent | null; convo_id: DatabaseId; agent_id: DatabaseId | null; ctime: DateTime })[], error: unknown },
-	save_many: { kind: "mutation", input: ({ id: DatabaseId; tool_name: MCPToolName; args: JsonContent | null; convo_id: DatabaseId; agent_id: DatabaseId | null; ctime: DateTime })[], output: null, error: unknown },
-	update_many: { kind: "mutation", input: ({ id: DatabaseId; tool_name: MCPToolName; args: JsonContent | null; convo_id: DatabaseId | null; agent_id: DatabaseId | null; ctime: DateTime | null })[], output: null, error: unknown },
-},
-	topic: {
-	delete_by_predicate: { kind: "mutation", input: string, output: null, error: unknown },
-	get_by_predicate: { kind: "query", input: { predicate: PredicateType; pagination: PaginationParams; sort: SortQuery[] | null }, output: { value: CaseInsensitiveString; location: TagLocation; ctime: DateTime; last_access: DateTime; ai: AIInteractions }[], error: unknown },
-	save_many: { kind: "mutation", input: { value: CaseInsensitiveString; location: TagLocation; ctime: DateTime; last_access: DateTime; ai: AIInteractions }[], output: null, error: unknown },
-	update_many: { kind: "mutation", input: ({ value: CaseInsensitiveString; location: TagLocation | null; ctime: DateTime | null; last_access: DateTime | null; ai: AIInteractions | null })[], output: null, error: unknown },
-},
-	user_message: {
-	delete_by_predicate: { kind: "mutation", input: string, output: null, error: unknown },
-	get_by_predicate: { kind: "query", input: { predicate: PredicateType; pagination: PaginationParams; sort: SortQuery[] | null }, output: { id: DatabaseId; convo_id: DatabaseId; agent_id: DatabaseId; body: string; ctime: DateTime }[], error: unknown },
-	save_many: { kind: "mutation", input: { id: DatabaseId; convo_id: DatabaseId; agent_id: DatabaseId; body: string; ctime: DateTime }[], output: null, error: unknown },
-	update_many: { kind: "mutation", input: ({ id: DatabaseId; convo_id: DatabaseId | null; agent_id: DatabaseId | null; body: string | null; ctime: DateTime | null })[], output: null, error: unknown },
-},
-	user_workspace: {
-	delete_by_predicate: { kind: "mutation", input: string, output: null, error: unknown },
-	get_by_predicate: { kind: "query", input: { predicate: PredicateType; pagination: PaginationParams; sort: SortQuery[] | null }, output: ({ root: string; label: string | null; respect_gitignore: boolean; ignore_hidden: boolean; resource_dir?: string; ai: AIInteractions; ctime?: DateTime })[], error: unknown },
-	save_many: { kind: "mutation", input: ({ root: string; label: string | null; respect_gitignore: boolean; ignore_hidden: boolean; resource_dir?: string; ai: AIInteractions; ctime?: DateTime })[], output: null, error: unknown },
-	update_many: { kind: "mutation", input: ({ root: string; label: string | null; respect_gitignore: boolean | null; ignore_hidden: boolean | null; resource_dir?: string | null; ai: AIInteractions | null; ctime?: DateTime | null })[], output: null, error: unknown },
-},
-},
-	describe: {
-	all_tables: { kind: "query", input: null, output: { table: DatabaseTable; entity_name: string; is_joining_table: boolean; description: string }[], error: unknown },
-	table: { kind: "query", input: "ecosystem_log" | "tag" | "topic" | "subject" | "cdrm" | "html" | "pdf" | "notebook" | "front_matter" | "typst" | "user_workspace" | "workspace_path" | "qa_pair" | "chat_conversation" | "agent_message" | "system_prompt_message" | "user_message" | "reasoning_block" | "tool_execution" | "academic_res_metric" | "bib_entry" | "auto_taggable" | "milestone" | "assignment" | "assignment_tag" | "assignment_topic" | "assignment_subject" | "agent_description" | "git_repository" | "keyboard_shortcut" | "ecosystem_setting" | "long_term_goal" | "short_term_goal" | "alarm" | "street_address" | "phone_contact" | "workspace_repository" | "milestone_alarm" | "cdrm_chunk" | "typst_chunk" | "message_chunk" | "mcp_tool" | "documentation_chunk" | "notebook_cell_chunk" | "html_chunk", output: { table: DatabaseTable; entity_name: string; is_joining_table: boolean; description: string }, error: unknown },
-},
-	fs: {
-	explore_directory: { kind: "query", input: string, output: ({ path: string; variant: PathVariant; parsable: ParsableFileType | null })[], error: unknown },
-	read_to_string: { kind: "query", input: { workspace_path: string; relative_path: string }, output: string, error: unknown },
-	validate_path: { kind: "query", input: { path: string; source_type: PathSourceType; permitted_types: ParsableFileType[] }, output: boolean, error: unknown },
-},
-	initialize: {
-	step_1_init_db: { kind: "mutation", input: Record<string, never>, output: { local_client_access: boolean; remote_client_access: boolean; all_tables_exist: boolean; any_tables_exist: boolean; is_online: boolean }, error: unknown },
-	step_2_init_tool_index: { kind: "mutation", input: Record<string, never>, output: { local_client_access: boolean; remote_client_access: boolean; all_tables_exist: boolean; any_tables_exist: boolean; is_online: boolean }, error: unknown },
-},
-	log: {
-	create: { kind: "mutation", input: { title: string; message: string | null; ai_description: string; purpose: EcosystemLogIntention; severity: EcosystemLogSeverity }, output: null, error: unknown },
-	get_many: { kind: "query", input: { predicate: PredicateType; pagination: PaginationParams; sort: SortQuery[] | null }, output: ({ id: DatabaseId; title: string; message: string | null; ai_description: string; purpose: EcosystemLogIntention; severity: EcosystemLogSeverity; ctime: DateTime })[], error: unknown },
-},
-	ollama: {
-	list_models: { kind: "query", input: null, output: ({ id: string; name: string | null; desc: string | null; model_type: string | null; ctime: DateTime | null; max_context: number | null })[], error: unknown },
-},
-	remote_ai: {
-	list_models: { kind: "query", input: null, output: ({ id: string; name: string | null; desc: string | null; model_type: string | null; ctime: DateTime | null; max_context: number | null })[], error: unknown },
-},
-	rpc_health: { kind: "query", input: null, output: { table_reports: TableHealthReport[]; is_healthy: boolean; all_tables_exist: boolean }, error: unknown },
-	settings: {
-	read: { kind: "query", input: "first-name" | "last-name" | "profession" | "auto-sync-on-new-chat" | "auto-sync-on-new-msg" | "local-ai-preference" | "save-log-duration" | "log-vector-gen-method" | "auto-clean-vectors" | "max-sync-threads", output: { category: "Personalization"; data: PersonalizationSettingKey } | { category: "Sync"; data: SyncSettingKey } | { category: "AI"; data: AISettingKey } | { category: "Storage"; data: StorageSettingKey }, error: unknown },
-	save: { kind: "mutation", input: { category: "Personalization"; data: PersonalizationSettingKey } | { category: "Sync"; data: SyncSettingKey } | { category: "AI"; data: AISettingKey } | { category: "Storage"; data: StorageSettingKey }, output: null, error: unknown },
-},
-	sync: {
-	workspace: { kind: "mutation", input: string, output: null, error: unknown },
-},
-	tables: {
-	current_tables: { kind: "query", input: null, output: ("ecosystem_log" | "tag" | "topic" | "subject" | "cdrm" | "html" | "pdf" | "notebook" | "front_matter" | "typst" | "user_workspace" | "workspace_path" | "qa_pair" | "chat_conversation" | "agent_message" | "system_prompt_message" | "user_message" | "reasoning_block" | "tool_execution" | "academic_res_metric" | "bib_entry" | "auto_taggable" | "milestone" | "assignment" | "assignment_tag" | "assignment_topic" | "assignment_subject" | "agent_description" | "git_repository" | "keyboard_shortcut" | "ecosystem_setting" | "long_term_goal" | "short_term_goal" | "alarm" | "street_address" | "phone_contact" | "workspace_repository" | "milestone_alarm" | "cdrm_chunk" | "typst_chunk" | "message_chunk" | "mcp_tool" | "documentation_chunk" | "notebook_cell_chunk" | "html_chunk")[], error: unknown },
-	describe_table: { kind: "query", input: "ecosystem_log" | "tag" | "topic" | "subject" | "cdrm" | "html" | "pdf" | "notebook" | "front_matter" | "typst" | "user_workspace" | "workspace_path" | "qa_pair" | "chat_conversation" | "agent_message" | "system_prompt_message" | "user_message" | "reasoning_block" | "tool_execution" | "academic_res_metric" | "bib_entry" | "auto_taggable" | "milestone" | "assignment" | "assignment_tag" | "assignment_topic" | "assignment_subject" | "agent_description" | "git_repository" | "keyboard_shortcut" | "ecosystem_setting" | "long_term_goal" | "short_term_goal" | "alarm" | "street_address" | "phone_contact" | "workspace_repository" | "milestone_alarm" | "cdrm_chunk" | "typst_chunk" | "message_chunk" | "mcp_tool" | "documentation_chunk" | "notebook_cell_chunk" | "html_chunk", output: { table: DatabaseTable; entity_name: string; is_joining_table: boolean; description: string }, error: unknown },
-},
-	version: { kind: "query", input: null, output: { database: SchemaVersion; server: ServerVersion }, error: unknown },
-	workspace_management: {
-	parsable_file_count: { kind: "query", input: string, output: { workspace: UserWorkspace; count: Partial<{ [key in ParsableFileType]: number }> }, error: unknown },
-},
-}
+export { Procedures } from './bindings_t';

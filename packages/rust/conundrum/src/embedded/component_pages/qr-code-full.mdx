@@ -1,0 +1,87 @@
+## QRCode
+
+Turn a link, or any other text, into a QR code with the `<QRCode />{:tsx}` component. Put a link to your paper on the last slide of a talk, or a link to the data on a printed handout, and anyone with a phone can open it.
+
+````tsx
+<QRCode value="https://flusterapp.com" />
+````
+
+
+### Properties
+
+| Property | Description |
+| --- | --- |
+| `value` | The text in the code, exactly as you write it. Required. |
+| `alt` | Describes the code for screen readers. Without it, they read the value. |
+
+It also takes all of the sizable properties (`Sizable??`), like `width`, `sidebar`, `centerSelf` and `border`, and they work the way they do for an `Image`:
+
+```tsx
+<QRCode value="https://flusterapp.com" width="medium" centerSelf rounded="medium" border />
+```
+
+### What it can hold
+
+A code can hold any text, not only a link. Phones recognize some kinds and offer to do something with them, like joining a Wi-Fi network:
+
+```tsx
+<QRCode value="WIFI:T:WPA;S:Physics Lab;P:open-sesame;;" alt="Join the lab's Wi-Fi" />
+```
+
+A code holds up to about 2,900 characters of plain English text. The less it holds, the larger its squares are and the easier it is to scan from the back of a room, so a short link works best.
+
+### Beside your text
+
+With `sidebar right` or `sidebar left` the text runs beside the code. Give it a `width` to keep it small:
+
+```tsx
+<QRCode value="https://flusterapp.com" width="small" sidebar right />
+```
+
+### On a slide
+
+```tsx
+<CDRMXSlide>
+## Read the paper
+
+<Grid columns={2}>
+<QRCode value="https://doi.org/10.1002/andp.19053221004" />
+<Container>
+- Scan the code to open the paper
+- Questions are welcome afterward
+</Container>
+</Grid>
+</CDRMXSlide>
+```
+
+### How it looks
+
+A code is always black on white, in light and dark mode, so that every scanner can read it. It stays sharp at any size and in print, and it works offline.
+
+### In other formats
+
+Exported to Markdown, the component becomes its text: a link for a web address, and code for anything else.
+
+
+### Reference
+
+| | |
+| --- | --- |
+| Names | `QRCode` |
+| Categories | Media |
+| Placement | Block |
+
+### Snippets
+
+`qr-code`: A link or any text as a QR code
+
+```md
+<QRCode value="https://example.com" />
+```
+
+`qr-code-sidebar`: Small, beside the text
+
+```md
+<QRCode value="https://example.com" width="small" sidebar right />
+```
+

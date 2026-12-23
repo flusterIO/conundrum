@@ -10,7 +10,7 @@ use rhai::{Array, Dynamic, EvalAltResult, FnNamespace, FuncRegistration, INT, Ma
 
 use distribution::Distribution;
 
-use crate::parsers::conundrum::rhai::rhai_value_format::format_float;
+use crate::parsers::conundrum::rhai::{rhai_latex::number_latex, rhai_value_format::format_float};
 
 type Outcome<T> = Result<T, Box<EvalAltResult>>;
 
@@ -308,6 +308,14 @@ impl std::fmt::Display for Regression {
     }
 }
 
+impl Regression {
+    /// The line's formula in x, without `y =`.
+    pub(crate) fn latex(&self) -> String {
+        let sign = if self.slope < 0.0 { "-" } else { "+" };
+        format!("{} {} {}x", number_latex(self.intercept), sign, number_latex(self.slope.abs()))
+    }
+}
+
 fn linear_regression(x: &[f64], y: &[f64]) -> Outcome<Regression> {
     if all_same(x) {
         return fail("`linear_regression` needs x values that vary, but they're all the same.");
@@ -407,6 +415,7 @@ fn lists(m: &mut Module) {
                              None => Ok(like(&x, with_gaps(&x)?.into_iter().map(|x| x.map(at)).collect())),
                          }
                      });
+    method("latex").set_into_module(m, |r: &mut Regression| r.latex());
     method("to_string").set_into_module(m, |r: &mut Regression| r.to_string());
     method("to_debug").set_into_module(m, |r: &mut Regression| r.to_string());
 
@@ -483,6 +492,7 @@ fn distributions(m: &mut Module) {
     let getter = |name: &str| FuncRegistration::new_getter(name).with_namespace(FnNamespace::Global);
     getter("mean").set_into_module(m, |d: &mut Distribution| optional(d.mean()));
     getter("std").set_into_module(m, |d: &mut Distribution| optional(d.std()));
+    method("latex").set_into_module(m, |d: &mut Distribution| d.latex());
     method("to_string").set_into_module(m, |d: &mut Distribution| d.to_string());
     method("to_debug").set_into_module(m, |d: &mut Distribution| d.to_string());
 }

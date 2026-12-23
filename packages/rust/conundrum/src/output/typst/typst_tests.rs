@@ -125,3 +125,10 @@ fn a_broken_style_or_picture_does_not_stop_the_export() {
     let pdf = pdf_with(note, vec![file], Some("<nonsense/>"));
     assert_eq!(pdf.warnings.len(), 2, "{:?}", pdf.warnings);
 }
+
+#[test]
+fn a_qr_code_is_drawn() {
+    let pdf = pdf_with("# Code\n\n<QRCode value=\"https://flusterapp.com\" />\n", vec![], None);
+    keep("qr_code", &pdf);
+    assert_eq!(pdf.warnings, Vec::<String>::new());
+}

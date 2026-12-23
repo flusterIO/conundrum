@@ -35,6 +35,10 @@ pointers (`KEYWORD_FN_PTR_CALL`).
   with KaTeX (`ConundrumString::to_math`): display math under the block, inline math for
   `<Logic inline>`; it falls back to the text form if KaTeX rejects the LaTeX. Markdown gets
   `$…$`/`$$…$$`; AI input and plain text get the text form.
+- `latex()` works on every mathematical value, for `cdrm(...)`: `rhai_latex.rs` registers numbers,
+  lists and complex numbers; `Matrix`, `Regression` and `Distribution` register theirs in their
+  modules. Each gives only the value, without `$` or a left-hand side. A new mathematical type needs
+  a `latex` method, a line in `builtin::latex` (so lists of it work) and one in `reference.rs`.
 - `rhai_value_format::format_value` shows `Expr` and `NumericFn` by value inside arrays and maps.
 
 ## Tests

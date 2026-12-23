@@ -85,6 +85,10 @@ impl ConundrumParser<UnorderedTaskListItem> for UnorderedTaskListItem {
                                                     input.input.reset(&start);
                                                 })?;
 
+        spaces_only(0..=1).parse_next(input).inspect_err(|_| {
+                                                 input.input.reset(&start);
+                                             })?;
+
         let (heading, body) = parse_list_item_children.parse_next(input).inspect_err(|_| {
                                                                              input.input.reset(&start);
                                                                          })?;
@@ -107,17 +111,18 @@ mod tests {
 
     #[test]
     fn matches_plain_list_item() {
-        let test_content = "- My test item here";
+        let test_content = "- [ ] My test item here";
         let mut input = wrap_test_conundrum_content(test_content);
         let res = UnorderedTaskListItem::parse_input_string(&mut input).expect("Parses plain list item without throwing an error.");
         let templ = res.as_template(Arc::clone(&input.state)).expect("Outputs list item template as expected");
         assert!(templ.heading == "My test item here", "Finds the proper heading");
         assert!(templ.body.is_none(), "Finds no body when no body is present");
+        assert!(templ.render().unwrap().contains("data-task-status=\"incomplete\""), "The attribute's quotes aren't escaped");
     }
 
     #[test]
     fn matches_plain_list_item_with_body() {
-        let test_content = r#"- My test item here
+        let test_content = r#"- [ ] My test item here
   My body goes here!"#;
         let mut input = wrap_test_conundrum_content(test_content);
         let res = UnorderedTaskListItem::parse_input_string(&mut input).expect("Parses plain list item without throwing an error.");
@@ -128,7 +133,7 @@ mod tests {
 
     #[test]
     fn matches_plain_list_item_with_body_and_empty_lines() {
-        let test_content = r#"- My test item here
+        let test_content = r#"- [ ] My test item here
   My body goes here!
 
   My body continues here!"#;

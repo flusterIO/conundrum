@@ -29,5 +29,5 @@ pub async fn renders_tabs() {
         })
                                                                 .expect("Parses tabs input without throwing an error.");
 
-    insta::assert_debug_snapshot!(res.content);
+    insta::assert_debug_snapshot!(crate::parser_tests::stable_math::stable_math(&res.content));
 }

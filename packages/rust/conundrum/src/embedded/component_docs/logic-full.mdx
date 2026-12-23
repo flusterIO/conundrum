@@ -142,6 +142,22 @@ slope.at(linspace(-2.0, 2.0, 5))
 
 When an operation can't be done, the error says what was being attempted, what went wrong and, for common mistakes like unbalanced parentheses or using `=` in an expression, how to fix it.
 
+### LaTeX
+
+Anything mathematical has a `latex()` method, so you can write your results into your own equations with `cdrm`:
+
+````tsx -- title="logic-latex.cdrm"
+<Logic>
+import "linear_algebra" as la;
+let m = la::matrix([[1, 2], [3, 4]]);
+cdrm(`$$
+\mathbf{A}^{-1} = ${m.inverse().latex()}
+$$`)
+</Logic>
+````
+
+It works on numbers, expressions, numeric functions, matrices and vectors, regressions, distributions, and lists of them. It gives only the value, without `$` or a name, so you choose what comes before it: `X \sim ${d.latex()}` for a distribution, or `\hat{y} = ${line.latex()}` for a regression.
+
 ### Limits
 
 So a runaway loop can't freeze the editor, a block stops with an error after two million operations. Arrays are limited to 100,000 items and are shown with their first 50. `eval` isn't available.

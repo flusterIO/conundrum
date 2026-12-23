@@ -42,6 +42,7 @@ use crate::{
                 model3d::model_component::ModelComponent,
                 paper::paper_component::PaperComponent,
                 pdf::pdf_component::PdfComponent,
+                qr_code::qr_code_component::QrCodeComponent,
                 video::{
                     local_video::local_video_component::LocalVideoComponent,
                     youtube::youtube_component::YoutubeComponent,
@@ -99,6 +100,7 @@ pub enum ConundrumComponentType {
     Model(ModelComponent),
     Paper(PaperComponent),
     Pdf(PdfComponent),
+    QrCode(QrCodeComponent),
     Network(NetworkComponent),
     KanbanBoard(KanbanBoardComponent),
     KanbanList(KanbanListComponent),
@@ -153,6 +155,8 @@ impl ConundrumComponentType {
             ConundrumComponentType::Pdf(p) => {
                 !p.image.sizable.as_ref().is_some_and(|s| s.inline.is_some_and(|b| b.0))
             }
+            // Like an image, it can be in a line of text, and on its own it isn't in a paragraph.
+            ConundrumComponentType::QrCode(_) => false,
             ConundrumComponentType::Logic(l) => l.is_block_level(),
             ConundrumComponentType::Table(_) => true,
             ConundrumComponentType::FigRef(_) => false,
@@ -201,6 +205,7 @@ impl HtmlJsComponentResult for ConundrumComponentType {
             ConundrumComponentType::Model(s) => s.to_html_js_component(res),
             ConundrumComponentType::Paper(s) => s.to_html_js_component(res),
             ConundrumComponentType::Pdf(s) => s.to_html_js_component(res),
+            ConundrumComponentType::QrCode(s) => s.to_html_js_component(res),
             ConundrumComponentType::Network(s) => s.to_html_js_component(res),
             ConundrumComponentType::KanbanBoard(s) => s.to_html_js_component(res),
             ConundrumComponentType::KanbanList(s) => s.to_html_js_component(res),
@@ -248,6 +253,7 @@ impl PlainTextComponentResult for ConundrumComponentType {
             ConundrumComponentType::Model(s) => s.to_plain_text(res),
             ConundrumComponentType::Paper(s) => s.to_plain_text(res),
             ConundrumComponentType::Pdf(s) => s.to_plain_text(res),
+            ConundrumComponentType::QrCode(s) => s.to_plain_text(res),
             ConundrumComponentType::Network(s) => s.to_plain_text(res),
             ConundrumComponentType::KanbanBoard(s) => s.to_plain_text(res),
             ConundrumComponentType::KanbanList(s) => s.to_plain_text(res),
@@ -295,6 +301,7 @@ impl MarkdownComponentResult for ConundrumComponentType {
             ConundrumComponentType::Model(s) => s.to_markdown(res),
             ConundrumComponentType::Paper(s) => s.to_markdown(res),
             ConundrumComponentType::Pdf(s) => s.to_markdown(res),
+            ConundrumComponentType::QrCode(s) => s.to_markdown(res),
             ConundrumComponentType::Network(s) => s.to_markdown(res),
             ConundrumComponentType::KanbanBoard(s) => s.to_markdown(res),
             ConundrumComponentType::KanbanList(s) => s.to_markdown(res),
@@ -342,6 +349,7 @@ impl ConundrumComponentResult for ConundrumComponentType {
             ConundrumComponentType::Model(s) => s.to_conundrum_component(res),
             ConundrumComponentType::Paper(s) => s.to_conundrum_component(res),
             ConundrumComponentType::Pdf(s) => s.to_conundrum_component(res),
+            ConundrumComponentType::QrCode(s) => s.to_conundrum_component(res),
             ConundrumComponentType::Network(s) => s.to_conundrum_component(res),
             ConundrumComponentType::KanbanBoard(s) => s.to_conundrum_component(res),
             ConundrumComponentType::KanbanList(s) => s.to_conundrum_component(res),

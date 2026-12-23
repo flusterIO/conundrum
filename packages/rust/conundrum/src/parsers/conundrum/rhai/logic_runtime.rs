@@ -782,6 +782,8 @@ fn register_helpers(engine: &mut Engine) {
     engine.register_fn("round", |values: Array, places: INT| -> Array {
         values.iter().map(|v| Dynamic::from_float(round_to(dynamic_to_f64(v), places))).collect()
     });
+    // `latex()` on numbers, lists and complex numbers.
+    super::rhai_latex::register(engine);
     // `cdrm(text)`: Conundrum for the note to render, built with Rhai's own `${…}` interpolation:
     // cdrm(`$$ \gamma = ${gamma.latex()} $$`).
     engine.register_type_with_name::<ConundrumSource>("Conundrum")

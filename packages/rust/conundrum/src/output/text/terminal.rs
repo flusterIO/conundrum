@@ -230,6 +230,8 @@ impl TerminalComponentResult for GeneralCodeBlock {
     }
 }
 
+use crate::parsers::markdown::code_block::general::highlight_lines::highlight_lines;
+
 /// Highlights `code` with syntect in 24-bit color, one string per line, each ending with a reset.
 fn highlight_for_terminal(code: &str,
                           language: &str,
@@ -239,10 +241,8 @@ fn highlight_for_terminal(code: &str,
     let data = assets.lock();
     let syntax_set = data.get_syntax_set().ok()?;
     let syntax = syntax_set.find_syntax_by_name(language)?;
-    let mut highlighter = syntect::easy::HighlightLines::new(syntax, data.get_theme(theme));
     let mut lines = Vec::new();
-    for line in syntect::util::LinesWithEndings::from(code) {
-        let ranges = highlighter.highlight_line(line, syntax_set).ok()?;
+    for ranges in highlight_lines(code, syntax_set, syntax, data.get_theme(theme)).ok()? {
         let escaped = syntect::util::as_24_bit_terminal_escaped(&ranges, false);
         lines.push(format!("{}\x1b[0m", escaped.trim_end_matches('\n')));
     }

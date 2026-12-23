@@ -286,9 +286,18 @@ fn parse_block_elements<'a>(input: &mut ConundrumInput<'a>) -> ConundrumModalRes
                     )).parse_next(x)
                 },
                 "\\" => |x: &mut ConundrumInput<'a>| {
-                    (take(1usize).void(),take(1usize)).map(|(_, c): (_, &str)| {
+                    let escaped = (take(1usize).void(),take(1usize)).map(|(_, c): (_, &str)| {
                         ParsedElement::Text(c.to_string())
-                    }).parse_next(x)
+                    });
+                    if at_line_start {
+                        alt((
+                                MarkdownParagraphResult::parse_input_string.map(ParsedElement::MarkdownParagraph),
+                                escaped
+                        )).parse_next(x)
+                    } else {
+                        let mut escaped = escaped;
+                        escaped.parse_next(x)
+                    }
                 },
                 "+" => |x: &mut ConundrumInput<'a>| {
                     if at_line_start {

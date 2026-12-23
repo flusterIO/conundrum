@@ -28,6 +28,10 @@ pub struct KanbanListItem {
     pub body: String,
     pub sort_key: f64,
     pub due_date: Option<DateTime>,
+    /// Whether `due_date` is a moment. Otherwise it's a day, and its time means nothing.
+    pub due_has_time: Option<bool>,
+    /// Whether the host may show the due date in the user's calendar. True when it's left out.
+    pub show_in_calendar: Option<bool>,
     pub completed_at: Option<DateTime>,
     // AGENT-TO-DO: FIX THE FUCKING SWIFT MODEL YOU DUMB CUNT... I ***TOLD YOU***, THE LIST ITEM
     // GETS AN ARRAY OF TAGS, AN OPTIONAL TOPIC AND AN OPTIONAL SUBJECT. YOU ARE COMPLETELY

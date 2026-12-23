@@ -442,6 +442,7 @@ pub(crate) fn module() -> Shared<Module> {
             });
     f("eigen").set_into_module(&mut m, |a: &mut Matrix| eigen(a));
 
+    f("latex").set_into_module(&mut m, |a: &mut Matrix| a.latex());
     f("to_string").set_into_module(&mut m, |a: &mut Matrix| a.to_string());
     f("to_debug").set_into_module(&mut m, |a: &mut Matrix| a.to_string());
     #[cfg(not(target_arch = "wasm32"))]

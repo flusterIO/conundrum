@@ -3,9 +3,11 @@ source: packages/rust/conundrum/tests/parser_tests/block_quote.rs
 expression: res.content
 ---
 
-
-<AutoInsertedBlockQuote>
+<div class="cdrm-body-container @container/mdx @container/cdrm w-full h-fit [&>p]:my-3">
+<blockquote class="cdrm-block-quote border-primary! not-prose pl-2 border-l-[4px] w-full mt-4 [&>a]:font-semibold">
 My block quote here
 and here, and here,
 and also here.
-</AutoInsertedBlockQuote>
+</blockquote>
+
+</div>

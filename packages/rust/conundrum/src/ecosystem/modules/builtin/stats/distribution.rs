@@ -6,6 +6,8 @@ use std::fmt;
 
 use statrs::function::{erf::erfc, gamma::{gamma_lr, gamma_ur, ln_gamma}};
 
+use crate::parsers::conundrum::rhai::rhai_latex::number_latex;
+
 /// The largest degrees of freedom, rate or number of tries. Beyond it digits are lost.
 pub(super) const MAX_PARAMETER: f64 = 10_000_000.0;
 
@@ -33,6 +35,29 @@ impl fmt::Display for Distribution {
 }
 
 impl Distribution {
+    /// The usual notation, as it's written after `X \sim`.
+    pub(crate) fn latex(&self) -> String {
+        let n = number_latex;
+        match *self {
+            Self::Normal { mean, std } => {
+                let spread = n(std);
+                let variance = if std == 1.0 {
+                    spread
+                } else if spread.contains("\\times") {
+                    format!("\\left({}\\right)^{{2}}", spread)
+                } else {
+                    format!("{}^{{2}}", spread)
+                };
+                format!("\\mathcal{{N}}\\left({}, {}\\right)", n(mean), variance)
+            }
+            Self::StudentT { df } => format!("t_{{{}}}", n(df)),
+            Self::ChiSquared { df } => format!("\\chi^{{2}}_{{{}}}", n(df)),
+            Self::F { df1, df2 } => format!("F_{{{}, {}}}", n(df1), n(df2)),
+            Self::Binomial { n: tries, p } => format!("\\operatorname{{B}}\\left({}, {}\\right)", n(tries), n(p)),
+            Self::Poisson { rate } => format!("\\operatorname{{Poisson}}\\left({}\\right)", n(rate)),
+        }
+    }
+
     /// The chance of `x` or less.
     pub fn lower(&self, x: f64) -> f64 {
         self.tails(x).0
@@ -113,6 +138,8 @@ impl Distribution {
                 let ways = ln_gamma(n + 1.0) - ln_gamma(x + 1.0) - ln_gamma(n - x + 1.0);
                 (ways + times(x, p) + times(n - x, 1.0 - p)).exp()
             }
+            // Past what a logarithm can hold, where the chance is 0.
+            Self::Poisson { .. } if ln_gamma(x + 1.0) == f64::INFINITY => 0.0,
             Self::Poisson { rate } => (x * rate.ln() - rate - ln_gamma(x + 1.0)).exp(),
         }
     }
@@ -217,7 +244,17 @@ fn search(reaches: impl Fn(f64) -> bool) -> f64 {
 
 /// The two shares of a gamma distribution, below and above `x`.
 fn gamma_tails(a: f64, x: f64) -> (f64, f64) {
-    if x <= 0.0 { (0.0, 1.0) } else { (gamma_lr(a, x), gamma_ur(a, x)) }
+    // `a` can be so large that its logarithm overflows, and then the share is all above `x`.
+    if x <= 0.0 || ln_gamma(a) == f64::INFINITY {
+        return (0.0, 1.0);
+    }
+    // statrs takes anything under 1e-15 as 0, but with few degrees of freedom there's a real share
+    // below it. This close to 0 the first two terms of the series are exact.
+    if x < 1e-9 {
+        let lower = (a * x.ln() - x - ln_gamma(a + 1.0)).exp() * (1.0 + x / (a + 1.0));
+        return (lower, 1.0 - lower);
+    }
+    (gamma_lr(a, x), gamma_ur(a, x))
 }
 
 fn ln_beta(a: f64, b: f64) -> f64 {
@@ -333,6 +370,8 @@ mod tests {
     ];
 
     /// Distribution, p, quantile. From SciPy 1.16.
+    // scipy gives rounding noise around 1e-17 for the middle of a t distribution, which is exactly 0.
+    // The first two F values at 1e-9 are from a 40-digit calculation: scipy is off in the eighth digit.
     const QUANTILES: &[(Distribution, f64, f64)] = &[
         (Distribution::Normal { mean: 0.0, std: 1.0 }, 1e-09, -5.9978070150076865),
         (Distribution::Normal { mean: 0.0, std: 1.0 }, 0.025, -1.9599639845400545),
@@ -349,19 +388,19 @@ mod tests {
         (Distribution::StudentT { df: 1.0 }, 1e-09, -318309886.1837907),
         (Distribution::StudentT { df: 1.0 }, 0.025, -12.706204736432102),
         (Distribution::StudentT { df: 1.0 }, 0.3, -0.7265425280172028),
-        (Distribution::StudentT { df: 1.0 }, 0.5, 8.177562161285168e-17),
+        (Distribution::StudentT { df: 1.0 }, 0.5, 0.0),
         (Distribution::StudentT { df: 1.0 }, 0.95, 6.313751514800932),
         (Distribution::StudentT { df: 1.0 }, 0.999, 318.3088389855419),
         (Distribution::StudentT { df: 9.5 }, 1e-09, -21.75810642747872),
         (Distribution::StudentT { df: 9.5 }, 0.025, -2.2441374614577776),
         (Distribution::StudentT { df: 9.5 }, 0.3, -0.5424515826188235),
-        (Distribution::StudentT { df: 9.5 }, 0.5, 6.814661037488313e-17),
+        (Distribution::StudentT { df: 9.5 }, 0.5, 0.0),
         (Distribution::StudentT { df: 9.5 }, 0.95, 1.822189301317131),
         (Distribution::StudentT { df: 9.5 }, 0.999, 4.215146109508154),
         (Distribution::StudentT { df: 200000.0 }, 1e-09, -5.998084227332206),
         (Distribution::StudentT { df: 200000.0 }, 0.025, -1.9599758459667684),
         (Distribution::StudentT { df: 200000.0 }, 0.3, -0.524401348469731),
-        (Distribution::StudentT { df: 200000.0 }, 0.5, 6.637997717354039e-17),
+        (Distribution::StudentT { df: 200000.0 }, 0.5, 0.0),
         (Distribution::StudentT { df: 200000.0 }, 0.95, 1.6448612458327154),
         (Distribution::StudentT { df: 200000.0 }, 0.999, 3.0902730573051986),
         (Distribution::ChiSquared { df: 1.0 }, 1e-09, 1.5707963267948974e-18),
@@ -382,13 +421,13 @@ mod tests {
         (Distribution::ChiSquared { df: 5000.0 }, 0.5, 4999.33334913811),
         (Distribution::ChiSquared { df: 5000.0 }, 0.95, 5165.614518675803),
         (Distribution::ChiSquared { df: 5000.0 }, 0.999, 5314.731358301196),
-        (Distribution::F { df1: 3.0, df2: 10.0 }, 1e-09, 7.690672561916949e-07),
+        (Distribution::F { df1: 3.0, df2: 10.0 }, 1e-09, 7.690672706922012e-07),
         (Distribution::F { df1: 3.0, df2: 10.0 }, 0.025, 0.06935321586551411),
         (Distribution::F { df1: 3.0, df2: 10.0 }, 0.3, 0.48528349630537243),
         (Distribution::F { df1: 3.0, df2: 10.0 }, 0.5, 0.8450805765917139),
         (Distribution::F { df1: 3.0, df2: 10.0 }, 0.95, 3.7082648190468435),
         (Distribution::F { df1: 3.0, df2: 10.0 }, 0.999, 12.552745388943727),
-        (Distribution::F { df1: 1.0, df2: 1.0 }, 1e-09, 2.467400960706603e-18),
+        (Distribution::F { df1: 1.0, df2: 1.0 }, 1e-09, 2.4674011002723395e-18),
         (Distribution::F { df1: 1.0, df2: 1.0 }, 0.025, 0.0015437125086741326),
         (Distribution::F { df1: 1.0, df2: 1.0 }, 0.3, 0.2596161836824997),
         (Distribution::F { df1: 1.0, df2: 1.0 }, 0.5, 1.0000000000000013),
@@ -447,6 +486,17 @@ mod tests {
         for (d, p, quantile) in QUANTILES {
             assert_close(&format!("{d} quantile {p}"), d.quantile(*p), *quantile, 1e-8);
         }
+    }
+
+    #[test]
+    fn tiny_values_are_not_zero() {
+        // For one degree of freedom the share below x is erf(sqrt(x / 2)), about sqrt(2x / pi).
+        let d = Distribution::ChiSquared { df: 1.0 };
+        for x in [1e-30, 1e-18, 9e-16, 1e-12, 0.9999e-9, 1.0001e-9] {
+            assert_close(&format!("up to {x}"), d.lower(x), (2.0 * x / std::f64::consts::PI).sqrt() * (1.0 - x / 6.0), 1e-9);
+            assert_close(&format!("back to {x}"), d.quantile(d.lower(x)), x, 1e-8);
+        }
+        assert_close("poisson", Distribution::Poisson { rate: 1e-20 }.upper(0.0), 1e-20, 1e-12);
     }
 
     #[test]

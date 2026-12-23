@@ -1079,15 +1079,6 @@ export interface Card {
 	/**
 	 * The title depth between 1-6 for the markdown output. This will have no
 	 * effect on mdx, jsx, or plain text output. Defaults to 5
-	 * ```rust
-	 * let card = Card {
-	 * title: vec![],
-	 * subtitle: None,
-	 * children: vec![],
-	 * markdown_title_depth: None
-	 * }
-	 * assert_eq!(card.markdown_title_depth, Some(5));
-	 * ```
 	 */
 	markdown_title_depth?: HeadingDepth;
 	sizable?: SizablePropsGroup;
@@ -1627,6 +1618,10 @@ export interface KanbanListItem {
 	body: string;
 	sort_key: number;
 	due_date?: DateTime;
+	/** Whether `due_date` is a moment. Otherwise it's a day, and its time means nothing. */
+	due_has_time?: boolean;
+	/** Whether the host may show the due date in the user's calendar. True when it's left out. */
+	show_in_calendar?: boolean;
 	completed_at?: DateTime;
 	tags: TagResult[];
 	topic?: string;
@@ -1687,6 +1682,10 @@ export interface KanbanCardInput {
 	title: string;
 	body: string;
 	due_date?: DateTime;
+	/** Whether `due_date` is a moment. Otherwise it's a day, and its time means nothing. */
+	due_has_time?: boolean;
+	/** Whether the host may show the due date in the user's calendar. Left out, it stays as it was. */
+	show_in_calendar?: boolean;
 	tags: string[];
 	topic?: string;
 	subject?: string;
@@ -2424,13 +2423,15 @@ export enum NetworkStrategy {
 	BibEntry = "bib-entry",
 	/** Notes sharing any tag with the origin. */
 	Tag = "tag",
+	/** Every note and every link between them. Used on its own, and needs no origin. */
+	All = "all",
 }
 
 /**
  * ## Network
  * 
- * An interactive 3D graph of the notes related to one note, drawn in the browser by the
- * `<cdrm-network>` web component (`conundrum_ts/src/web_components/network`).
+ * An interactive 3D graph of the notes related to one note, or of every note, drawn in the
+ * browser by the `<cdrm-network>` web component (`conundrum_ts/src/web_components/network`).
  * 
  * The compiler never sees the notes. It writes the URL of the note's network, and the host
  * answers it with JSON (see "Network" in `docs/provider_api.md`).
@@ -2438,8 +2439,9 @@ export enum NetworkStrategy {
  * ### Properties
  * 
  * - `origin` (optional): the front matter `id` of the note to start from. Defaults to the note
- * being compiled.
+ * being compiled, except with `strategy="all"`, which only emphasizes a note named here.
  * - `strategy` (optional): a [`NetworkStrategy`] or an array of them. Defaults to `["link"]`.
+ * `"all"`, every link in every note, can't be in an array.
  * - `zoom` (optional): how close the network starts. Defaults to 1, which fits all of it. Above
  * 1 it starts closer, looking at the origin.
  * - The theme properties of the plots ([`PlotThemeProps`]) and every sizable property.
@@ -2618,6 +2620,7 @@ export enum EmbeddableComponentName {
 	Model = "Model",
 	Paper = "Paper",
 	Pdf = "PDF",
+	QrCode = "QRCode",
 	Network = "Network",
 	KanbanBoard = "KanbanBoard",
 	KanbanList = "KanbanList",
@@ -2691,6 +2694,8 @@ export enum ConundrumCompileTarget {
 	 * plots and diagrams are drawn with text.
 	 */
 	Terminal = "terminal",
+	/** [Typst](https://typst.app) source, for making a PDF (`output::typst`). */
+	Typst = "typst",
 }
 
 /** This is the core 'input' for Conundrum. */
@@ -2839,6 +2844,37 @@ export interface PieChart {
 	prop_error?: string;
 }
 
+/**
+ * ## QRCode
+ * 
+ * Shows any text as a QR code.
+ * 
+ * The code is drawn when the note is compiled, as an SVG inside the `src` of an `<img>`, so it
+ * needs no network and stays sharp at every size. It takes the sizable properties and follows an
+ * image's rules for them, but doesn't open when it's clicked.
+ * 
+ * The full user-facing documentation lives in `embedded/component_docs/qr-code-full.mdx` and is
+ * registered through [`qr_code_component_config`](super::qr_code_config::qr_code_component_config).
+ * 
+ * ### Properties
+ * 
+ * - `value`: the text in the code, exactly as written.
+ * - `alt` (optional): describes the code for screen readers. Defaults to `QR code: ` and the value.
+ * - The sizable properties.
+ * 
+ * ### Example
+ * 
+ * ```tsx
+ * <QRCode value="https://flusterapp.com" width="small" />
+ * ```
+ */
+export interface QrCodeComponent {
+	/** The text in the code. Empty when the note doesn't give any. */
+	value: ConundrumString;
+	alt?: ConundrumString;
+	sizable?: SizablePropsGroup;
+}
+
 export enum QuoteMarkdownVariants {
 	Hide = "hide",
 	BlockQuote = "blockquote",
@@ -2885,6 +2921,7 @@ export type ConundrumComponentType =
 	| { tag: "Model", content: ModelComponent }
 	| { tag: "Paper", content: PaperComponent }
 	| { tag: "Pdf", content: PdfComponent }
+	| { tag: "QrCode", content: QrCodeComponent }
 	| { tag: "Network", content: NetworkComponent }
 	| { tag: "KanbanBoard", content: KanbanBoardComponent }
 	| { tag: "KanbanList", content: KanbanListComponent }
@@ -3626,6 +3663,7 @@ export enum EmbeddableComponentId {
 	Model = "model",
 	Paper = "paper",
 	Pdf = "pdf",
+	QrCode = "qr-code",
 	Network = "network",
 	KanbanBoard = "kanban-board",
 	KanbanList = "kanban-list",

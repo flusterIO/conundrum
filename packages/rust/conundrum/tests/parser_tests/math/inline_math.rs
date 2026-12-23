@@ -67,5 +67,5 @@ $$
                ..Default::default()
            }
        ).expect("Runs conundrum without throwing an error.");
-    insta::assert_snapshot!(res.content);
+    insta::assert_snapshot!(crate::parser_tests::stable_math::stable_math(&res.content));
 }

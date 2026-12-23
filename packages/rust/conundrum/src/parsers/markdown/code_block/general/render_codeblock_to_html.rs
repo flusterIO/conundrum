@@ -1,4 +1,9 @@
-use syntect::html::highlighted_html_for_string;
+use syntect::{
+    Error,
+    highlighting::Theme,
+    html::{IncludeBackground, append_highlighted_html_for_styled_line, start_highlighted_html_snippet},
+    parsing::{SyntaxReference, SyntaxSet},
+};
 use winnow::error::ErrMode;
 
 use crate::{
@@ -6,11 +11,23 @@ use crate::{
         conundrum_error::ConundrumError,
         conundrum_error_variant::{ConundrumErrorVariant, ConundrumModalResult},
     },
-    parsers::markdown::code_block::general::general_codeblock::GeneralPresentationCodeBlock,
+    parsers::markdown::code_block::general::{
+        general_codeblock::GeneralPresentationCodeBlock, highlight_lines::highlight_lines,
+    },
 };
 
 pub struct RenderCodeToHtmlReq {
     pub code: GeneralPresentationCodeBlock,
+}
+
+/// syntect's `highlighted_html_for_string`, using [`highlight_lines`].
+fn highlighted_html(code: &str, syntaxes: &SyntaxSet, syntax: &SyntaxReference, theme: &Theme) -> Result<String, Error> {
+    let (mut html, background) = start_highlighted_html_snippet(theme);
+    for line in highlight_lines(code, syntaxes, syntax, theme)? {
+        append_highlighted_html_for_styled_line(&line, IncludeBackground::IfDifferent(background), &mut html)?;
+    }
+    html.push_str("</pre>\n");
+    Ok(html)
 }
 
 /// Renders codeblocks to html using syntec.
@@ -29,13 +46,13 @@ pub fn render_general_codeblock_to_html(req: RenderCodeToHtmlReq) -> ConundrumMo
     //     false => SyntaxSet::load_defaults_nonewlines(),
     // };
 
-    let syntax = ss.find_syntax_by_name(req.code.lang.to_string().as_str()).ok_or_else(|| {
-            ErrMode::Cut(ConundrumErrorVariant::InternalParserError(ConundrumError::from_msg_and_details("Invalid syntax name", "Conundrum found an invalid syntax name, or a language that is not supported by the syntec highlighter. See the `Code??` documentation for more information.")))
-    })?;
+    // Conundrum's own names, like `conundrum-ai`, have no syntax, and are shown as they're written.
+    let syntax = ss.find_syntax_by_name(req.code.lang.to_string().as_str())
+                   .unwrap_or_else(|| ss.find_syntax_plain_text());
 
     let theme = data.get_theme(req.code.theme.unwrap_or_default().to_string().as_str());
 
-    let mut x = highlighted_html_for_string(req.code.content.as_str(), ss, syntax, theme).map_err(|e| {
+    let mut x = highlighted_html(req.code.content.as_str(), ss, syntax, theme).map_err(|e| {
         eprintln!("Error: {:#?}", e);
         ErrMode::Cut(ConundrumErrorVariant::InternalParserError(ConundrumError::from_msg_and_details("Invalid syntax name", "Conundrum failed to parse a provided codeblock.")))
     })?;
@@ -76,5 +93,28 @@ class MyDataclass:
         let assets = ParseState::default().highlight_assets;
         let res = render_general_codeblock_to_html(RenderCodeToHtmlReq { code: GeneralPresentationCodeBlock { content: test_content.to_string(), lang: SupportedCodeBlockSyntax::Python, theme: Some(SupportedCodeBlockTheme::SolarizedDark), inline: false, assets } }).expect("Successfully highlights a python codeblock.");
 
+    }
+
+    fn render(lang: SupportedCodeBlockSyntax, content: &str) -> String {
+        let code = GeneralPresentationCodeBlock::new_with_new_assets(content.to_string(), lang, None, false);
+        render_general_codeblock_to_html(RenderCodeToHtmlReq { code }).expect("Renders")
+    }
+
+    #[test]
+    fn a_pattern_that_cannot_compile_leaves_the_rest_plain() {
+        let shown = render(SupportedCodeBlockSyntax::HTML, "<p>before</p>\n<script>\nconst total = 1;\n</script>\n<p>after</p>\n");
+        for text in ["before", "const total = 1;", "after"] {
+            assert!(shown.contains(text), "{text}: {shown}");
+        }
+        let first = shown.lines().find(|l| l.contains("before")).unwrap();
+        assert!(first.matches("<span").count() > 1, "lines before it keep their colors: {first}");
+        for lang in [SupportedCodeBlockSyntax::PowerShell, SupportedCodeBlockSyntax::Vue_Component, SupportedCodeBlockSyntax::QML] {
+            assert!(render(lang, "some = \"code\"\n").contains("code"));
+        }
+    }
+
+    #[test]
+    fn a_language_without_a_syntax_is_shown_plainly() {
+        assert!(render(SupportedCodeBlockSyntax::ConundrumAi, "Summarize this\n").contains("Summarize this"));
     }
 }

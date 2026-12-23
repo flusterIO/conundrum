@@ -124,6 +124,9 @@ mod tests {
     fn parses_simple_footnote_footer() {
         let test_content = "[^1]: My footnote footer here.";
         let mut test_input = wrap_test_conundrum_content(test_content);
+        // A footer belongs to an anchor earlier in the note.
+        parse_elements(&mut ConundrumInput { input: "My content[^1].",
+                                             state: Arc::clone(&test_input.state) }).expect("Parses the anchor.");
         let res = FootnoteFooter::parse_input_string.parse_next(&mut test_input)
                                                     .expect("Parses footnote footer without throwing an error.");
 

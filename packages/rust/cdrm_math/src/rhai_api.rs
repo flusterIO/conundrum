@@ -267,6 +267,7 @@ fn at(f: &NumericFn, args: &[Dynamic]) -> RhaiResult<Dynamic> {
 
 fn register_output(engine: &mut Engine) {
     engine.register_fn("latex", |e: &mut Expr| e.latex());
+    engine.register_fn("latex", |f: &mut NumericFn| f.latex());
     engine.register_fn("to_string", |e: &mut Expr| e.to_string());
     engine.register_fn("to_debug", |e: &mut Expr| format!("{:?}", e));
     engine.register_fn("to_string", |f: &mut NumericFn| format!("{:?}", f));

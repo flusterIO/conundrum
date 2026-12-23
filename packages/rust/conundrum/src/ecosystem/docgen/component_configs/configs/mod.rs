@@ -23,6 +23,7 @@ pub mod table;
 pub mod model;
 pub mod paper;
 pub mod pdf;
+pub mod qr_code;
 pub mod kanban;
 pub mod network;
 pub mod pie_chart;

@@ -196,6 +196,7 @@ component_pages! {
     Model => ModelPage, "components/model.md";
     Paper => PaperPage, "components/paper.md";
     Pdf => PdfPage, "components/pdf.md";
+    QrCode => QrCodePage, "components/qr-code.md";
     Network => NetworkPage, "components/network.md";
     KanbanBoard => KanbanBoardPage, "components/kanban-board.md";
     KanbanList => KanbanListPage, "components/kanban-list.md";

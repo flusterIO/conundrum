@@ -449,6 +449,13 @@ impl TypstComponentResult for ConundrumComponentType {
             }
             ConundrumComponentType::Paper(p) => image_figure(&p.image, "paper", &p.image.src.0, &p.label(), res)?,
             ConundrumComponentType::Pdf(p) => image_figure(&p.image, "pdf", &p.image.src.0, &p.label(), res)?,
+            ConundrumComponentType::QrCode(q) => match q.to_svg() {
+                Ok(svg) => format!("#box(width: 3cm, image(bytes({}), format: \"svg\", alt: {}));", string(&svg), string(&q.label())),
+                Err(problem) => {
+                    warn(&res, "QRCode", &problem);
+                    String::from("#cdrm-placeholder[QR code];")
+                }
+            },
             ConundrumComponentType::Color(c) => {
                 let label = match c.title.as_ref().or(c.foreground_text.as_ref()) {
                     Some(l) => Some(l.render(Arc::clone(&res))?).filter(|l| !l.trim().is_empty()),

@@ -35,6 +35,7 @@ let latex: String = engine.eval(r#"let x = sym("x"); (x ** 3).diff(x).latex()"#)
 | `e.free_symbols()` | The symbols in `e`. |
 | `e.value()`, `e.value(#{ x: 2.0 })` | The value as a float. |
 | `e.lambdify()`, `e.lambdify([x, y])` | A numeric function (`NumericFn`) of the symbols, in name order unless given. |
+| `f.latex()` | LaTeX for the expression a numeric function computes. |
 | `f.at(x)`, `f.at(x, y)`, `f.at(x, y, z)` | A numeric function at a point; pass arrays to evaluate many points at once. |
 | `e.latex()`, `e.to_string()` | LaTeX (without `$`), or plain text. |
 

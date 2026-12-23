@@ -5,4 +5,5 @@ pub mod model3d;
 pub mod page_number;
 pub mod paper;
 pub mod pdf;
+pub mod qr_code;
 pub mod video;

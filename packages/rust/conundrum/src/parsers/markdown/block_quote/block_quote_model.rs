@@ -209,7 +209,11 @@ mod tests {
         let mut test_props = wrap_test_conundrum_content(input);
         let res = BlockQuoteResult::parse_input_string(&mut test_props).expect("parses nested block quote");
         assert!(test_props.input.is_empty());
-        let has_nested = res.children.0.iter().any(|e| matches!(e, ParsedElement::BlockQuote(_)));
+        // The outer line is a paragraph, and the inner quote is what ends it.
+        let has_nested = res.children.0.iter().any(|e| match e {
+                                                  ParsedElement::MarkdownParagraph(p) => matches!(*p.terminator, ParsedElement::BlockQuote(_)),
+                                                  e => matches!(e, ParsedElement::BlockQuote(_)),
+                                              });
         assert!(has_nested, "nested > produces a BlockQuote element");
     }
 

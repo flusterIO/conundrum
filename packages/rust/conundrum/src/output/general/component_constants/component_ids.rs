@@ -96,6 +96,9 @@ pub enum EmbeddableComponentId {
     #[serde(rename = "pdf")]
     #[strum(to_string = "pdf")]
     Pdf,
+    #[serde(rename = "qr-code")]
+    #[strum(to_string = "qr-code")]
+    QrCode,
     #[serde(rename = "network")]
     #[strum(to_string = "network")]
     Network,

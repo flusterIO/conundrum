@@ -134,6 +134,18 @@ fn expression(props: &ConundrumObject, key: &str) -> Option<LogicExpression> {
     }
 }
 
+/// What `data` holds, when it can't be a table: `data={runs["v"]}` is a list.
+fn not_a_table(value: &ParsedElement) -> Option<&'static str> {
+    match value {
+        ParsedElement::Logic(ConundrumLogicToken::Number(_)) => Some("a number"),
+        ParsedElement::Logic(ConundrumLogicToken::Bool(_)) => Some("true or false"),
+        ParsedElement::Logic(ConundrumLogicToken::Array(_)) => Some("a list"),
+        ParsedElement::Logic(ConundrumLogicToken::Object(_)) => Some("a map"),
+        ParsedElement::Logic(ConundrumLogicToken::Lambda(_)) => Some("a function"),
+        _ => None,
+    }
+}
+
 type Rows = Box<dyn FnOnce(usize) -> Result<String, String>>;
 
 /// The table a `Logic` block made or a query gives, as CSV with at most the rows asked for. `None`
@@ -433,6 +445,9 @@ impl ConundrumComponent for TableComponent {
         let mut prop_error = None;
         let rows = get_number(&props, "rows").filter(|n| *n >= 1.0).map(|n| n as u32);
         let data = string("data").filter(|name| !name.is_empty());
+        if let Some(kind) = props.data.get("data").and_then(|value| not_a_table(value.value())) {
+            prop_error = Some(format!("`data` should be a table, like `table::read(\"id\")` gives, or a dataset's name, not {kind}."));
+        }
         // `data={runs}`, or any `sql`: worked out here, so the page has only the rows it shows.
         let calculated = calculated_table(&props, data.as_deref(), &_state);
         let data = data.filter(|_| calculated.is_none());

@@ -58,7 +58,7 @@ fn shows_the_rows_a_query_gives() {
 #[test]
 fn says_what_is_wrong() {
     for (note, words) in [("<Table data={nothing} />", "nothing"),
-                          ("<Table data={runs[\"v\"]} />", "should be a table"), ("<Table data={runs} sql={5} />", "should be text"),
+                          ("<Table data={runs[\"v\"]} />", "should be a table"), ("<Table data={5} />", "not a number"), ("<Table data={runs} sql={5} />", "should be text"),
                           ("<Table data={runs} sql={'DROP TABLE self'} />", "only read"),
                           ("<Table data={runs} sql={`SELECT * FROM read_csv('/etc/hosts')`} />", "isn&#39;t allowed"),
                           ("<Table data={runs} sql={'SELECT * FROM \"no-such\"'} />", "no-such"),

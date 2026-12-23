@@ -68,15 +68,6 @@ pub struct Card {
     pub children: Children,
     /// The title depth between 1-6 for the markdown output. This will have no
     /// effect on mdx, jsx, or plain text output. Defaults to 5
-    /// ```rust
-    /// let card = Card {
-    ///    title: vec![],
-    ///    subtitle: None,
-    ///    children: vec![],
-    ///    markdown_title_depth: None
-    /// }
-    /// assert_eq!(card.markdown_title_depth, Some(5));
-    /// ```
     #[serde(default = "default_markdown_title_depth")]
     pub markdown_title_depth: Option<HeadingDepth>,
     pub sizable: Option<SizablePropsGroup>,

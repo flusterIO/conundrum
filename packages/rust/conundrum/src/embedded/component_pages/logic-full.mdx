@@ -94,6 +94,7 @@ Along with Rhai's standard library (arithmetic, `sqrt`, `sin`, `cos`, `exp`, `ln
 | `min(array)`, `max(array)` | The smallest or largest number in an array. |
 | `cumsum(array)` | The running total of an array. |
 | `std(array)` | The standard deviation of an array of numbers. |
+| `round(x, places)` | A number, or every number in an array, rounded to `places` decimal places. `round(x)` gives a whole number. |
 
 Math works on arrays element by element, like numpy: `+`, `-`, `*`, `/`, `%` and `**` combine two arrays or an array and a number, and `sin`, `cos`, `tan`, `exp`, `ln`, `log`, `sqrt`, `abs`, `floor`, `round` and the rest apply to every item. So `linspace(0.0, 1.0, 5) * 2.0` is `[0.0, 0.5, 1.0, 1.5, 2.0]`. Because `+` adds arrays item by item, join arrays with `append` instead.
 
@@ -140,6 +141,22 @@ slope.at(linspace(-2.0, 2.0, 5))
 ````
 
 When an operation can't be done, the error says what was being attempted, what went wrong and, for common mistakes like unbalanced parentheses or using `=` in an expression, how to fix it.
+
+### LaTeX
+
+Anything mathematical has a `latex()` method, so you can write your results into your own equations with `cdrm`:
+
+````tsx -- title="logic-latex.cdrm"
+<Logic>
+import "linear_algebra" as la;
+let m = la::matrix([[1, 2], [3, 4]]);
+cdrm(`$$
+\mathbf{A}^{-1} = ${m.inverse().latex()}
+$$`)
+</Logic>
+````
+
+It works on numbers, expressions, numeric functions, matrices and vectors, regressions, distributions, and lists of them. It gives only the value, without `$` or a name, so you choose what comes before it: `X \sim ${d.latex()}` for a distribution, or `\hat{y} = ${line.latex()}` for a regression.
 
 ### Limits
 
