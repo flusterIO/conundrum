@@ -1,6 +1,7 @@
 pub mod compile_project;
 pub mod initialize_local_environment;
 pub mod parse_conundrum;
+pub mod pdf;
 pub mod parse_directory_to_directory;
 #[cfg(feature = "tui")]
 pub mod docs;

@@ -305,6 +305,14 @@ impl TableComponent {
     }
 }
 
+impl TableComponent {
+    /// The column names, unless the table has none, and the rows, as text for printing. `None` when
+    /// there's nothing to show.
+    pub(crate) fn printed_rows(&self) -> Option<(Option<Vec<String>>, Vec<Vec<String>>)> {
+        self.text_table().map(|t| ((!self.no_header).then_some(t.headers), t.rows))
+    }
+}
+
 impl HtmlJsComponentResult for TableComponent {
     fn to_html_js_component(&self, _res: ArcState) -> ConundrumModalResult<String> {
         let templ = TableHtmlTemplate {

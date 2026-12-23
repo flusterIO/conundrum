@@ -5,3 +5,4 @@ pub mod html;
 pub mod output_components;
 pub mod parsing_result;
 pub mod text;
+pub mod typst;

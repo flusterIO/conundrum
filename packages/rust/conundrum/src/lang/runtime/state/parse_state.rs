@@ -136,6 +136,10 @@ pub enum ConundrumCompileTarget {
     )]
     #[serde(rename = "terminal")]
     Terminal,
+    /// [Typst](https://typst.app) source, for making a PDF (`output::typst`).
+    #[strum(to_string = "typst", serialize = "typ", serialize = "pdf")]
+    #[serde(rename = "typst")]
+    Typst,
 }
 
 impl ConundrumCompileTarget {
@@ -149,6 +153,7 @@ impl ConundrumCompileTarget {
             Self::Mdx => "mdx".to_string(),
             Self::MathModeSvg => "svg".to_string(),
             Self::Terminal => "txt".to_string(),
+            Self::Typst => "typ".to_string(),
         }
     }
 }
@@ -196,6 +201,10 @@ pub struct ParseState {
     /// that wrote it can't recurse forever.
     #[serde(skip)]
     pub terminal_markdown_depth: u8,
+    /// The highest heading level among the note's sections, for the Typst target, which prints it
+    /// as the first level.
+    #[serde(skip)]
+    pub typst_top_heading: u16,
     pub cdrmx: Option<CDRMXParseState>,
 }
 
@@ -221,6 +230,7 @@ impl Default for ParseState {
             terminal_graphics: None,
             terminal_width: None,
             terminal_markdown_depth: 0,
+            typst_top_heading: 1,
             highlight_assets: Arc::new(Mutex::new(HighlightingAssets::from_binary())),
             cdrmx: None,
         }
@@ -326,6 +336,7 @@ impl ParseState {
             ConundrumCompileTarget::Markdown
                 | ConundrumCompileTarget::PlainText
                 | ConundrumCompileTarget::Terminal
+                | ConundrumCompileTarget::Typst
                 | ConundrumCompileTarget::Mdx
                 | ConundrumCompileTarget::Jsx
         )

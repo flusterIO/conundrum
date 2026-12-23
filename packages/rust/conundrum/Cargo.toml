@@ -25,6 +25,8 @@ db = ["dep:lancedb", "dep:axum", "dep:rspc"]
 component_configs = []
 ## This is mostly used for documentation generation, but might be useful in some edge use cases.
 docgen = []
+## PDFs of notes (`output::typst::render_pdf`). Not for wasm, which has no fonts to search.
+pdf = ["dep:typst-pdf", "dep:typst-kit", "dep:ratex-parser", "dep:ratex-layout", "dep:ratex-svg", "dep:ratex-types"]
 ## Math and plots as images in the terminal target (kitty graphics protocol). Used by `cdrm`; off
 ## for the Swift and wasm builds.
 terminal_graphics = ["dep:ratex-parser", "dep:ratex-layout", "dep:ratex-render", "dep:ratex-types", "dep:plotters", "dep:plotters-backend", "dep:tiny-skia"]
@@ -88,6 +90,10 @@ parking_lot = { version = "0.12.5", features = ["serde", "arc_lock", "owning_ref
 derive_more = { version = "2.1.1", features = ["deref", "deref_mut", "from", "from_str", "is_variant", "testing-helpers"] }
 derive_typst_intoval = "0.6.0"
 typst-html = "0.14.2"
+typst-pdf = { version = "0.14.2", optional = true }
+typst-kit = { version = "0.14.2", optional = true, default-features = false, features = ["fonts", "embed-fonts"] }
+# Equations Typst can't typeset, drawn as outlines (`pdf`).
+ratex-svg = { version = "0.1.16", optional = true, features = ["embed-fonts"] }
 fuzzy-matcher = "0.3.7"
 rust-fuzzy-search = "0.1.1"
 tw_merge = { version = "0.1.21", features = ["variant"] }

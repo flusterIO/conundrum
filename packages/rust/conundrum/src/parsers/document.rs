@@ -13,7 +13,7 @@ use crate::{
             traits::conundrum_input::{ArcState, ConundrumInput},
         },
     },
-    output::{text::markdown_format::tidy_document, html::{
+    output::{text::markdown_format::tidy_document, typst::typst_target::compile_typst_document, html::{
         app_and_asset_embedded::app_and_asset_embedded_templ,
         glue::gather_glue_assets::{WebGlueAssetData, get_glue_asset_data},
         standalone::standalone_template::StandaloneTemplate,
@@ -128,6 +128,9 @@ impl ConundrumDocument {
     /// The document as text (Markdown, plain text, terminal...): the compiled elements with
     /// blank lines tidied, and no page template. Footnotes stay where they're written.
     pub fn render_text(&self, params: ArcState) -> ConundrumModalResult<String> {
+        if params.read_arc().compile_target == ConundrumCompileTarget::Typst {
+            return compile_typst_document(&self.0, &params).map(|document| tidy_document(&document));
+        }
         let compiled = self.compile_multithreaded(params)?;
         Ok(tidy_document(&compiled))
     }

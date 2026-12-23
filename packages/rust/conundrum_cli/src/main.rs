@@ -1,9 +1,10 @@
 use crate::commands::{
     compile_project::compile_directory,
     initialize_local_environment::initialize_local_environment::initialize_local_environment,
-    parse_conundrum::parse_conundrum, server::run_server::run_server, watch::watch_directory,
+    parse_conundrum::parse_conundrum, pdf::{PdfArgs, write_pdf}, server::run_server::run_server, watch::watch_directory,
 };
 use clap::{Parser, Subcommand};
+use conundrum_lang::output::typst::render_pdf::{PdfPaperSize, PdfSettings};
 use conundrum_config::{
     ecosystem::project::project_config::ProjectConfig, traits::config_file::ConfigFile,
 };
@@ -42,6 +43,31 @@ enum Commands {
     ToHtml {
         file_path: String,
         output: String,
+    },
+    /// Typeset a note as a PDF that looks like an academic paper.
+    Pdf {
+        note: std::path::PathBuf,
+        /// Where to write it. Beside the note by default.
+        output: Option<std::path::PathBuf>,
+        /// The BibTeX file the note's citations are in.
+        #[arg(long)]
+        bibliography: Option<std::path::PathBuf>,
+        /// A citation style, as a .csl file. IEEE by default.
+        #[arg(long)]
+        style: Option<std::path::PathBuf>,
+        #[arg(long, default_value = "")]
+        author: String,
+        #[arg(long, default_value = "")]
+        date: String,
+        /// A4 instead of US Letter.
+        #[arg(long)]
+        a4: bool,
+        /// Text size, in points.
+        #[arg(long, default_value_t = 11.0)]
+        font_size: f64,
+        /// Add a table of contents.
+        #[arg(long)]
+        contents: bool,
     },
     InitializeLocalEnvironment,
     WatchDirectory {
@@ -99,6 +125,21 @@ async fn main() {
         Some(Commands::ToHtml { file_path, output }) => {
             if let err = parse_conundrum(file_path.as_str(), output.as_str()).await {
                 log::error!("Conundrum Error: {:?}", err);
+            }
+        }
+        Some(Commands::Pdf { note, output, bibliography, style, author, date, a4, font_size, contents }) => {
+            let settings = PdfSettings {
+                paper: if *a4 { PdfPaperSize::A4 } else { PdfPaperSize::Letter },
+                font_size: *font_size,
+                title_block: true,
+                contents: *contents,
+                author: author.clone(),
+                date: date.clone(),
+            };
+            let args = PdfArgs { note, output: output.as_deref(), bibliography: bibliography.as_deref(), style: style.as_deref(), settings };
+            if let Err(err) = write_pdf(args) {
+                eprintln!("{:#}", err);
+                std::process::exit(1);
             }
         }
         Some(Commands::InitializeLocalEnvironment) => {

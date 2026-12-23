@@ -1,0 +1,56 @@
+# Damped Oscillations
+
+## Introduction {#intro}
+
+A mass on a spring loses energy to *friction*, so its motion dies away [[cite:french]]. We start from
+
+$$ {#motion}
+m\ddot{x} + c\dot{x} + kx = 0
+$$
+
+Dividing equation <EqRef id="motion" /> by $m$ gives the damping ratio $\zeta = \frac{c}{2\sqrt{km}}$.[^1]
+
+<Admonition title="Definition">
+A system is **underdamped** when $\zeta < 1$.
+</Admonition>
+
+[^1]: Some books write $\gamma = c / 2m$ instead.
+
+### Results
+
+| Run | Mass (kg) | Ratio |
+| --- | --------- | ----- |
+| A   | 0.5       | 0.12  |
+| B   | 0.75      | 0.31  |
+
+<Table caption="Peaks, in millimeters.">
+Peak,Height
+1,48.2
+2,31.7
+</Table>
+
+Costs are \$5 & up, e.g. `a_b = #1`; see [the introduction](id:intro) or [the web](https://typst.app).
+
+- [x] Measure the first run
+- [ ] Repeat it
+
+1. Pull the mass back.
+2. Let go.
+   - Start the clock.
+
+```python
+x = x0 * exp(-z * w * t)
+```
+
+<Tabs>
+<Tab label="By hand">
+Substitute $x = e^{rt}$.
+</Tab>
+<Tab label="By computer">
+Integrate it.
+</Tab>
+</Tabs>
+
+> Everything should be made as simple as possible.
+
+<Hl>Important</Hl> :tada: and 阻尼振动.

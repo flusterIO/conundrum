@@ -123,7 +123,7 @@ impl LogicComponent {
         res.read_arc().logic.clone()
     }
 
-    fn outcome(&self, res: &ArcState) -> Option<LogicOutcome> {
+    pub(crate) fn outcome(&self, res: &ArcState) -> Option<LogicOutcome> {
         match self.render {
             LogicRenderMode::Code => None,
             _ => Some(self.evaluate(res)),
