@@ -13,17 +13,20 @@
 //! (x ** 2 - 4).solve(x)             // [-2, 2]
 //! let g = df.lambdify();            // a numeric function of x
 //! g.at([0.0, 0.5, 1.0])             // evaluated at each point
+//! df.to_numpy_fn("slope")           // the same as a Python function
 //! ```
 //!
 //! Errors are descriptive Rhai runtime errors (see [`MathError`]).
 //!
 //! The [`latex`] module works on its own: it prints symplex's serialized expression tree.
 
+pub mod code;
 pub mod error;
 pub mod expr;
 pub mod latex;
 pub mod rhai_api;
 
+pub use code::{Code, CodeLanguage};
 pub use error::{MathError, MathResult};
 pub use expr::{Expr, NumericFn};
 pub use rhai_api::register;

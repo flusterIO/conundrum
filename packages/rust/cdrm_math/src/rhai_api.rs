@@ -8,19 +8,21 @@ use rhai::{Array, Dynamic, Engine, EvalAltResult, FLOAT, INT, ImmutableString, M
 use symplex::prelude::Context;
 
 use crate::{
+    code::Code,
     error::{MathError, MathResult},
     expr::{Expr, FUNCTIONS, NumericFn},
 };
 
 type RhaiResult<T> = Result<T, Box<EvalAltResult>>;
 
-/// Registers the `Expr` and `NumericFn` types and every function on `engine`.
+/// Registers the `Expr`, `NumericFn` and `Code` types and every function on `engine`.
 ///
 /// Expressions made in this engine share one symplex [`Context`].
 pub fn register(engine: &mut Engine) {
     let ctx = Context::new();
 
-    engine.register_type_with_name::<Expr>("Expr").register_type_with_name::<NumericFn>("NumericFn");
+    engine.register_type_with_name::<Expr>("Expr").register_type_with_name::<NumericFn>("NumericFn")
+          .register_type_with_name::<Code>("Code");
 
     register_building(engine, &ctx);
     register_arithmetic(engine);
@@ -29,6 +31,7 @@ pub fn register(engine: &mut Engine) {
     register_algebra(engine);
     register_numbers(engine);
     register_output(engine);
+    register_code(engine);
 }
 
 // MARK: Building
@@ -42,6 +45,16 @@ fn register_building(engine: &mut Engine, ctx: &Context) {
     let c = ctx.clone();
     engine.register_fn("expr", move |v: FLOAT| rhai_result(Expr::float(&c, v)));
     engine.register_fn("expr", |e: Expr| e);
+
+    // Exact fractions: `rational(1, 3)`, `rational("0.1")`, `rational(0.1)` (1/10, as it's written).
+    let c = ctx.clone();
+    engine.register_fn("rational", move |p: INT, q: INT| rhai_result(Expr::rational(&c, p, q)));
+    let c = ctx.clone();
+    engine.register_fn("rational", move |n: INT| Expr::int(&c, n));
+    let c = ctx.clone();
+    engine.register_fn("rational", move |v: FLOAT| rhai_result(Expr::rational_from_decimal(&c, &v.to_string())));
+    let c = ctx.clone();
+    engine.register_fn("rational", move |text: &str| rhai_result(Expr::rational_from_decimal(&c, text)));
 
     let c = ctx.clone();
     engine.register_fn("sym", move |name: &str| rhai_result(Expr::symbol(&c, name)));
@@ -168,6 +181,9 @@ fn register_algebra(engine: &mut Engine) {
               rhai_result(e.cancel(&var))
           });
 
+    engine.register_fn("numerator", |e: &mut Expr| e.numerator());
+    engine.register_fn("denominator", |e: &mut Expr| e.denominator());
+
     engine.register_fn("subs", |e: &mut Expr, var: Dynamic, value: Dynamic| {
               let var = to_var(e, &var, "substitute")?;
               let value = to_expr(e, &value, "the substituted value")?;
@@ -204,26 +220,10 @@ fn register_numbers(engine: &mut Engine) {
     engine.register_fn("to_float", |e: &mut Expr| rhai_result(e.value()));
 
     // `e.lambdify()` takes the symbols in name order; `e.lambdify(["t", "x"])` sets the order.
-    engine.register_fn("lambdify", |e: &mut Expr| {
-              let vars: Vec<String> = e.free_symbols().iter().map(Expr::to_string).collect();
-              rhai_result(e.lambdify(&vars))
-          });
+    engine.register_fn("lambdify", |e: &mut Expr| rhai_result(e.lambdify(&own_symbols(e))));
     engine.register_fn("lambdify", |e: &mut Expr, var: &str| rhai_result(e.lambdify(&[var.to_string()])));
     engine.register_fn("lambdify", |e: &mut Expr, vars: Array| -> RhaiResult<NumericFn> {
-              let vars = vars.iter()
-                             .map(|v| {
-                                 if let Some(s) = v.clone().try_cast::<ImmutableString>() {
-                                     Ok(s.to_string())
-                                 } else if let Some(x) = v.clone().try_cast::<Expr>() {
-                                     Ok(x.to_string())
-                                 } else {
-                                     Err(rhai_error(MathError::new("make a numeric function",
-                                                                   format!("a variable must be a name or a symbol, not {}",
-                                                                           v.type_name()))))
-                                 }
-                             })
-                             .collect::<RhaiResult<Vec<String>>>()?;
-              rhai_result(e.lambdify(&vars))
+              rhai_result(e.lambdify(&symbol_list(&vars, "make a numeric function")?))
           });
 
     // `f.at(x)`, `f.at(x, y)`, `f.at(x, y, z)`. Each argument is a number, or an array (all the
@@ -277,7 +277,54 @@ fn register_output(engine: &mut Engine) {
     engine.register_fn("+", |e: Expr, s: ImmutableString| format!("{}{}", e, s));
 }
 
+// MARK: Code
+
+/// `e.to_python()`, `e.to_numpy_fn("name", ["t", "x"])`, …. A function's name is `f` and its
+/// arguments are the symbols in name order, unless they're given.
+fn register_code(engine: &mut Engine) {
+    engine.register_fn("to_python", |e: &mut Expr| rhai_result(e.to_python()));
+    engine.register_fn("to_numpy", |e: &mut Expr| rhai_result(e.to_numpy()));
+
+    type Write = fn(&Expr, &str, &[String]) -> MathResult<Code>;
+    let functions: [(&str, Write); 3] = [("to_python_fn", Expr::to_python_fn),
+                                         ("to_numpy_fn", Expr::to_numpy_fn),
+                                         ("to_rust_fn", Expr::to_rust_fn)];
+    for (name, write) in functions {
+        engine.register_fn(name, move |e: &mut Expr| rhai_result(write(e, "f", &own_symbols(e))));
+        engine.register_fn(name, move |e: &mut Expr, function: &str| rhai_result(write(e, function, &own_symbols(e))));
+        engine.register_fn(name, move |e: &mut Expr, function: &str, args: Array| -> RhaiResult<Code> {
+                  rhai_result(write(e, function, &symbol_list(&args, "write a function")?))
+              });
+    }
+
+    engine.register_fn("to_string", |c: &mut Code| c.to_string());
+    engine.register_fn("to_debug", |c: &mut Code| c.to_string());
+    engine.register_fn("+", |s: ImmutableString, c: Code| format!("{}{}", s, c));
+    engine.register_fn("+", |c: Code, s: ImmutableString| format!("{}{}", c, s));
+}
+
 // MARK: Conversions
+
+/// The names of an expression's own symbols, in order.
+fn own_symbols(e: &Expr) -> Vec<String> {
+    e.free_symbols().iter().map(Expr::to_string).collect()
+}
+
+/// Symbols given as names or as `sym("x")` values.
+fn symbol_list(vars: &Array, operation: &str) -> RhaiResult<Vec<String>> {
+    vars.iter()
+        .map(|v| {
+            if let Some(s) = v.clone().try_cast::<ImmutableString>() {
+                Ok(s.to_string())
+            } else if let Some(x) = v.clone().try_cast::<Expr>() {
+                Ok(x.to_string())
+            } else {
+                Err(rhai_error(MathError::new(operation,
+                                              format!("a variable must be a name or a symbol, not {}", v.type_name()))))
+            }
+        })
+        .collect()
+}
 
 fn rhai_error(e: MathError) -> Box<EvalAltResult> {
     Box::new(EvalAltResult::ErrorRuntime(e.to_string().into(), Position::NONE))

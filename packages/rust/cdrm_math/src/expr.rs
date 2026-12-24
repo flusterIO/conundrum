@@ -61,6 +61,38 @@ impl Expr {
         ctx.from_f64(v).map(Expr).map_err(|e| MathError::from_symplex(format!("use {} in an expression", v), e))
     }
 
+    /// The exact fraction `p/q`, in lowest terms.
+    pub fn rational(ctx: &Context, p: i64, q: i64) -> MathResult<Expr> {
+        if q == 0 {
+            return Err(MathError::new(format!("make the fraction {}/0", p), "the denominator is zero"));
+        }
+        Ok(Expr(ctx.rational(p, q)))
+    }
+
+    /// The exact value of a number as it's written: `0.1` is 1/10. Also reads `1/3` and `-2.5e-3`.
+    pub fn rational_from_decimal(ctx: &Context, text: &str) -> MathResult<Expr> {
+        let operation = || format!("make a fraction from `{}`", text);
+        let read = |part: &str| {
+            decimal_parts(part).ok_or_else(|| {
+                                   MathError::new(operation(), "it isn't a number, or has too many digits")
+                                       .with_hint("write it like `rational(\"0.25\")`, `rational(\"1/3\")` or `rational(1, 3)`")
+                               })
+        };
+        match text.split_once('/') {
+            None => {
+                let (p, q) = read(text)?;
+                Expr::rational(ctx, p, q)
+            }
+            Some((top, bottom)) => {
+                let ((p, q), (r, s)) = (read(top)?, read(bottom)?);
+                if r == 0 {
+                    return Err(MathError::new(operation(), "the denominator is zero"));
+                }
+                Expr::rational(ctx, p, q)?.div(&Expr::rational(ctx, r, s)?)
+            }
+        }
+    }
+
     /// The context this expression's nodes live in.
     pub fn context(&self) -> Context {
         self.0.context()
@@ -188,6 +220,16 @@ impl Expr {
 
     pub fn together(&self) -> Expr {
         Expr(self.0.together())
+    }
+
+    /// The top of the expression written as one fraction.
+    pub fn numerator(&self) -> Expr {
+        Expr(self.0.as_numer_denom().0)
+    }
+
+    /// The bottom of the expression written as one fraction. 1 if there isn't one.
+    pub fn denominator(&self) -> Expr {
+        Expr(self.0.as_numer_denom().1)
     }
 
     /// `var` replaced with `value` everywhere.
@@ -341,6 +383,28 @@ impl fmt::Debug for NumericFn {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         write!(f, "NumericFn({})", self.vars.join(", "))
     }
+}
+
+/// A decimal as an integer over a power of ten. `None` if it isn't one, or doesn't fit.
+fn decimal_parts(text: &str) -> Option<(i64, i64)> {
+    let text = text.trim();
+    let (number, exponent) = match text.split_once(['e', 'E']) {
+        Some((number, exponent)) => (number, exponent.parse::<i32>().ok()?),
+        None => (text, 0),
+    };
+    let (sign, digits) = match number.strip_prefix('-') {
+        Some(digits) => ("-", digits),
+        None => ("", number.strip_prefix('+').unwrap_or(number)),
+    };
+    let (whole, fraction) = digits.split_once('.').unwrap_or((digits, ""));
+    let all = format!("{whole}{fraction}");
+    if all.is_empty() || !all.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    let value: i64 = format!("{sign}{all}").parse().ok()?;
+    let power = exponent.checked_sub(i32::try_from(fraction.len()).ok()?)?;
+    let scale = 10_i64.checked_pow(power.unsigned_abs())?;
+    if power < 0 { Some((value, scale)) } else { Some((value.checked_mul(scale)?, 1)) }
 }
 
 /// Calculus operations need a symbol to work in.
