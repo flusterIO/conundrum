@@ -1,9 +1,11 @@
 use serde::{Deserialize, Serialize};
+use serde_json::Value;
 
 use crate::{
     lang::{
-        lib::ui::components::academic::plotting::plot_core::plot_data::{
-            PlotContext, PlotInput, get_number, linspace,
+        lib::ui::components::academic::plotting::plot_core::{
+            error_bars::{ErrorInput, error_key},
+            plot_data::{PlotContext, PlotInput, get_number, linspace},
         },
         runtime::traits::conundrum_input::ArcState,
     },
@@ -21,6 +23,7 @@ const MAX_SAMPLES: u32 = 5_000;
 ///   (`z={(x, y) => x * y}`), called on the x and y arrays.
 /// - `xt`, `yt`, `zt`: a parametric curve, functions of t over `tMin`..`tMax` (default 0..2π) in
 ///   `samples` steps (default 400).
+/// - `xError`, `yError`, `zError`: error bars. See [`ErrorInput`].
 #[typeshare::typeshare]
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct XyzData {
@@ -33,6 +36,9 @@ pub struct XyzData {
     pub t_min: f64,
     pub t_max: f64,
     pub samples: u32,
+    pub x_error: Option<ErrorInput>,
+    pub y_error: Option<ErrorInput>,
+    pub z_error: Option<ErrorInput>,
     pub dataset: Option<String>,
 }
 
@@ -40,6 +46,17 @@ pub struct XyzPoints {
     pub x: Vec<f64>,
     pub y: Vec<f64>,
     pub z: Vec<f64>,
+    /// Plotly's `error_x`, `error_y` and `error_z`, where there are any.
+    pub errors: Vec<(&'static str, Value)>,
+}
+
+impl XyzPoints {
+    /// Adds the error bars to a trace.
+    pub fn add_errors(&self, trace: &mut Value) {
+        for (key, error) in &self.errors {
+            trace[*key] = error.clone();
+        }
+    }
 }
 
 impl XyzData {
@@ -64,6 +81,13 @@ impl XyzData {
                 problem = Some("Give the plot `x`, `y` and `z` (arrays, columns, or z as a function of x and y), or `xt`, `yt` and `zt`.".to_string());
             }
         }
+        let mut error = |axis: char| {
+            ErrorInput::from_props(props, axis, 1).unwrap_or_else(|e| {
+                                                      problem.get_or_insert(e);
+                                                      None
+                                                  })
+        };
+        let (x_error, y_error, z_error) = (error('x'), error('y'), error('z'));
         let data = XyzData { x,
                              y,
                              z,
@@ -75,6 +99,9 @@ impl XyzData {
                              samples: get_number(props, "samples").map(|n| n.round().max(2.0) as u32)
                                                                   .unwrap_or(DEFAULT_SAMPLES)
                                                                   .clamp(2, MAX_SAMPLES),
+                             x_error,
+                             y_error,
+                             z_error,
                              dataset };
         (data, problem)
     }
@@ -88,7 +115,8 @@ impl XyzData {
     pub fn resolve(&self, ctx: &PlotContext) -> Result<XyzPoints, String> {
         if let (Some(xt), Some(yt), Some(zt)) = (&self.xt, &self.yt, &self.zt) {
             let t = linspace(self.t_min, self.t_max, self.samples as usize);
-            return Ok(XyzPoints { x: ctx.numbers("xt", xt, &[("t", &t)])?,
+            return Ok(XyzPoints { errors: self.errors(ctx, t.len())?,
+                                  x: ctx.numbers("xt", xt, &[("t", &t)])?,
                                   y: ctx.numbers("yt", yt, &[("t", &t)])?,
                                   z: ctx.numbers("zt", zt, &[("t", &t)])? });
         }
@@ -110,7 +138,20 @@ impl XyzData {
         } else {
             ctx.numbers("z", z, &[])?
         };
-        Ok(XyzPoints { x, y, z })
+        Ok(XyzPoints { errors: self.errors(ctx, x.len())?,
+                       x,
+                       y,
+                       z })
+    }
+
+    fn errors(&self, ctx: &PlotContext, points: usize) -> Result<Vec<(&'static str, Value)>, String> {
+        let mut errors = Vec::new();
+        for (key, axis, input) in [("error_x", 'x', &self.x_error), ("error_y", 'y', &self.y_error), ("error_z", 'z', &self.z_error)] {
+            if let Some(input) = input {
+                errors.push((key, input.resolve(ctx, &error_key(axis, 1, false), points)?));
+            }
+        }
+        Ok(errors)
     }
 
     pub fn describe(&self) -> String {

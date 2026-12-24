@@ -11,7 +11,7 @@ use crate::{
         elements::parsed_elements::ParsedElement,
         lib::ui::{
             components::{
-                academic::plotting::plot_core::{plot_common_props::PlotCommonProps, plot_render::plot_figure, plotly_plot::PlotlyPlot},
+                academic::plotting::plot_core::{plot_common_props::PlotCommonProps, plot_render::{plot_figure, plot_problem}, plotly_plot::PlotlyPlot},
                 computation::logic::logic_component::{LogicComponent, LogicRenderMode},
                 layout::table::table_component::TableComponent,
                 media::image::image::Image,
@@ -569,7 +569,7 @@ fn plot<P: PlotlyPlot>(plot: &P, res: ArcState) -> ConundrumModalResult<String> 
         Some(c) => c.render(Arc::clone(&res)).map(Some),
         None => Ok(None),
     };
-    if let Some(problem) = plot.prop_error() {
+    if let Some(problem) = plot_problem(plot) {
         warn(&res, plot.plot_name(), problem);
         return Ok(format!("#cdrm-placeholder{};", content(&text(&format!("{}: {problem}", plot.plot_name())))));
     }

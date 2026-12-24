@@ -110,6 +110,7 @@ impl PlotlyPlot for ScatterPlot3d {
             marker["showscale"] = json!(true);
         }
         let mut trace = json!({ "type": "scatter3d", "mode": "markers", "x": points.x, "y": points.y, "z": points.z, "marker": marker });
+        points.add_errors(&mut trace);
         if let Some(label) = &p.label {
             trace["name"] = json!(label);
         }

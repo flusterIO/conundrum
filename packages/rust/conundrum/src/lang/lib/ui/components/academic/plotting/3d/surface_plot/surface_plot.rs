@@ -282,4 +282,16 @@ mod tests {
         let html = render("<SurfacePlot z={[[1, 2], [3, 4]]} />\n");
         assert!(html.contains("[[1.0,2.0],[3.0,4.0]]"), "{}", html);
     }
+
+    #[test]
+    fn starts_from_the_camera() {
+        let html = render("<SurfacePlot z={[[1, 2], [3, 4]]} camera=\"top\" />\n");
+        assert!(html.contains("&quot;camera&quot;") && html.contains("&quot;hideButtons&quot;:false"), "{}", html);
+        let html = render("<SurfacePlot z={[[1, 2], [3, 4]]} camera={[45, 30, 1.5]} />\n");
+        assert!(html.contains("&quot;camera&quot;") && !html.contains("cdrm-plot-error"), "{}", html);
+        for bad in ["{[45]}", "{[45, 30, 0]}", "{[45, 120]}", "\"sideways\""] {
+            let html = render(&format!("<SurfacePlot z={{[[1, 2], [3, 4]]}} camera={bad} />\n"));
+            assert!(html.contains("cdrm-plot-error") && html.contains("camera={[45, 30]}"), "{bad}: {html}");
+        }
+    }
 }

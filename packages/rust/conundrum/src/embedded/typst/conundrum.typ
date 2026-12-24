@@ -222,6 +222,14 @@
       if kind == "line" { place(path(points, stroke: _line-stroke(i))) }
       if kind == "area" { place(path(points, closed: true, fill: luma(calc.max(150, 225 - i * 25)).transparentize(40%))) }
       if kind == "points" { for p in points { let (x, y) = at(p); centered(x, y, _marker(i)) } }
+      if kind == "error" {
+        let (a, b) = points.map(at)
+        let cap = if a.at(0) == b.at(0) { (2.5pt, 0pt) } else { (0pt, 2.5pt) }
+        place(line(start: a, end: b, stroke: 0.6pt))
+        for (x, y) in (a, b) {
+          place(line(start: (x - cap.at(0), y - cap.at(1)), end: (x + cap.at(0), y + cap.at(1)), stroke: 0.6pt))
+        }
+      }
       if kind == "bar" {
         let ((x0, y0), (x1, y1)) = points.map(at)
         place(dx: calc.min(x0, x1), dy: calc.min(y0, y1),

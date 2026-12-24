@@ -119,6 +119,7 @@ impl PlotlyPlot for LinePlot {
                                           "y": s.y,
                                           "line": { "width": 2, "shape": if p.spline { "spline" } else { "linear" } },
                                       });
+                                      s.add_errors(&mut trace);
                                       if let Some(label) = s.label {
                                           trace["name"] = json!(label);
                                       }

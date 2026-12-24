@@ -97,6 +97,10 @@ impl PlotlyPlot for BarChart {
                                       } else {
                                           json!({ "type": "bar", "x": s.x.to_json(), "y": s.y })
                                       };
+                                      // Error bars follow the values, whichever way the bars point.
+                                      if let Some(error) = s.y_error {
+                                          trace[if p.horizontal { "error_x" } else { "error_y" }] = error;
+                                      }
                                       if let Some(label) = s.label {
                                           trace["name"] = json!(label);
                                       }
@@ -186,7 +190,10 @@ impl ConundrumComponent for BarChart {
     fn from_props(props: ConundrumObject, _: Option<Vec<ParsedElement>>, state: ArcState) -> ConundrumModalResult<Self>
         where Self: Sized {
         let common = PlotCommonProps::from_props(&props, &state, 360.0);
-        let (data, prop_error) = XySeriesData::from_props(&props, common.dataset.clone());
+        let (data, mut prop_error) = XySeriesData::from_props(&props, common.dataset.clone());
+        if data.series.iter().any(|s| s.x_error.is_some()) {
+            prop_error.get_or_insert("A bar chart's error bars follow its values, so use `yError` in place of `xError`.".to_string());
+        }
         Ok(BarChart { props: BarChartProps { data,
                                              horizontal: get_bool(&props, "horizontal").unwrap_or(false),
                                              stacked: get_bool(&props, "stacked").unwrap_or(false) },
@@ -216,5 +223,13 @@ mod tests {
     fn draws_labeled_bars() {
         let html = render("<BarChart labels={[\"a\", \"b\"]} values={[2, 5]} stacked />\n");
         assert!(html.contains("&quot;bar&quot;") && html.contains("&quot;stack&quot;") && html.contains("&quot;a&quot;"), "{}", html);
+    }
+
+    #[test]
+    fn error_bars_follow_the_values() {
+        let html = render("<BarChart labels={[\"a\", \"b\"]} values={[3, 1]} yError={0.5} horizontal />\n");
+        assert!(html.contains("&quot;error_x&quot;") && !html.contains("&quot;error_y&quot;"), "{}", html);
+        let html = render("<BarChart labels={[\"a\", \"b\"]} values={[3, 1]} xError={0.5} />\n");
+        assert!(html.contains("use `yError`"), "{}", html);
     }
 }

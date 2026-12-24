@@ -121,6 +121,7 @@ impl PlotlyPlot for ScatterPlot {
                 marker["showscale"] = json!(true);
             }
             let mut trace = json!({ "type": "scatter", "mode": mode, "x": s.x.to_json(), "y": s.y, "marker": marker });
+            s.add_errors(&mut trace);
             if let Some(label) = s.label {
                 trace["name"] = json!(label);
             }
@@ -238,5 +239,39 @@ mod tests {
     fn colors_points_by_a_function() {
         let html = render("<ScatterPlot x={[1, 2, 3]} y={[3, 1, 2]} colorBy={(x, y) => x + y} />\n");
         assert!(html.contains("&quot;markers&quot;") && html.contains("[4.0,3.0,5.0]"), "{}", html);
+    }
+
+    #[test]
+    fn draws_error_bars() {
+        let html = render("<ScatterPlot x={[1, 2, 3]} y={[3, 1, 2]} yError={0.5} xError={[0.1, 0.2, 0.3]} />\n");
+        assert!(html.contains(r#"&quot;error_y&quot;:{&quot;type&quot;:&quot;constant&quot;,&quot;value&quot;:0.5}"#), "{}", html);
+        assert!(html.contains("&quot;error_x&quot;") && html.contains("[0.1,0.2,0.3]"), "{}", html);
+        let html = render("<ScatterPlot x={[1, 2]} y={[3, 1]} yError={[1, 2]} yErrorMinus={0.5} />\n");
+        assert!(html.contains("&quot;arrayminus&quot;:[0.5,0.5]") && html.contains("&quot;symmetric&quot;:false"), "{}", html);
+    }
+
+    #[test]
+    fn each_series_has_its_own_error_bars() {
+        let html = render("<ScatterPlot x={[1, 2]} y={[3, 1]} y2={[4, 5]} yError2={0.25} />\n");
+        assert_eq!(html.matches("&quot;error_y&quot;").count(), 1, "{}", html);
+        assert!(html.contains("&quot;value&quot;:0.25"), "{}", html);
+    }
+
+    #[test]
+    fn explains_error_bars_that_do_not_fit() {
+        let html = render("<ScatterPlot x={[1, 2, 3]} y={[3, 1, 2]} yError={[1, 2]} />\n");
+        assert!(html.contains("cdrm-plot-error") && html.contains("has 2 values, but there are 3 points"), "{}", html);
+        let html = render("<ScatterPlot x={[1, 2]} y={[3, 1]} yError={-1} />\n");
+        assert!(html.contains("negative"), "{}", html);
+        let html = render("<ScatterPlot x={[1, 2]} y={[3, 1]} yErrorMinus={1} />\n");
+        assert!(html.contains("Add `yError`"), "{}", html);
+        let html = render("<ScatterPlot x={[1, 2]} y={[3, 1]} yError2={1} />\n");
+        assert!(html.contains("add `y2`"), "{}", html);
+    }
+
+    #[test]
+    fn a_flat_plot_ignores_the_camera() {
+        let html = render("<ScatterPlot x={[1, 2]} y={[3, 1]} camera=\"sideways\" hideButtons />\n");
+        assert!(!html.contains("cdrm-plot-error") && html.contains("&quot;hideButtons&quot;:true"), "{}", html);
     }
 }

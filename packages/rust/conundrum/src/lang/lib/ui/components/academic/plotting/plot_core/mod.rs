@@ -1,4 +1,6 @@
+pub mod error_bars;
 pub mod plot_cache;
+pub mod plot_camera;
 pub mod plot_common_props;
 pub mod plot_data;
 pub mod plot_render;

@@ -14,6 +14,10 @@
  * can bundle plotly.js so plots work offline), and otherwise from a CDN.
  */
 
+import { type Colorscale, plotConfig, themeLayout, themeTrace, withAlpha } from "./plot_theme";
+
+export { withAlpha };
+
 interface PlotColorMap {
     colorway: string[];
     colorscale: { position: number; color: string }[];
@@ -24,6 +28,8 @@ interface PlotSpec {
     layout: Record<string, unknown>;
     themes: { light: PlotColorMap; dark: PlotColorMap };
     is3d: boolean;
+    /** Leave out the buttons over the plot. Missing in notes compiled before it existed. */
+    hideButtons?: boolean;
 }
 
 type PlotlyLike = {
@@ -81,49 +87,11 @@ export function isDark(): boolean {
     return document.body.classList.contains("dark") || document.documentElement.classList.contains("dark");
 }
 
-function isObject(value: unknown): value is Record<string, unknown> {
-    return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
-function merge(base: Record<string, unknown>, patch: Record<string, unknown>): Record<string, unknown> {
-    for (const [key, value] of Object.entries(patch)) {
-        const current = base[key];
-        if (isObject(current) && isObject(value)) {
-            merge(current, value);
-        } else if (current === undefined) {
-            base[key] = value;
-        }
-    }
-    return base;
-}
-
 /** A CSS color, variables included, as the browser computes it. */
 export function resolveColor(color: string, probe: HTMLElement): string {
     probe.style.color = "";
     probe.style.color = color;
     return getComputedStyle(probe).color || color;
-}
-
-/** `rgb(r, g, b)` with an alpha, for grid lines in the text color. */
-export function withAlpha(color: string, alpha: number): string {
-    const parts = color.match(/[\d.]+/g);
-    if (!parts || parts.length < 3) {
-        return color;
-    }
-    return `rgba(${parts[0]}, ${parts[1]}, ${parts[2]}, ${alpha})`;
-}
-
-function applyColorscale(trace: Record<string, unknown>, colorscale: [number, string][]) {
-    const type = trace.type as string;
-    if ((type === "surface" || type === "heatmap" || type === "contour") && !trace.colorscale) {
-        trace.colorscale = colorscale;
-    }
-    for (const key of ["marker", "line"]) {
-        const part = trace[key];
-        if (isObject(part) && Array.isArray(part.color) && !part.colorscale) {
-            part.colorscale = colorscale;
-        }
-    }
 }
 
 function themed(spec: PlotSpec, el: HTMLElement): { data: Record<string, unknown>[]; layout: Record<string, unknown> } {
@@ -132,52 +100,21 @@ function themed(spec: PlotSpec, el: HTMLElement): { data: Record<string, unknown
     probe.style.display = "none";
     el.appendChild(probe);
     const colorway = theme.colorway.map((c) => resolveColor(c, probe));
-    const colorscale = theme.colorscale.map((stop) => [stop.position, resolveColor(stop.color, probe)] as [number, string]);
+    const colorscale: Colorscale = theme.colorscale.map((stop) => [stop.position, resolveColor(stop.color, probe)]);
     probe.remove();
 
     const style = getComputedStyle(el);
-    const text = style.color;
-    const grid = withAlpha(text, 0.15);
-    const transparent = "rgba(0, 0, 0, 0)";
-    const axis = { gridcolor: grid, linecolor: grid, zerolinecolor: grid, color: text };
-
-    const data = spec.data.map((trace) => {
-        const copy = structuredClone(trace);
-        applyColorscale(copy, colorscale);
-        return copy;
-    });
-    const spec_layout = structuredClone(spec.layout);
+    const colors = { text: style.color, grid: withAlpha(style.color, 0.15), colorway, colorscale };
+    const data = spec.data.map((trace) => themeTrace(structuredClone(trace), colors));
+    const layout = structuredClone(spec.layout);
     // On a slide the canvas is sized by the presentation's styles, so Plotly fills it rather
     // than drawing at the note's height.
     if (el.closest(".cdrmx-presentation")) {
-        delete spec_layout.height;
+        delete layout.height;
     }
-    const layout = merge(spec_layout, {
-        paper_bgcolor: transparent,
-        plot_bgcolor: transparent,
-        font: { color: text, family: style.fontFamily },
-        colorway,
-        xaxis: axis,
-        yaxis: axis,
-    });
-    if (spec.is3d) {
-        const sceneAxis = { ...axis, backgroundcolor: transparent };
-        layout.scene = merge(isObject(layout.scene) ? layout.scene : {}, {
-            bgcolor: transparent,
-            xaxis: sceneAxis,
-            yaxis: sceneAxis,
-            zaxis: sceneAxis,
-        });
-    }
+    themeLayout(layout, colors, style.fontFamily, spec.is3d);
     return { data, layout };
 }
-
-const config = {
-    responsive: true,
-    displaylogo: false,
-    // toImage is removed: the "download plot as png" button does not work inside the app webviews.
-    modeBarButtonsToRemove: ["lasso2d", "select2d", "toImage"],
-};
 
 function showError(el: HTMLElement, message: string) {
     el.textContent = message;
@@ -205,7 +142,7 @@ async function drawPlot(el: HTMLElement, force: boolean) {
             return;
         }
         const { data, layout } = themed(spec, el);
-        await plotly.react(el, data, layout, config);
+        await plotly.react(el, data, layout, plotConfig(spec));
         drawn.set(el, raw);
     } catch (e) {
         console.error("Conundrum couldn't draw a plot:", e);

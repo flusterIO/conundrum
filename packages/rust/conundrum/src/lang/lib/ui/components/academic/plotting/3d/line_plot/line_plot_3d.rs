@@ -106,6 +106,7 @@ impl PlotlyPlot for LinePlot3d {
             "line": line,
             "marker": { "size": 3 },
         });
+        points.add_errors(&mut trace);
         if let Some(label) = &p.label {
             trace["name"] = json!(label);
         }

@@ -95,6 +95,15 @@ fn charts_are_drawn() {
 }
 
 #[test]
+fn error_bars_are_drawn() {
+    let source = typst("<ScatterPlot x={[1, 2]} y={[3, 1]} yError={0.5} />\n\n<BarChart x={[\"A\", \"B\"]} y={[4, 7]} yError={[1, 2]} />\n");
+    assert_eq!(source.matches("(\"error\", 0, ").count(), 4, "{source}");
+    let pdf = pdf_with("<BarChart x={[\"A\", \"B\"]} y={[4, 7]} y2={[2, 3]} yError={[1, 2]} yErrorMinus={0.5} horizontal />\n", vec![], None);
+    keep("error_bars", &pdf);
+    assert_eq!(pdf.warnings, Vec::<String>::new());
+}
+
+#[test]
 fn text_prints_as_written() {
     let source = typst("Pay \\$5 for #1 @ a//b, a_b & [x] = -1; (y) ~z");
     assert!(source.contains("\\@ a\\/\\/b\\,"), "{source}");

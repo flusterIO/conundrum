@@ -9,7 +9,10 @@ use crate::{
             components::academic::{
                 figure_reference::figure_caption::{figure_dom_id, register_figure},
                 plotting::{
-                    plot_core::plot_data::{get_bool, get_number, get_string, resolve_expressions},
+                    plot_core::{
+                        plot_camera::PlotCamera,
+                        plot_data::{get_bool, get_number, get_string, resolve_expressions},
+                    },
                     themeing::plot_theme_props::PlotThemeProps,
                 },
             },
@@ -36,6 +39,8 @@ use crate::{
 /// - Axis scale: `equalAxes` (one unit is the same length on every axis), `yScale` and `zScale`
 ///   (how long a y or z unit is next to an x unit), and `cube` (3D: a cube whatever the data).
 ///   See [`PlotAxisScale`].
+/// - `camera` (3D): where the plot is seen from first. See [`PlotCamera`].
+/// - `hideButtons`: leaves out the buttons that appear over the plot.
 /// - `theme`, `lightTheme`, `darkTheme`, `color`, `colors`: see [`PlotThemeProps`].
 /// - `data`: the name of a dataset that string properties name columns of.
 ///
@@ -63,6 +68,10 @@ pub struct PlotCommonProps {
     pub log_x: bool,
     pub log_y: bool,
     pub axis_scale: PlotAxisScale,
+    pub camera: Option<PlotCamera>,
+    pub hide_buttons: bool,
+    /// A problem with one of these properties, shown instead of the plot.
+    pub error: Option<String>,
     pub theme: PlotThemeProps,
     /// The `data` property: the dataset that column names refer to.
     pub dataset: Option<String>,
@@ -87,6 +96,10 @@ impl PlotCommonProps {
         if let Some(name) = &dataset {
             state.write_arc().data.add_asset(AssetType::Dataset, name);
         }
+        let (camera, error) = match PlotCamera::from_props(props) {
+            Ok(camera) => (camera, None),
+            Err(problem) => (None, Some(problem)),
+        };
         PlotCommonProps { dom_id,
                           figure_id,
                           figure_index,
@@ -102,6 +115,9 @@ impl PlotCommonProps {
                           log_x: get_bool(props, "logX").unwrap_or(false),
                           log_y: get_bool(props, "logY").unwrap_or(false),
                           axis_scale: PlotAxisScale::from_props(props),
+                          camera,
+                          hide_buttons: get_bool(props, "hideButtons").unwrap_or(false),
+                          error,
                           theme: PlotThemeProps::from_props(props),
                           dataset }
     }

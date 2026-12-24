@@ -36,9 +36,15 @@ pub fn plot_figure<P: PlotlyPlot>(plot: &P, res: &ArcState) -> Result<Arc<PlotFi
     figure
 }
 
+/// The first problem with the plot's properties, its own or the shared ones.
+pub fn plot_problem<P: PlotlyPlot>(plot: &P) -> Option<&str> {
+    // Only 3D plots have a camera, so a bad one means nothing elsewhere.
+    plot.prop_error().or_else(|| plot.common().error.as_deref().filter(|_| plot.is_3d()))
+}
+
 /// The plot's property error, if any, also added to the note's warnings.
 fn reported_prop_error<'p, P: PlotlyPlot>(plot: &'p P, res: &ArcState) -> Option<&'p str> {
-    let problem = plot.prop_error()?;
+    let problem = plot_problem(plot)?;
     report_plot_problem(plot, res, problem);
     Some(problem)
 }
@@ -164,6 +170,8 @@ pub fn plot_layout<P: PlotlyPlot>(plot: &P, figure: &PlotFigure) -> Value {
         "legend": { "orientation": "h", "y": -0.15 },
         "margin": { "l": 48, "r": 16, "t": 16, "b": 40 },
         "hovermode": "closest",
+        // Redrawing in another theme keeps the reader's own zoom and rotation.
+        "uirevision": "cdrm",
     });
     if plot.is_3d() {
         layout["margin"] = json!({ "l": 0, "r": 0, "t": 0, "b": 0 });
@@ -172,6 +180,9 @@ pub fn plot_layout<P: PlotlyPlot>(plot: &P, figure: &PlotFigure) -> Value {
             "yaxis": axis(&c.y_label, c.grid, c.log_y),
             "zaxis": axis(&c.z_label, c.grid, false),
         });
+        if let Some(camera) = &c.camera {
+            layout["scene"]["camera"] = camera.to_layout();
+        }
     } else {
         layout["xaxis"] = axis(&c.x_label, c.grid, c.log_x);
         layout["yaxis"] = axis(&c.y_label, c.grid, c.log_y);
@@ -221,6 +232,7 @@ pub fn render_plot_html<P: PlotlyPlot>(plot: &P, res: ArcState) -> ConundrumModa
         "layout": plot_layout(plot, &figure),
         "themes": { "light": c.theme.light, "dark": c.theme.dark },
         "is3d": plot.is_3d(),
+        "hideButtons": c.hide_buttons,
     });
     let caption = figure_caption_html(c.figure_index, rendered_caption(plot, &res)?.as_deref());
     let mut html = format!(r#"<figure id="{}" class="cdrm-plot not-prose w-full my-4">"#, escape_html(&c.dom_id));

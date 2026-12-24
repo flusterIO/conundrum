@@ -3,8 +3,9 @@ use serde_json::{Value, json};
 
 use crate::{
     lang::{
-        lib::ui::components::academic::plotting::plot_core::plot_data::{
-            PlotContext, PlotInput, get_number, get_string, linspace,
+        lib::ui::components::academic::plotting::plot_core::{
+            error_bars::{ErrorInput, error_key},
+            plot_data::{PlotContext, PlotInput, get_number, get_string, linspace},
         },
         runtime::traits::conundrum_input::ArcState,
     },
@@ -23,6 +24,16 @@ pub struct XySeriesInput {
     pub key: String,
     pub input: PlotInput,
     pub label: Option<String>,
+    pub x_error: Option<ErrorInput>,
+    pub y_error: Option<ErrorInput>,
+}
+
+impl XySeriesInput {
+    /// Which series it is, from 1: the number at the end of its property, whichever come before it.
+    fn number(&self) -> usize {
+        let digits: String = self.key.chars().filter(char::is_ascii_digit).collect();
+        digits.parse().unwrap_or(1)
+    }
 }
 
 /// ## X/Y series
@@ -34,6 +45,7 @@ pub struct XySeriesInput {
 /// - `x`: an array or column of numbers or labels. Functions are sampled over it, or over
 ///   `xMin`..`xMax` (default -10..10) in `samples` steps (default 400) when it's not given.
 ///   Arrays without `x` are plotted against their index.
+/// - `yError` and `xError` … `yError9` and `xError9`: error bars. See [`ErrorInput`].
 /// - `xt` and `yt`: a parametric curve over `tMin`..`tMax` (default 0..2π).
 ///
 /// `labels` and `values` are aliases of `x` and `y`, for charts that read better that way.
@@ -57,6 +69,10 @@ pub struct XySeries {
     pub label: Option<String>,
     pub x: XValues,
     pub y: Vec<f64>,
+    /// Plotly's `error_x`.
+    pub x_error: Option<Value>,
+    /// Plotly's `error_y`.
+    pub y_error: Option<Value>,
 }
 
 pub enum XValues {
@@ -73,10 +89,23 @@ impl XValues {
     }
 }
 
+impl XySeries {
+    /// Adds the error bars to a trace.
+    pub fn add_errors(&self, trace: &mut Value) {
+        for (key, error) in [("error_x", &self.x_error), ("error_y", &self.y_error)] {
+            if let Some(error) = error {
+                trace[key] = error.clone();
+            }
+        }
+    }
+}
+
 impl XySeriesData {
     /// Reads the series properties. Returns the data and the first problem with it, if any.
     pub fn from_props(props: &ConundrumObject, dataset: Option<String>) -> (XySeriesData, Option<String>) {
         let mut problem: Option<String> = None;
+        // Error bars without the series they belong to.
+        let mut missing_series: Option<(char, usize)> = None;
         let mut take = |key: &str| -> Option<PlotInput> {
             match PlotInput::from_props(props, key)? {
                 Ok(input) => Some(input),
@@ -87,17 +116,29 @@ impl XySeriesData {
             }
         };
         let mut series = Vec::new();
+        let mut error_problem: Option<String> = None;
+        let mut errors = |axis: char, i: usize| {
+            ErrorInput::from_props(props, axis, i).unwrap_or_else(|e| {
+                                                      error_problem.get_or_insert(e);
+                                                      None
+                                                  })
+        };
         for i in 1..=MAX_SERIES {
             let keys: Vec<String> = if i == 1 {
                 vec!["y".into(), "fn".into(), "values".into()]
             } else {
                 vec![format!("y{}", i), format!("fn{}", i), format!("values{}", i)]
             };
+            let (x_error, y_error) = (errors('x', i), errors('y', i));
             if let Some((key, input)) = keys.iter().find_map(|k| take(k).map(|input| (k.clone(), input))) {
                 let label_key = if i == 1 { "label".to_string() } else { format!("label{}", i) };
                 series.push(XySeriesInput { key,
                                             input,
-                                            label: get_string(props, &label_key) });
+                                            label: get_string(props, &label_key),
+                                            x_error,
+                                            y_error });
+            } else if x_error.is_some() || y_error.is_some() {
+                missing_series.get_or_insert((if y_error.is_some() { 'y' } else { 'x' }, i));
             }
         }
         let x = take("x").or_else(|| take("labels"));
@@ -108,6 +149,13 @@ impl XySeriesData {
         }
         if series.is_empty() && xt.is_none() && problem.is_none() {
             problem = Some("Give the plot data: a function like y={(x) => x ** 2}, an array like y={[1, 4, 9]}, or a column of its dataset.".to_string());
+        }
+        if let Some(e) = error_problem {
+            problem.get_or_insert(e);
+        }
+        if let Some((axis, i)) = missing_series {
+            let y = if i == 1 { "y".to_string() } else { format!("y{}", i) };
+            problem.get_or_insert(format!("`{}` needs the values it belongs to: add `{}`.", error_key(axis, i, false), y));
         }
         let x_min = get_number(props, "xMin").unwrap_or(-10.0);
         let x_max = get_number(props, "xMax").unwrap_or(10.0);
@@ -166,6 +214,9 @@ impl XySeriesData {
         let n = self.samples as usize;
         let mut out = Vec::new();
         for s in &self.series {
+            let error = |axis: char, input: &Option<ErrorInput>, points: usize| {
+                input.as_ref().map(|e| e.resolve(&ctx, &error_key(axis, s.number(), false), points)).transpose()
+            };
             let label = s.label.clone().or_else(|| match &s.input {
                                            PlotInput::Column(c) => Some(c.clone()),
                                            PlotInput::Function(f) if self.series.len() > 1 => Some(f.source()),
@@ -182,6 +233,8 @@ impl XySeriesData {
                 let y = ctx.numbers(&s.key, &s.input, &[("x", &x)])?;
                 out.push(XySeries { label,
                                     x: XValues::Numbers(x),
+                                    x_error: error('x', &s.x_error, y.len())?,
+                                    y_error: error('y', &s.y_error, y.len())?,
                                     y });
             } else {
                 let y = ctx.numbers(&s.key, &s.input, &[])?;
@@ -190,7 +243,11 @@ impl XySeriesData {
                     Some(XValues::Labels(l)) => XValues::Labels(l.clone()),
                     None => XValues::Numbers((0..y.len()).map(|i| i as f64).collect()),
                 };
-                out.push(XySeries { label, x, y });
+                out.push(XySeries { label,
+                                    x,
+                                    x_error: error('x', &s.x_error, y.len())?,
+                                    y_error: error('y', &s.y_error, y.len())?,
+                                    y });
             }
         }
         if let (Some(xt), Some(yt)) = (&self.xt, &self.yt) {
@@ -199,7 +256,9 @@ impl XySeriesData {
             let y = ctx.numbers("yt", yt, &[("t", &t)])?;
             out.push(XySeries { label: get_parametric_label(xt, yt, self.series.is_empty()),
                                 x: XValues::Numbers(x),
-                                y });
+                                y,
+                                x_error: None,
+                                y_error: None });
         }
         Ok(out)
     }

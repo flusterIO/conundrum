@@ -167,12 +167,18 @@ fn xy_chart(figure: &PlotFigure, common: &PlotCommonProps) -> Option<String> {
 
     // Each series as runs of points, split where a value is missing.
     let mut series: Vec<Vec<Vec<(f64, f64)>>> = Vec::new();
+    // The points of each series that aren't missing: which they are, and their values.
+    let mut present: Vec<Vec<(usize, (f64, f64))>> = Vec::new();
     for trace in traces {
         let (xs, ys) = (trace.get("x")?.as_array()?, trace.get("y")?.as_array()?);
         let mut runs = vec![Vec::new()];
-        for (vx, vy) in xs.iter().zip(ys) {
+        let mut found = Vec::new();
+        for (n, (vx, vy)) in xs.iter().zip(ys).enumerate() {
             match (x.read(vx), y.read(vy)) {
-                (Some(px), Some(py)) => runs.last_mut()?.push((px, py)),
+                (Some(px), Some(py)) => {
+                    runs.last_mut()?.push((px, py));
+                    found.push((n, (px, py)));
+                }
                 _ if runs.last()?.is_empty() => {}
                 _ => runs.push(Vec::new()),
             }
@@ -185,6 +191,7 @@ fn xy_chart(figure: &PlotFigure, common: &PlotCommonProps) -> Option<String> {
                                  y.include(*py);
                              });
         series.push(runs);
+        present.push(found);
     }
 
     let mut shapes: Vec<String> = Vec::new();
@@ -197,18 +204,42 @@ fn xy_chart(figure: &PlotFigure, common: &PlotCommonProps) -> Option<String> {
                 y.include(*py);
             }
         }
+        // Each bar's error goes from its tip, along its middle.
+        let mut at: Vec<usize> = vec![0; traces.len()];
+        let mut errors: Vec<(usize, (f64, f64), (f64, f64))> = Vec::new();
+        for (i, (x0, y0), (x1, y1)) in &rectangles {
+            let n = present[*i].get(at[*i]).map(|(n, _)| *n);
+            at[*i] += 1;
+            let tip = if horizontal { (*x1, (y0 + y1) / 2.0) } else { ((x0 + x1) / 2.0, *y1) };
+            errors.extend(n.into_iter().flat_map(|n| error_lines(&traces[*i], n, tip, &x, &y)).map(|(a, b)| (*i, a, b)));
+        }
+        include_errors(&errors, &mut x, &mut y);
         x.finish(range("xaxis"), if horizontal { 0.05 } else { 0.02 }, horizontal);
         y.finish(range("yaxis"), if horizontal { 0.02 } else { 0.05 }, !horizontal);
         for (i, (x0, y0), (x1, y1)) in rectangles {
             shapes.push(format!("(\"bar\", {i}, {})", points(&[(x.place(x0), y.place(y0)), (x.place(x1), y.place(y1))])));
         }
+        shapes.extend(error_shapes(&errors, &x, &y));
     } else {
+        let errors: Vec<(usize, (f64, f64), (f64, f64))> =
+            traces.iter()
+                  .zip(&present)
+                  .enumerate()
+                  .flat_map(|(i, (trace, found))| {
+                      found.iter()
+                           .flat_map(|(n, point)| error_lines(trace, *n, *point, &x, &y))
+                           .map(|(a, b)| (i, a, b))
+                           .collect::<Vec<_>>()
+                  })
+                  .collect();
+        include_errors(&errors, &mut x, &mut y);
         let area = traces.iter().any(|t| t.get("fill").is_some());
         if area && !y.log {
             y.include(0.0);
         }
         x.finish(range("xaxis"), 0.03, false);
         y.finish(range("yaxis"), 0.05, area);
+        shapes.extend(error_shapes(&errors, &x, &y));
         for (i, (trace, runs)) in traces.iter().zip(&series).enumerate() {
             let mode = text_of(trace, "mode");
             let placed: Vec<Vec<(f64, f64)>> =
@@ -264,6 +295,44 @@ fn xy_chart(figure: &PlotFigure, common: &PlotCommonProps) -> Option<String> {
                  common.grid,
                  array(legend),
                  array(shapes)))
+}
+
+// MARK: Error bars
+
+/// The error bars of a trace's `n`th point, which is drawn at `at`, as lines on the axes' scales.
+fn error_lines(trace: &Value, n: usize, at: (f64, f64), x: &Axis, y: &Axis) -> Vec<((f64, f64), (f64, f64))> {
+    let ends = |key: &str, axis: &Axis, middle: f64| -> Option<(f64, f64)> {
+        let error = trace.get(key)?;
+        let side = |each: &str, same: &str| error.get(each).and_then(|v| v.get(n)?.as_f64()).or_else(|| error.get(same)?.as_f64());
+        let plus = side("array", "value")?;
+        let minus = side("arrayminus", "valueminus").unwrap_or(plus);
+        let value = if axis.log { 10f64.powf(middle) } else { middle };
+        // On a log axis, a bar that reaches zero has nowhere to end.
+        Some((axis.scale(value - minus).unwrap_or(middle), axis.scale(value + plus).unwrap_or(middle)))
+    };
+    let mut lines = Vec::new();
+    if let Some((low, high)) = ends("error_x", x, at.0) {
+        lines.push(((low, at.1), (high, at.1)));
+    }
+    if let Some((low, high)) = ends("error_y", y, at.1) {
+        lines.push(((at.0, low), (at.0, high)));
+    }
+    lines
+}
+
+fn include_errors(errors: &[(usize, (f64, f64), (f64, f64))], x: &mut Axis, y: &mut Axis) {
+    for (_, a, b) in errors {
+        for (px, py) in [a, b] {
+            x.include(*px);
+            y.include(*py);
+        }
+    }
+}
+
+fn error_shapes(errors: &[(usize, (f64, f64), (f64, f64))], x: &Axis, y: &Axis) -> Vec<String> {
+    errors.iter()
+          .map(|(i, a, b)| format!("(\"error\", {i}, {})", points(&[(x.place(a.0), y.place(a.1)), (x.place(b.0), y.place(b.1))])))
+          .collect()
 }
 
 fn size(common: &PlotCommonProps, x: &Axis, y: &Axis) -> (f64, f64) {

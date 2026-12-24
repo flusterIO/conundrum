@@ -32,6 +32,12 @@ Each data property takes an arrow function, an array, or the name of a column:
 
 Plot data is cached: while you type, a plot only runs its functions again when they, its data, or the note's `Logic` blocks change.
 
+Show how sure you are of each point with error bars:
+
+````tsx -- title="scatter-plot-errors.cdrm"
+<ScatterPlot x={[1, 2, 3, 4]} y={[2.1, 3.9, 6.2, 7.8]} yError={[0.3, 0.2, 0.5, 0.4]} />
+````
+
 ### Figures
 
 A plot with an `id` is a numbered figure: its caption starts with **Figure n**, counting the images and plots with an `id` in order. Reference it in the text with `FigRef`, which stays right as figures move:
@@ -132,6 +138,18 @@ The points' opacity, from 0 to 1.
 
 **Number (optional)**
 
+#### yError, xError
+
+Error bars: one number for every point (`yError={0.5}`), an array with one for each, or a dataset column. Use `yError2` for `y2`, and so on.
+
+**Number, array or string (optional)**
+
+#### yErrorMinus, xErrorMinus
+
+How far the lower side goes, when it's different from the upper one. For `y2`, write `yErrorMinus2`.
+
+**Number, array or string (optional)**
+
 #### id
 
 Makes the plot a numbered figure, with `Figure n` before its caption, that `FigRef` can reference.
@@ -155,6 +173,12 @@ A title above the plot. Off by default.
 Labels for the axes.
 
 **String (optional)**
+
+#### hideButtons
+
+Hides the buttons that appear over the plot. Zooming, panning and rotating still work.
+
+**Boolean (optional)**
 
 #### height
 
