@@ -645,6 +645,8 @@ fn logic(block: &LogicComponent, res: ArcState) -> ConundrumModalResult<String> 
             });
         } else if let Some(csv) = outcome.value_table.as_ref().filter(|_| !block.inline) {
             parts.push(data_table(&TableComponent { csv: csv.clone(), ..Default::default() }));
+        } else if let (Some(language), Some(value)) = (&outcome.value_code, &outcome.value) {
+            parts.push(if block.inline { format!("#raw({});", string(value)) } else { code(value, language, None) });
         } else if let Some(value) = &outcome.value {
             parts.push(if value.contains('\n') { code(value, "", None) } else { text(value) });
         }

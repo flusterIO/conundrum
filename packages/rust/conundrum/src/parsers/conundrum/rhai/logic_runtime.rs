@@ -61,6 +61,9 @@ pub struct LogicOutcome {
     /// CSV of the first rows when the final value is a table, shown as a `<Table>`. `value` holds
     /// the same as text, with how many rows are left.
     pub value_table: Option<String>,
+    /// The language of the final value when it's generated code (`cdrm_math::Code`), shown as a
+    /// code block. `value` holds the code.
+    pub value_code: Option<String>,
     /// A compile or runtime error, formatted with its position.
     pub error: Option<String>,
 }
@@ -531,6 +534,7 @@ impl CellRunner {
                                value_latex: value_latex(&value),
                                value_conundrum: conundrum,
                                value_table: value_table(&value),
+                               value_code: value.read_lock::<cdrm_math::Code>().map(|code| code.language.fence().to_string()),
                                error: None }
             }
             Err(e) => LogicOutcome { printed,

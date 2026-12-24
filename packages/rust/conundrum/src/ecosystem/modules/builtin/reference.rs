@@ -53,6 +53,21 @@ pub fn module_reference(name: &str) -> &'static [ReferenceItem] {
     }
 }
 
+/// The symbolic math functions every note has, for turning results into fractions and code.
+pub fn symbolic_reference() -> &'static [ReferenceItem] {
+    SYMBOLIC
+}
+
+const SYMBOLIC: &[ReferenceItem] =
+    &[function("rational(numerator, denominator)", "An exact fraction: `rational(1, 3)` is 1/3, not 0.333. Also reads text, like `rational(\"0.1\")`."),
+      method("Expr", "numerator()", "The top of the expression, written as one fraction."),
+      method("Expr", "denominator()", "The bottom of the expression, written as one fraction."),
+      method("Expr", "to_python()", "The expression as Python code, using the `math` module."),
+      method("Expr", "to_python_fn(name, arguments)", "A Python function you can paste into a script. The arguments are optional, and set their order: `[\"t\", \"x\"]`."),
+      method("Expr", "to_numpy()", "The expression as Python code that works on whole NumPy arrays."),
+      method("Expr", "to_numpy_fn(name, arguments)", "A Python function that works on whole NumPy arrays. The arguments are optional, and set their order: `[\"t\", \"x\"]`."),
+      method("Expr", "to_rust_fn(name, arguments)", "A Rust function. The arguments are optional, and set their order: `[\"t\", \"x\"]`.")];
+
 const fn function(signature: &'static str, summary: &'static str) -> ReferenceItem {
     ReferenceItem { kind: ReferenceKind::Function,
                     on: "",

@@ -12,7 +12,7 @@ use tower_lsp::jsonrpc::Result;
 use tower_lsp::lsp_types::*;
 use tower_lsp::{Client, LanguageServer, LspService, Server};
 
-use conundrum_lang::{ecosystem::modules::builtin::reference::ReferenceKind, parsers::conundrum::rhai::physical_constants};
+use conundrum_lang::{ecosystem::modules::builtin::reference::{ReferenceKind, symbolic_reference}, parsers::conundrum::rhai::physical_constants};
 
 use crate::rhai_completion::{self, RhaiFunction};
 use crate::rhai_diagnostics::{import_errors, rhai_engine, rhai_errors, rhai_regions, whole_text};
@@ -229,6 +229,16 @@ impl Backend {
         let functions = defined.iter().chain(self.engine_functions.iter().filter(|f| !defined.iter().any(|d| d.name == f.name)));
         items.extend(functions.map(|function| {
             let signature = &function.signatures[0];
+            // Rhai doesn't know what a function's arguments are called or what it's for.
+            let described = symbolic_reference().iter().find(|item| !function.from_note && item.name() == function.name);
+            if let Some(item) = described {
+                return CompletionItem { sort_text: Some(format!("1{}", function.name)),
+                                        ..function_item(&function.name,
+                                                        "",
+                                                        item.signature.to_string(),
+                                                        format!("```rhai\n{}\n```\n\n{}", item.signature, item.summary),
+                                                        range) };
+            }
             let detail = if function.from_note { format!("{} (defined here)", signature) } else { signature.clone() };
             CompletionItem { sort_text: Some(format!("1{}", function.name)),
                              ..function_item(&function.name,
@@ -468,6 +478,23 @@ mod tests {
         let whole = offered("a.cdrm", "<Logic>\nimp|\n</Logic>\n", None).await;
         assert!(has(&whole, "import \"table\" as table") && has(&whole, "import \"fluster/lab\" as lab"), "{whole:?}");
         assert!(has(&whole, "import"), "{whole:?}");
+    }
+
+    #[tokio::test]
+    async fn completes_code_from_symbolic_math() {
+        let names = offered("a.cdrm", "<Logic>\nlet x = sym(\"x\");\nsin(x).to_nu|\n</Logic>\n", None).await;
+        assert!(has(&names, "to_numpy") && has(&names, "to_numpy_fn"), "{names:?}");
+        let names = offered("a.cdrm", "<Logic>\nrat|\n</Logic>\n", None).await;
+        assert!(has(&names, "rational"), "{names:?}");
+    }
+
+    /// Everything described is registered, so nothing described is a mistake.
+    #[test]
+    fn the_symbolic_reference_describes_real_functions() {
+        let registered = rhai_completion::engine_functions(&rhai_engine());
+        for item in symbolic_reference() {
+            assert!(registered.iter().any(|f| f.name == item.name()), "{}", item.name());
+        }
     }
 
     #[tokio::test]

@@ -254,3 +254,34 @@ fn many_notes_at_once_finish() {
         assert_eq!(shown, expected);
     }
 }
+
+#[test]
+fn generated_code_is_shown_as_a_code_block() {
+    let note = "<Logic>\nexpr(\"exp(x)\").to_numpy_fn(\"g\")\n</Logic>\n";
+    let shown = html(note);
+    assert!(shown.contains("cdrm-logic-code") && shown.contains("numpy"), "{shown}");
+    assert!(!shown.contains("cdrm-logic-output-line"), "{shown}");
+
+    let markdown = compile(note, ConundrumCompileTarget::Markdown, vec![]).content;
+    assert!(markdown.contains("```python\nimport numpy\n\n\ndef g(x):\n    return numpy.exp(x)\n```"), "{markdown}");
+
+    let text = compile(note, ConundrumCompileTarget::PlainText, vec![]).content;
+    assert!(text.contains("def g(x):") && !text.contains("```"), "{text}");
+
+    let rust = compile("<Logic>\nexpr(\"x^2\").to_rust_fn(\"g\")\n</Logic>\n", ConundrumCompileTarget::Markdown, vec![]).content;
+    assert!(rust.contains("```rust\n") && rust.contains("pub fn g(x: f64)"), "{rust}");
+}
+
+#[test]
+fn generated_code_works_inline_and_in_text() {
+    let shown = html("The slope is <Logic inline>expr(\"sin(x)\").to_numpy()</Logic>.\n");
+    assert!(shown.contains("<code class=\"cdrm-logic-inline-code\">numpy.sin(x)</code>"), "{shown}");
+    let text = compile("<Logic>\ncdrm(`In Python: ${expr(\"sin(x)\").to_python()}`)\n</Logic>\n", ConundrumCompileTarget::Markdown, vec![]).content;
+    assert!(text.contains("In Python: math.sin(x)"), "{text}");
+}
+
+#[test]
+fn fractions_are_shown_as_fractions() {
+    let markdown = compile("<Logic>\nrational(1, 3) + rational(1, 6)\n</Logic>\n", ConundrumCompileTarget::Markdown, vec![]).content;
+    assert!(markdown.contains("\\frac{1}{2}"), "{markdown}");
+}

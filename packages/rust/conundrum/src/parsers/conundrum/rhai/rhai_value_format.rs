@@ -44,6 +44,9 @@ fn format_value(value: &Dynamic, nested: bool) -> String {
     if let Some(f) = value.clone().try_cast::<cdrm_math::NumericFn>() {
         return format!("NumericFn({})", f.vars().join(", "));
     }
+    if let Some(code) = value.read_lock::<cdrm_math::Code>() {
+        return code.source.trim_end().to_string();
+    }
     #[cfg(not(target_arch = "wasm32"))]
     {
         use crate::ecosystem::modules::builtin::table::{Table, TableColumn};

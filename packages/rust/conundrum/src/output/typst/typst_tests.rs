@@ -64,6 +64,7 @@ fn every_kind_of_element_can_be_typeset() {
                  "<Image src=\"/a.png\" id=\"f\" caption=\"Cap $x$\" />\n\nFigure <FigRef id=\"f\" />",
                  "<Toc />\n\n# A\n\n## B",
                  "<Logic render=\"both\">\nlet x = 2; x * 21\n</Logic>\n\n<Logic>\nexpr(\"x^2\").diff(\"x\")\n</Logic>",
+                 "<Logic>\nexpr(\"x^2\").to_numpy_fn(\"f\")\n</Logic>\n\nInline <Logic inline>expr(\"sin(x)\").to_numpy()</Logic>",
                  "<Table caption=\"C\">\na,b\n1,x\n2,#y\n</Table>",
                  "<LinePlot y={(x) => x} caption=\"L\" />",
                  "<KanbanBoard id=\"thesis\" />\n\n<Network />",

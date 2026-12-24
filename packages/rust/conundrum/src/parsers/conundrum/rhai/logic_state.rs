@@ -71,6 +71,7 @@ impl CellResult {
         + text(&o.value_latex)
         + text(&o.value_conundrum)
         + text(&o.value_table)
+        + text(&o.value_code)
         + text(&o.error)
         + self.state.as_ref().map_or(0, |s| s.bytes)
     }

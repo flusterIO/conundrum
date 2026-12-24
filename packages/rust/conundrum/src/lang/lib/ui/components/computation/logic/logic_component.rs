@@ -181,6 +181,9 @@ impl LogicComponent {
                 Err(e) => self.html_error(&format!("Couldn't render the cdrm(…) output: {:?}", e)),
             };
         }
+        if let (None, Some(code), Some(_)) = (&outcome.error, &outcome.value, &outcome.value_code) {
+            return format!(r#"<code class="cdrm-logic-inline-code">{}</code>"#, escape_html(code));
+        }
         match (&outcome.error, &outcome.value) {
             (Some(e), _) => self.html_error(e),
             (None, Some(v)) => match outcome.value_latex.as_deref().and_then(|l| math_html(l, false, res)) {
@@ -191,7 +194,21 @@ impl LogicComponent {
         }
     }
 
-    fn outcome_html(outcome: &LogicOutcome, mode: LogicRenderMode, res: &ArcState) -> String {
+    /// Generated code, like `f.to_numpy()`, as a code block like any other.
+    fn generated_code_block(&self, code: &str, language: &str) -> GeneralCodeBlock {
+        GeneralCodeBlock { language: if language == "python" {
+                               SupportedCodeBlockSyntax::Python
+                           } else {
+                               SupportedCodeBlockSyntax::Rust
+                           },
+                           meta_data: None,
+                           depth: 3,
+                           content: code.to_string(),
+                           full_match: code.to_string(),
+                           id: DOMId::new(format!("{}-result", self.code_id)) }
+    }
+
+    fn outcome_html(&self, outcome: &LogicOutcome, mode: LogicRenderMode, res: &ArcState) -> String {
         let mut lines: Vec<String> = Vec::new();
         if mode == LogicRenderMode::All {
             lines.extend(outcome.printed.iter().cloned());
@@ -210,7 +227,13 @@ impl LogicComponent {
                                                                         no_filter: true,
                                                                         ..Default::default() }.to_html_js_component(Arc::clone(res)), left)
                                                   });
-        if let (Some(value), None, None, None) = (&outcome.value, &math, &rendered, &table) {
+        let code = match (&outcome.value, &outcome.value_code) {
+            (Some(code), Some(language)) => {
+                Some(self.generated_code_block(code, language).to_html_js_component(Arc::clone(res)))
+            }
+            _ => None,
+        };
+        if let (Some(value), None, None, None, None) = (&outcome.value, &math, &rendered, &table, &code) {
             lines.push(value.clone());
         }
         let mut html = String::new();
@@ -223,6 +246,11 @@ impl LogicComponent {
         }
         if let Some(math) = math {
             html += &format!(r#"<div class="cdrm-logic-math cdrm-math cdrm-math-block mt-2 overflow-x-auto">{}</div>"#, math);
+        }
+        match code {
+            Some(Ok(code)) => html += &format!(r#"<div class="cdrm-logic-code mt-2">{}</div>"#, code),
+            Some(Err(problem)) => html += &self.html_error(&format!("Couldn't show the code: {:?}", problem)),
+            None => {}
         }
         if let Some((Ok(table), left)) = table {
             let left = left.map(|left| format!(r#"<div class="text-sm text-muted-foreground mt-1">{}</div>"#, escape_html(left)));
@@ -287,7 +315,7 @@ impl HtmlJsComponentResult for LogicComponent {
             html += &self.code_block().to_html_js_component(Arc::clone(&res))?;
         }
         if let Some(outcome) = self.outcome(&res) {
-            html += &Self::outcome_html(&outcome, self.render, &res);
+            html += &self.outcome_html(&outcome, self.render, &res);
         }
         html += "</div>";
         Ok(html)
@@ -314,6 +342,9 @@ impl MarkdownComponentResult for LogicComponent {
             if let (Some(source), false, None) = (&outcome.value_conundrum, for_ai, &outcome.error) {
                 return Ok(source.trim().to_string());
             }
+            if let (Some(_), Some(code), false, None) = (&outcome.value_code, &outcome.value, for_ai, &outcome.error) {
+                return Ok(if code.contains('\n') { code.clone() } else { format!("`{}`", code) });
+            }
             return Ok(Self::text_output(&outcome, LogicRenderMode::Last));
         }
         let mut parts: Vec<String> = Vec::new();
@@ -334,11 +365,16 @@ impl MarkdownComponentResult for LogicComponent {
                 (Some(source), false) => outcome.value.take().map(|_| source.trim().to_string()),
                 _ => None,
             };
+            let code = match (&outcome.value_code, for_ai) {
+                (Some(language), false) => outcome.value.take().map(|code| format!("```{}\n{}\n```", language, code)),
+                _ => None,
+            };
             let output = Self::text_output(&outcome, mode);
             if !output.is_empty() {
                 parts.push(if for_ai { format!("Output:\n```\n{}\n```", output) } else { output });
             }
             parts.extend(math);
+            parts.extend(code);
             parts.extend(rendered);
         }
         Ok(format!("\n{}\n", parts.join("\n\n")))
