@@ -183,6 +183,15 @@ pub fn plot_layout<P: PlotlyPlot>(plot: &P, figure: &PlotFigure) -> Value {
         if let Some(camera) = &c.camera {
             layout["scene"]["camera"] = camera.to_layout();
         }
+    } else if plot.is_polar() {
+        layout["margin"] = json!({ "l": 48, "r": 48, "t": 32, "b": 32 });
+        layout["polar"] = json!({
+            "radialaxis": { "showgrid": c.grid, "type": if c.log_x || c.log_y { "log" } else { "-" } },
+            "angularaxis": { "showgrid": c.grid },
+        });
+        // An axis scale compares x with y, and there's neither here.
+        merge_json(&mut layout, &figure.layout);
+        return layout;
     } else {
         layout["xaxis"] = axis(&c.x_label, c.grid, c.log_x);
         layout["yaxis"] = axis(&c.y_label, c.grid, c.log_y);
@@ -266,9 +275,28 @@ fn ai_tables(figure: &PlotFigure) -> String {
         other => other.to_string(),
     };
     let mut out = String::new();
+    // Arrows are split into bands of color, so what hovering says about each is clearer.
+    let arrows: Vec<&str> = figure.traces
+                                  .iter()
+                                  .filter(|trace| trace.get("cdrmColor").is_some())
+                                  .filter_map(|trace| trace.get("text")?.as_array())
+                                  .flatten()
+                                  .filter_map(Value::as_str)
+                                  .collect();
+    let mut last = "";
+    for arrow in arrows.iter().step_by(arrows.len().div_ceil(9).max(1)) {
+        if *arrow != last {
+            out += &format!("\n{} {}", if out.is_empty() { "\n-" } else { "-" }, arrow.replace("<br>", ", "));
+        }
+        last = *arrow;
+    }
     for trace in &figure.traces {
+        // The arrows are above, and the small plot over a histogram repeats its values.
+        if !arrows.is_empty() || trace.get("yaxis").and_then(Value::as_str) == Some("y2") {
+            continue;
+        }
         let name = trace.get("name").and_then(|n| n.as_str()).unwrap_or("values");
-        let keys: Vec<&str> = ["labels", "values", "x", "y", "z"].into_iter()
+        let keys: Vec<&str> = ["labels", "values", "theta", "r", "a", "b", "x", "y", "z", "value"].into_iter()
                                                                  .filter(|k| column(trace, k).is_some_and(|c| c.iter().all(|v| !v.is_array())))
                                                                  .collect();
         if keys.is_empty() {

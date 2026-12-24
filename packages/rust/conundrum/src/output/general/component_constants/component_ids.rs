@@ -141,6 +141,24 @@ pub enum EmbeddableComponentId {
     #[serde(rename = "surface-plot")]
     #[strum(to_string = "surface-plot")]
     SurfacePlot,
+    #[serde(rename = "vector-field-plot")]
+    #[strum(to_string = "vector-field-plot")]
+    VectorFieldPlot,
+    #[serde(rename = "quiver-plot")]
+    #[strum(to_string = "quiver-plot")]
+    QuiverPlot,
+    #[serde(rename = "volume-plot")]
+    #[strum(to_string = "volume-plot")]
+    VolumePlot,
+    #[serde(rename = "distribution-plot")]
+    #[strum(to_string = "distribution-plot")]
+    DistributionPlot,
+    #[serde(rename = "carpet-contour-plot")]
+    #[strum(to_string = "carpet-contour-plot")]
+    CarpetContourPlot,
+    #[serde(rename = "polar-plot")]
+    #[strum(to_string = "polar-plot")]
+    PolarPlot,
     #[serde(rename = "cdrmx-presentation")]
     #[strum(to_string = "cdrmx-presentation")]
     CDRMXPresentation,

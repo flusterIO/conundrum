@@ -155,6 +155,24 @@ pub enum EmbeddableComponentName {
     #[serde(rename = "SurfacePlot")]
     #[strum(to_string = "SurfacePlot")]
     SurfacePlot,
+    #[serde(rename = "VectorFieldPlot")]
+    #[strum(to_string = "VectorFieldPlot")]
+    VectorFieldPlot,
+    #[serde(rename = "QuiverPlot")]
+    #[strum(to_string = "QuiverPlot")]
+    QuiverPlot,
+    #[serde(rename = "VolumePlot")]
+    #[strum(to_string = "VolumePlot")]
+    VolumePlot,
+    #[serde(rename = "DistributionPlot")]
+    #[strum(to_string = "DistributionPlot")]
+    DistributionPlot,
+    #[serde(rename = "CarpetContourPlot")]
+    #[strum(to_string = "CarpetContourPlot")]
+    CarpetContourPlot,
+    #[serde(rename = "PolarPlot")]
+    #[strum(to_string = "PolarPlot")]
+    PolarPlot,
     #[serde(rename = "CDRMXPresentation")]
     #[strum(to_string = "CDRMXPresentation")]
     CDRMXPresentation,
@@ -217,6 +235,12 @@ impl EmbeddableComponentName {
             EmbeddableComponentName::LinePlot3D => EmbeddableComponentId::LinePlot3D,
             EmbeddableComponentName::ScatterPlot3D => EmbeddableComponentId::ScatterPlot3D,
             EmbeddableComponentName::SurfacePlot => EmbeddableComponentId::SurfacePlot,
+            EmbeddableComponentName::VectorFieldPlot => EmbeddableComponentId::VectorFieldPlot,
+            EmbeddableComponentName::QuiverPlot => EmbeddableComponentId::QuiverPlot,
+            EmbeddableComponentName::VolumePlot => EmbeddableComponentId::VolumePlot,
+            EmbeddableComponentName::DistributionPlot => EmbeddableComponentId::DistributionPlot,
+            EmbeddableComponentName::CarpetContourPlot => EmbeddableComponentId::CarpetContourPlot,
+            EmbeddableComponentName::PolarPlot => EmbeddableComponentId::PolarPlot,
             EmbeddableComponentName::CDRMXPresentation => EmbeddableComponentId::CDRMXPresentation,
             EmbeddableComponentName::CDRMXSlide => EmbeddableComponentId::CDRMXSlide,
         }

@@ -109,6 +109,15 @@ export function themeTrace(trace: Json, colors: PlotColors): Json {
         const axis = { color: colors.text, gridcolor: withAlpha(colors.text, 0.35), linecolor: colors.text };
         merge(trace, { aaxis: axis, baxis: { ...axis }, color: colors.text });
     }
+    // Plotly's own error bars on bars are dark gray, which a dark page hides.
+    if (trace.type === "bar") {
+        for (const key of ["error_x", "error_y"]) {
+            const errors = trace[key];
+            if (isObject(errors)) {
+                merge(errors, { color: colors.text });
+            }
+        }
+    }
     delete trace.cdrmColor;
     delete trace.cdrmSeries;
     delete trace.cdrmArrows;

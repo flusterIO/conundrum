@@ -50,6 +50,12 @@ lazy_static! {
         map.insert(EmbeddableComponentName::LinePlot3D, EmbeddableComponentId::LinePlot3D);
         map.insert(EmbeddableComponentName::ScatterPlot3D, EmbeddableComponentId::ScatterPlot3D);
         map.insert(EmbeddableComponentName::SurfacePlot, EmbeddableComponentId::SurfacePlot);
+        map.insert(EmbeddableComponentName::VectorFieldPlot, EmbeddableComponentId::VectorFieldPlot);
+        map.insert(EmbeddableComponentName::QuiverPlot, EmbeddableComponentId::QuiverPlot);
+        map.insert(EmbeddableComponentName::VolumePlot, EmbeddableComponentId::VolumePlot);
+        map.insert(EmbeddableComponentName::DistributionPlot, EmbeddableComponentId::DistributionPlot);
+        map.insert(EmbeddableComponentName::CarpetContourPlot, EmbeddableComponentId::CarpetContourPlot);
+        map.insert(EmbeddableComponentName::PolarPlot, EmbeddableComponentId::PolarPlot);
         map.insert(EmbeddableComponentName::CDRMXPresentation, EmbeddableComponentId::CDRMXPresentation);
         map.insert(EmbeddableComponentName::CDRMXSlide, EmbeddableComponentId::CDRMXSlide);
         map

@@ -222,6 +222,19 @@
       if kind == "line" { place(path(points, stroke: _line-stroke(i))) }
       if kind == "area" { place(path(points, closed: true, fill: luma(calc.max(150, 225 - i * 25)).transparentize(40%))) }
       if kind == "points" { for p in points { let (x, y) = at(p); centered(x, y, _marker(i)) } }
+      if kind == "arrow" {
+        let (a, b) = points.map(at)
+        let (dx, dy) = ((b.at(0) - a.at(0)).pt(), (b.at(1) - a.at(1)).pt())
+        let long = calc.sqrt(dx * dx + dy * dy)
+        if long > 0 {
+          let (dx, dy) = (dx / long, dy / long)
+          let head = calc.min(4.5, long * 0.6)
+          let (x, y) = (b.at(0) - dx * head * 1pt, b.at(1) - dy * head * 1pt)
+          let side = head * 0.38 * 1pt
+          place(line(start: a, end: (x, y), stroke: 0.6pt))
+          place(polygon(fill: black, b, (x - dy * side, y + dx * side), (x + dy * side, y - dx * side)))
+        }
+      }
       if kind == "error" {
         let (a, b) = points.map(at)
         let cap = if a.at(0) == b.at(0) { (2.5pt, 0pt) } else { (0pt, 2.5pt) }

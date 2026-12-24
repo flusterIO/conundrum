@@ -80,6 +80,12 @@ pub fn embeddable_component_configs() -> Vec<EmbeddableComponentConfig> {
         configs::line_plot_3d::config(),
         configs::scatter_plot_3d::config(),
         configs::surface_plot::config(),
+        configs::vector_field_plot::config(),
+        configs::quiver_plot::config(),
+        configs::volume_plot::config(),
+        configs::distribution_plot::config(),
+        configs::carpet_contour_plot::config(),
+        configs::polar_plot::config(),
         configs::cdrmx_presentation::config(),
         configs::cdrmx_slide::config(),
     ]

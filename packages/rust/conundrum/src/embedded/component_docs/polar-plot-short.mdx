@@ -1,0 +1,14 @@
+## PolarPlot
+
+Interactive polar curves, points, areas and wind roses.
+
+### Examples
+
+````tsx -- title="polar-plot.cdrm"
+<PolarPlot r={(theta) => 1 + cos(theta)} />
+````
+
+````tsx -- title="polar-plot-rose.cdrm"
+<PolarPlot r={(theta) => cos(3 * theta)} kind="area" />
+````
+

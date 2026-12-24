@@ -1,0 +1,14 @@
+## QuiverPlot
+
+Interactive 2D vector fields, as arrows colored by magnitude.
+
+### Examples
+
+````tsx -- title="quiver-plot.cdrm"
+<QuiverPlot u={(x, y) => -y} v={(x, y) => x} normalize />
+````
+
+````tsx -- title="quiver-plot-slopes.cdrm"
+<QuiverPlot u={1} v={(x, y) => x - y} normalize={0.6} />
+````
+

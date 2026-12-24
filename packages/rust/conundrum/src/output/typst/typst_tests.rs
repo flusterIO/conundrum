@@ -67,6 +67,8 @@ fn every_kind_of_element_can_be_typeset() {
                  "<Logic>\nexpr(\"x^2\").to_numpy_fn(\"f\")\n</Logic>\n\nInline <Logic inline>expr(\"sin(x)\").to_numpy()</Logic>",
                  "<Table caption=\"C\">\na,b\n1,x\n2,#y\n</Table>",
                  "<LinePlot y={(x) => x} caption=\"L\" />",
+                 "<VectorFieldPlot u={(x, y, z) => -y} v={(x, y, z) => x} w={1} normalize />\n\n<VolumePlot value={(x, y, z) => x * y * z} samples={3} />",
+                 "<DistributionPlot x={[1, 2, 2, 3]} />\n\n<PolarPlot r={(theta) => 1 + cos(theta)} />\n\n<CarpetContourPlot y={(a, b) => a + b} z={(a, b) => a * b} />",
                  "<KanbanBoard id=\"thesis\" />\n\n<Network />",
                  "<Youtube url=\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\" />\n\n<Audio id=\"a\" />"]
     {
@@ -91,6 +93,18 @@ fn charts_are_drawn() {
     assert!(source.contains("cdrm-pie(hole: 0.4"), "{source}");
     let pdf = pdf_with(note, vec![], None);
     keep("charts", &pdf);
+    assert_eq!(pdf.warnings, Vec::<String>::new());
+}
+
+#[test]
+fn quiver_plots_are_drawn_in_black() {
+    let note = "<QuiverPlot u={(x, y) => -y} v={(x, y) => x} samples={4} caption=\"A *vortex*.\" />\n";
+    let source = typst(note);
+    assert_eq!(typst_assets(&source), [], "{source}");
+    assert_eq!(source.matches("(\"arrow\", 0, ").count(), 16, "{source}");
+    assert!(!source.contains("(\"line\"") && !source.contains("Series 2"), "{source}");
+    let pdf = pdf_with(note, vec![], None);
+    keep("quiver", &pdf);
     assert_eq!(pdf.warnings, Vec::<String>::new());
 }
 

@@ -499,6 +499,12 @@ impl TypstComponentResult for ConundrumComponentType {
             ConundrumComponentType::LinePlot3d(p) => plot(p, res)?,
             ConundrumComponentType::ScatterPlot3d(p) => plot(p, res)?,
             ConundrumComponentType::SurfacePlot(p) => plot(p, res)?,
+            ConundrumComponentType::VectorFieldPlot(p) => plot(p, res)?,
+            ConundrumComponentType::QuiverPlot(p) => plot(p, res)?,
+            ConundrumComponentType::VolumePlot(p) => plot(p, res)?,
+            ConundrumComponentType::DistributionPlot(p) => plot(p, res)?,
+            ConundrumComponentType::CarpetContourPlot(p) => plot(p, res)?,
+            ConundrumComponentType::PolarPlot(p) => plot(p, res)?,
 
             // Presentations: the slides' content in order.
             ConundrumComponentType::CDRMXPresentation(p) => {

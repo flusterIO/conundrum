@@ -1,0 +1,201 @@
+## VectorFieldPlot
+
+The `VectorFieldPlot` component draws a 3D vector field: a cone at each point, showing which way the field goes and how strong it is.
+
+3D plots are interactive: drag to rotate, scroll to zoom, and hover for each vector's components and magnitude.
+
+### Examples
+
+````tsx -- title="vector-field-plot.cdrm"
+<VectorFieldPlot u={(x, y, z) => -y} v={(x, y, z) => x} w={(x, y, z) => 0.2 * z} normalize />
+````
+
+`normalize` makes every cone the same size, so weak parts of the field are as easy to read as strong ones. The colors still show the magnitude. Give it a number to choose the length:
+
+````tsx -- title="vector-field-length.cdrm"
+<VectorFieldPlot u={(x, y, z) => y} v={(x, y, z) => -x} w={1} normalize={1.5} theme="viridis" />
+````
+
+Color the cones by anything you like, such as the temperature at each point:
+
+````tsx -- title="vector-field-color.cdrm"
+<VectorFieldPlot u={(x, y, z) => -y} v={(x, y, z) => x} w={0} color={(x, y, z) => z} normalize />
+````
+
+Measurements work too, from arrays or a dataset:
+
+````tsx -- title="vector-field-data.cdrm"
+<VectorFieldPlot data="wind" x="x" y="y" z="z" u="east" v="north" w="up" />
+````
+
+### Figures
+
+A plot with an `id` is a numbered figure: its caption starts with **Figure n**, counting the images and plots with an `id` in order. Reference it in the text with `FigRef`, which stays right as figures move:
+
+````tsx -- title="vector-field-plot-figure.cdrm"
+<VectorFieldPlot id="vortex" caption="A vortex that rises away from the center." u={(x, y, z) => -y} v={(x, y, z) => x} w={(x, y, z) => 0.2 * z} normalize />
+
+The cones in Figure <FigRef id="vortex" /> turn around the z axis.
+````
+
+### Themes
+
+Plots match the app's theme and switch with light and dark mode. Set `theme` to change both modes, or `lightTheme` and `darkTheme` to set each one:
+
+- **App themes**: `conundrum` (the default), `zinc`, `slate`, `stone`, `gray`, `neutral`, `red`, `rose`, `orange`, `yellow`, `green`, `blue`, `violet`.
+- **Editor themes**: `dracula`, `nord`, `gruvbox`.
+- **Palettes**: `category10`, `tableau10`, `set1`, `set2`, `set3`, `pastel1`, `pastel2`, `dark2`, `paired`, `accent`.
+- **Color maps**, for surfaces and colored points: `viridis`, `inferno`, `magma`, `plasma`, `cividis`, `turbo`, `warm`, `cool`, `cubehelix`, `rainbow`, `sinebow`, `spectral`, `red-blue`, `red-yellow-blue`, `blues`, `greens`, `greys`, `oranges`, `purples`, `reds`.
+- **Templates**, which build a palette from `color`: `monochrome`, `analogous`, `complementary`, `split-complementary`, `triad`, `tetrad`.
+
+A color works as a theme too: `theme="#e11d48"` builds a palette around it. `colors` sets the exact colors instead, in order.
+
+### In other formats
+
+Exported to Markdown or plain text, a plot becomes a description of what it shows, with its caption. When a note is sent to an AI model, it also gets a sample of the plotted values.
+
+### Properties
+
+#### u, v, w
+
+The components of each vector: functions of x, y, z, arrays, or dataset columns. A single number is the same everywhere.
+
+**Arrow function, array or string**
+
+#### x, y, z
+
+Where the cones are, for arrays and columns. Functions are drawn on an even grid.
+
+**Array or string (optional)**
+
+#### xMin, xMax, yMin, yMax, zMin, zMax
+
+The ranges functions are drawn over.
+
+**Number (optional)**
+
+**Default:**: -5 and 5
+
+#### samples
+
+How many cones along each axis, from 2 to 15.
+
+**Number (optional)**
+
+**Default:**: 6
+
+#### normalize
+
+Makes every cone the same length: 1, or the number you give (`normalize={0.5}`). The colors still show each vector's own magnitude.
+
+**Boolean or number (optional)**
+
+#### color
+
+A number for each cone, which sets its color along the theme's scale: an array, a function of x, y, z, or a dataset column. By default it's the magnitude. A color, like `color="#e11d48"`, sets the theme's base color instead.
+
+**Array, arrow function or string (optional)**
+
+#### scale
+
+How long a magnitude of 1 is drawn, in the units of the axes. By default cones are as long as they can be without running into each other.
+
+**Number (optional)**
+
+#### colorbar
+
+Shows the color scale beside the plot.
+
+**Boolean (optional)**
+
+**Default:**: true
+
+#### id
+
+Makes the plot a numbered figure, with `Figure n` before its caption, that `FigRef` can reference.
+
+**String (optional)**
+
+#### caption
+
+Text under the plot. Markdown works here.
+
+**String (optional)**
+
+#### title
+
+A title above the plot. Off by default.
+
+**String (optional)**
+
+#### xLabel, yLabel, zLabel
+
+Labels for the axes.
+
+**String (optional)**
+
+#### camera
+
+Where the plot is seen from when it opens: degrees around, then degrees up (`camera={[45, 30]}`). Add a third number to zoom, where 2 is twice as close. Or name a side: `top`, `bottom`, `front`, `back`, `left`, `right` or `isometric`. Readers can still turn the plot.
+
+**Array or string (optional)**
+
+#### hideButtons
+
+Hides the buttons that appear over the plot. Zooming, panning and rotating still work.
+
+**Boolean (optional)**
+
+#### height
+
+The plot's height in pixels.
+
+**Number (optional)**
+
+**Default:**: 480
+
+#### grid
+
+Draws grid lines.
+
+**Boolean (optional)**
+
+**Default:**: true
+
+#### equalAxes
+
+Draws one unit the same length on every axis, so the box takes the proportions of the data.
+
+**Boolean (optional)**
+
+#### yScale, zScale
+
+How many times as long one y or z unit is as one x unit: `zScale={0.5}` flattens the plot. Setting either fixes the ratios, so `equalAxes` isn't needed.
+
+**Number (optional)**
+
+#### cube
+
+Draws the box as a cube, whatever the ranges of the data.
+
+**Boolean (optional)**
+
+#### theme, lightTheme, darkTheme
+
+The colors: a theme name or a color. `lightTheme` and `darkTheme` override `theme` in their mode.
+
+**String (optional)**
+
+**Default:**: conundrum, the app's theme
+
+#### colors
+
+The exact colors, in order: `colors={["#e11d48", "#0ea5e9"]}` or `colors="#e11d48, #0ea5e9"`.
+
+**Array or string (optional)**
+
+#### data
+
+The dataset that column names refer to.
+
+**String (optional)**

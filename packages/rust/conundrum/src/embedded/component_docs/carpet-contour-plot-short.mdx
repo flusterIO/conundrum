@@ -1,0 +1,14 @@
+## CarpetContourPlot
+
+Interactive contours over a curved grid.
+
+### Examples
+
+````tsx -- title="carpet-contour-plot.cdrm"
+<CarpetContourPlot x={(a, b) => a * cos(b)} y={(a, b) => a * sin(b)} z={(a, b) => a ** 2} aMin={1} aMax={3} bMax={3.14} />
+````
+
+````tsx -- title="carpet-contour-plot-lines.cdrm"
+<CarpetContourPlot x={(a, b) => a * cos(b)} y={(a, b) => a * sin(b)} z={(a, b) => a * sin(b)} aMin={1} aMax={3} bMax={3.14} contourStart={0} contourEnd={3} contourSize={0.25} fill={false} />
+````
+

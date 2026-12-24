@@ -211,6 +211,12 @@ component_pages! {
     LinePlot3D => LinePlot3dPage, "components/line-plot-3d.md";
     ScatterPlot3D => ScatterPlot3dPage, "components/scatter-plot-3d.md";
     SurfacePlot => SurfacePlotPage, "components/surface-plot.md";
+    VectorFieldPlot => VectorFieldPlotPage, "components/vector-field-plot.md";
+    QuiverPlot => QuiverPlotPage, "components/quiver-plot.md";
+    VolumePlot => VolumePlotPage, "components/volume-plot.md";
+    DistributionPlot => DistributionPlotPage, "components/distribution-plot.md";
+    CarpetContourPlot => CarpetContourPlotPage, "components/carpet-contour-plot.md";
+    PolarPlot => PolarPlotPage, "components/polar-plot.md";
     CDRMXPresentation => CDRMXPresentationPage, "components/cdrmx-presentation.md";
     CDRMXSlide => CDRMXSlidePage, "components/cdrmx-slide.md";
 }

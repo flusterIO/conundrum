@@ -6,5 +6,7 @@ pub mod plot_data;
 pub mod plot_render;
 pub mod plot_terminal;
 pub mod plotly_plot;
+pub mod prop_reader;
+pub mod vector_field;
 pub mod xy_series;
 pub mod xyz_points;

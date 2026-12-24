@@ -4,7 +4,11 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     ecosystem::datasets::dataset_registry::{RegisteredDataset, dataset_for, missing_dataset_message},
-    lang::{elements::parsed_elements::ParsedElement, runtime::traits::conundrum_input::ArcState},
+    lang::{
+        elements::parsed_elements::ParsedElement,
+        lib::ui::components::academic::plotting::plot_core::prop_reader::PlotRange,
+        runtime::traits::conundrum_input::ArcState,
+    },
     parsers::conundrum::{
         logic::{
             lambda::{LogicExpression, LogicLambda},
@@ -135,6 +139,19 @@ pub fn linspace(min: f64, max: f64, n: usize) -> Vec<f64> {
     }
 }
 
+/// Every combination of the axes' values, as one array per axis. The first axis changes fastest.
+pub fn grid_points(axes: &[Vec<f64>]) -> Vec<Vec<f64>> {
+    let points: usize = axes.iter().map(Vec::len).product();
+    let mut repeat = 1;
+    axes.iter()
+        .map(|axis| {
+            let column = (0..points).map(|i| axis[i / repeat % axis.len()]).collect();
+            repeat *= axis.len();
+            column
+        })
+        .collect()
+}
+
 /// What plot data is resolved against: the compiled plot functions and the plot's dataset.
 pub struct PlotContext {
     compiled: Option<CompiledFunctions>,
@@ -210,6 +227,46 @@ impl PlotContext {
                         .map_err(|e| format!("{} failed: {}", lambda.source(), e))
             }
         }
+    }
+
+    /// One number for each point, where `args` holds each point's position. A single number written
+    /// in the note counts for every point.
+    pub fn numbers_at(&self, key: &str, input: &PlotInput, args: &[(&str, &[f64])]) -> Result<Vec<f64>, String> {
+        let points = args.first().map_or(0, |arg| arg.1.len());
+        let values = self.numbers(key, input, args)?;
+        match (input, values.len()) {
+            (_, n) if n == points => Ok(values),
+            (PlotInput::Numbers(_), 1) => Ok(vec![values[0]; points]),
+            (_, n) => {
+                let names: Vec<&str> = args.iter().map(|arg| arg.0).collect();
+                Err(format!("`{key}` has {n} values, but there are {points} points. Give `{key}`, `{}` the same number of values.",
+                            names.join("`, `")))
+            }
+        }
+    }
+
+    /// Where each point is, one array per axis: the arrays or columns `given`, or a grid with
+    /// `samples` steps along each of the `ranges`.
+    pub fn positions(&self,
+                     keys: &[&str],
+                     given: &[PlotInput],
+                     ranges: &[PlotRange],
+                     samples: u32)
+                     -> Result<Vec<Vec<f64>>, String> {
+        if given.is_empty() {
+            return Ok(grid_points(&ranges.iter().map(|range| range.steps(samples)).collect::<Vec<_>>()));
+        }
+        let positions = keys.iter()
+                            .zip(given)
+                            .map(|(key, input)| self.numbers(key, input, &[]))
+                            .collect::<Result<Vec<_>, _>>()?;
+        if positions.iter().any(|axis| axis.len() != positions[0].len()) {
+            let lengths: Vec<String> = positions.iter().map(|axis| axis.len().to_string()).collect();
+            return Err(format!("`{}` should have the same number of values, but they have {}.",
+                               keys.join("`, `"),
+                               lengths.join(", ")));
+        }
+        Ok(positions)
     }
 
     /// Labels from an input: text, a column, or numbers written as text.
@@ -369,6 +426,13 @@ mod tests {
     fn spaces_values_evenly() {
         assert_eq!(linspace(0.0, 1.0, 5), vec![0.0, 0.25, 0.5, 0.75, 1.0]);
         assert_eq!(linspace(2.0, 3.0, 1), vec![2.0]);
+    }
+
+    #[test]
+    fn grids_hold_every_combination() {
+        assert_eq!(grid_points(&[vec![0.0, 1.0], vec![5.0, 6.0]]), [vec![0.0, 1.0, 0.0, 1.0], vec![5.0, 5.0, 6.0, 6.0]]);
+        let cube = grid_points(&[vec![0.0, 1.0], vec![0.0, 1.0], vec![0.0, 1.0]]);
+        assert_eq!(cube[2], [0.0, 0.0, 0.0, 0.0, 1.0, 1.0, 1.0, 1.0]);
     }
 
     #[test]

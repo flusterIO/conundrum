@@ -142,6 +142,12 @@ lazy_static! {
         map.insert(format!("{}-js", EmbeddableComponentId::LinePlot3D), web_asset_str!("js/plot.es.js").to_string().as_bytes().to_vec());
         map.insert(format!("{}-js", EmbeddableComponentId::ScatterPlot3D), web_asset_str!("js/plot.es.js").to_string().as_bytes().to_vec());
         map.insert(format!("{}-js", EmbeddableComponentId::SurfacePlot), web_asset_str!("js/plot.es.js").to_string().as_bytes().to_vec());
+        map.insert(format!("{}-js", EmbeddableComponentId::VectorFieldPlot), web_asset_str!("js/plot.es.js").to_string().as_bytes().to_vec());
+        map.insert(format!("{}-js", EmbeddableComponentId::QuiverPlot), web_asset_str!("js/plot.es.js").to_string().as_bytes().to_vec());
+        map.insert(format!("{}-js", EmbeddableComponentId::VolumePlot), web_asset_str!("js/plot.es.js").to_string().as_bytes().to_vec());
+        map.insert(format!("{}-js", EmbeddableComponentId::DistributionPlot), web_asset_str!("js/plot.es.js").to_string().as_bytes().to_vec());
+        map.insert(format!("{}-js", EmbeddableComponentId::CarpetContourPlot), web_asset_str!("js/plot.es.js").to_string().as_bytes().to_vec());
+        map.insert(format!("{}-js", EmbeddableComponentId::PolarPlot), web_asset_str!("js/plot.es.js").to_string().as_bytes().to_vec());
         map
     };
 }

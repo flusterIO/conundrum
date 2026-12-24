@@ -23,5 +23,7 @@ pub fn config() -> EmbeddableComponentConfig {
 fn snippets() -> Vec<ComponentSnippet> {
     vec![ComponentSnippet::component("scatter-plot", "<ScatterPlot x={[#{1, 2, 3, 4}]} y={[#{2, 1, 4, 3}]} />"),
          ComponentSnippet::component("scatter-plot-dataset", "<ScatterPlot data=\"#{dataset}\" x=\"#{column}\" y=\"#{column}\" colorBy=\"#{column}\" />")
-             .with_detail("Columns of a dataset, colored by a third")]
+             .with_detail("Columns of a dataset, colored by a third"),
+         ComponentSnippet::component("scatter-plot-errors", "<ScatterPlot x={[#{1:1, 2, 3}]} y={[#{2:2, 4, 5}]} yError={[#{3:0.3, 0.2, 0.4}]} />")
+             .with_detail("Points with error bars")]
 }

@@ -1,0 +1,199 @@
+## VolumePlot
+
+The `VolumePlot` component shows a quantity through a whole volume, like a density, a probability cloud or a field's strength, as see-through layers of color.
+
+3D plots are interactive: drag to rotate, scroll to zoom, and hover for values.
+
+### Examples
+
+````tsx -- title="volume-plot.cdrm"
+<VolumePlot value={(x, y, z) => exp(-(x ** 2 + y ** 2 + z ** 2))} xMin={-2} xMax={2} yMin={-2} yMax={2} zMin={-2} zMax={2} />
+````
+
+Show only the values that matter with `valueMin` and `valueMax`. This keeps the peaks of a wave and leaves out the rest:
+
+````tsx -- title="volume-plot-range.cdrm"
+<VolumePlot value={(x, y, z) => sin(x) * cos(y) * sin(z)} valueMin={0.3} valueMax={1} theme="inferno" />
+````
+
+### Figures
+
+A plot with an `id` is a numbered figure: its caption starts with **Figure n**, counting the images and plots with an `id` in order. Reference it in the text with `FigRef`, which stays right as figures move:
+
+````tsx -- title="volume-plot-figure.cdrm"
+<VolumePlot id="cloud" caption="A Gaussian density." value={(x, y, z) => exp(-(x ** 2 + y ** 2 + z ** 2) / 4)} />
+
+Most of the density in Figure <FigRef id="cloud" /> is near the origin.
+````
+
+### Themes
+
+Plots match the app's theme and switch with light and dark mode. Set `theme` to change both modes, or `lightTheme` and `darkTheme` to set each one:
+
+- **App themes**: `conundrum` (the default), `zinc`, `slate`, `stone`, `gray`, `neutral`, `red`, `rose`, `orange`, `yellow`, `green`, `blue`, `violet`.
+- **Editor themes**: `dracula`, `nord`, `gruvbox`.
+- **Palettes**: `category10`, `tableau10`, `set1`, `set2`, `set3`, `pastel1`, `pastel2`, `dark2`, `paired`, `accent`.
+- **Color maps**, for surfaces and colored points: `viridis`, `inferno`, `magma`, `plasma`, `cividis`, `turbo`, `warm`, `cool`, `cubehelix`, `rainbow`, `sinebow`, `spectral`, `red-blue`, `red-yellow-blue`, `blues`, `greens`, `greys`, `oranges`, `purples`, `reds`.
+- **Templates**, which build a palette from `color`: `monochrome`, `analogous`, `complementary`, `split-complementary`, `triad`, `tetrad`.
+
+A color works as a theme too: `theme="#e11d48"` builds a palette around it. `colors` sets the exact colors instead, in order.
+
+### In other formats
+
+Exported to Markdown or plain text, a plot becomes a description of what it shows, with its caption. When a note is sent to an AI model, it also gets a sample of the plotted values.
+
+### Properties
+
+#### value
+
+The quantity at each point: a function of x, y and z, or an array or dataset column with a value for every point of a grid. It can use functions from `Logic` blocks, and its result is cached until the function, the ranges or the `Logic` blocks change.
+
+**Arrow function, array or string**
+
+#### x, y, z
+
+Where each value is, for arrays and columns.
+
+**Array or string (optional)**
+
+#### xMin, xMax, yMin, yMax, zMin, zMax
+
+The ranges functions are drawn over.
+
+**Number (optional)**
+
+**Default:**: -5 and 5
+
+#### samples
+
+The steps along each axis, from 2 to 40.
+
+**Number (optional)**
+
+**Default:**: 20
+
+#### valueMin, valueMax
+
+The range of values that's shown. By default it's all of them.
+
+**Number (optional)**
+
+#### opacity
+
+How solid each layer is, from 0 to 1. Layers add up, so small numbers work best.
+
+**Number (optional)**
+
+**Default:**: 0.1
+
+#### surfaces
+
+How many layers are drawn. More layers look smoother.
+
+**Number (optional)**
+
+**Default:**: 17
+
+#### colorbar
+
+Shows the color scale beside the plot.
+
+**Boolean (optional)**
+
+**Default:**: true
+
+#### id
+
+Makes the plot a numbered figure, with `Figure n` before its caption, that `FigRef` can reference.
+
+**String (optional)**
+
+#### caption
+
+Text under the plot. Markdown works here.
+
+**String (optional)**
+
+#### title
+
+A title above the plot. Off by default.
+
+**String (optional)**
+
+#### xLabel, yLabel, zLabel
+
+Labels for the axes.
+
+**String (optional)**
+
+#### camera
+
+Where the plot is seen from when it opens: degrees around, then degrees up (`camera={[45, 30]}`). Add a third number to zoom, where 2 is twice as close. Or name a side: `top`, `bottom`, `front`, `back`, `left`, `right` or `isometric`. Readers can still turn the plot.
+
+**Array or string (optional)**
+
+#### hideButtons
+
+Hides the buttons that appear over the plot. Zooming, panning and rotating still work.
+
+**Boolean (optional)**
+
+#### height
+
+The plot's height in pixels.
+
+**Number (optional)**
+
+**Default:**: 480
+
+#### grid
+
+Draws grid lines.
+
+**Boolean (optional)**
+
+**Default:**: true
+
+#### equalAxes
+
+Draws one unit the same length on every axis, so the box takes the proportions of the data.
+
+**Boolean (optional)**
+
+#### yScale, zScale
+
+How many times as long one y or z unit is as one x unit: `zScale={0.5}` flattens the plot. Setting either fixes the ratios, so `equalAxes` isn't needed.
+
+**Number (optional)**
+
+#### cube
+
+Draws the box as a cube, whatever the ranges of the data.
+
+**Boolean (optional)**
+
+#### theme, lightTheme, darkTheme
+
+The colors: a theme name or a color. `lightTheme` and `darkTheme` override `theme` in their mode.
+
+**String (optional)**
+
+**Default:**: conundrum, the app's theme
+
+#### color
+
+A base color for the theme's template (`theme="triad" color="#e11d48"`).
+
+**Color (optional)**
+
+#### colors
+
+The exact colors, in order: `colors={["#e11d48", "#0ea5e9"]}` or `colors="#e11d48, #0ea5e9"`.
+
+**Array or string (optional)**
+
+#### data
+
+The dataset that column names refer to.
+
+**String (optional)**

@@ -46,6 +46,11 @@ pub trait PlotlyPlot {
         false
     }
 
+    /// Whether the plot goes around a center (Plotly's `polar`) instead of along x and y.
+    fn is_polar(&self) -> bool {
+        false
+    }
+
     /// The plot drawn for the terminal, if this kind of plot can be. `None` shows a placeholder.
     fn to_terminal_plot(&self, _res: &ArcState, _figure: &PlotFigure) -> Option<ConundrumModalResult<String>> {
         None

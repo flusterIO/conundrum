@@ -341,6 +341,12 @@ impl TerminalComponentResult for ConundrumComponentType {
             ConundrumComponentType::LinePlot3d(p) => p.to_terminal(res),
             ConundrumComponentType::ScatterPlot3d(p) => p.to_terminal(res),
             ConundrumComponentType::SurfacePlot(p) => p.to_terminal(res),
+            ConundrumComponentType::VectorFieldPlot(p) => p.to_terminal(res),
+            ConundrumComponentType::QuiverPlot(p) => p.to_terminal(res),
+            ConundrumComponentType::VolumePlot(p) => p.to_terminal(res),
+            ConundrumComponentType::DistributionPlot(p) => p.to_terminal(res),
+            ConundrumComponentType::CarpetContourPlot(p) => p.to_terminal(res),
+            ConundrumComponentType::PolarPlot(p) => p.to_terminal(res),
             ConundrumComponentType::CDRMXPresentation(p) => p.to_terminal(res),
             ConundrumComponentType::CDRMXSlide(s) => s.to_terminal(res),
             // No terminal look of its own: its Markdown (a template, a Logic block's output with

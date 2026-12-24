@@ -1,0 +1,14 @@
+## VectorFieldPlot
+
+Interactive 3D vector fields, as cones colored by magnitude.
+
+### Examples
+
+````tsx -- title="vector-field-plot.cdrm"
+<VectorFieldPlot u={(x, y, z) => -y} v={(x, y, z) => x} w={(x, y, z) => 0.2 * z} normalize />
+````
+
+````tsx -- title="vector-field-length.cdrm"
+<VectorFieldPlot u={(x, y, z) => y} v={(x, y, z) => -x} w={1} normalize={1.5} theme="viridis" />
+````
+

@@ -1,0 +1,100 @@
+# Fields, waves and roses
+
+Every plot here is live: drag it, zoom into it, or hover for values.
+
+## A vortex in three dimensions
+
+Each cone points where the flow goes. They're all the same size, so the calm center is as easy to read as the fast edge, and the color shows the speed.
+
+<VectorFieldPlot id="vortex" caption="A vortex that rises away from the center." u={(x, y, z) => -y} v={(x, y, z) => x} w={(x, y, z) => 0.2 * z} normalize theme="viridis" camera={[45, 30, 1.2]} />
+
+Without `normalize`, the cones in Figure <FigRef id="vortex" /> grow with the speed. A number sets their length, and `color` can be anything, here the height:
+
+<VectorFieldPlot u={(x, y, z) => -y} v={(x, y, z) => x} w={0} normalize={1.5} color={(x, y, z) => z} camera="top" hideButtons />
+
+## Every solution at once
+
+The slope field of $\frac{dy}{dx} = x - y$:
+
+<QuiverPlot u={1} v={(x, y) => x - y} normalize={0.6} xLabel="x" yLabel="y" equalAxes />
+
+## The shape of a density
+
+<VolumePlot value={(x, y, z) => exp(-(x ** 2 + y ** 2 + z ** 2))} xMin={-2} xMax={2} yMin={-2} yMax={2} zMin={-2} zMax={2} camera="isometric" />
+
+<VolumePlot value={(x, y, z) => sin(x) * cos(y) * sin(z)} valueMin={0.3} valueMax={1} theme="inferno" />
+
+## How values are spread
+
+<DistributionPlot x={[4.1, 4.6, 5.0, 5.2, 5.3, 5.9, 6.4, 6.8, 7.1, 7.7, 7.9, 8.6]} groupBy={["control", "control", "control", "control", "control", "control", "treated", "treated", "treated", "treated", "treated", "treated"]} bins={8} />
+
+<DistributionPlot x={[1, 2, 2, 3, 3, 3, 4, 4, 5, 9]} marginal="rug" />
+
+## Flow around a cylinder
+
+<CarpetContourPlot x={(a, b) => a * cos(b)} y={(a, b) => a * sin(b)} z={(a, b) => (a + 1 / a) * cos(b)} aMin={1} aMax={3} bMax={6.283} equalAxes />
+
+<CarpetContourPlot x={(a, b) => a * cos(b)} y={(a, b) => a * sin(b)} z={(a, b) => a * sin(b)} aMin={1} aMax={3} bMax={3.14} contourStart={0} contourEnd={3} contourSize={0.25} fill={false} aLabel="radius" />
+
+## Around a center
+
+<PolarPlot r={(theta) => cos(3 * theta)} />
+
+<PolarPlot r={(theta) => 1 + cos(theta)} label="cardioid" r2={(theta) => 1 + 0.5 * cos(theta)} label2="limaçon" kind="area" />
+
+<PolarPlot theta={["N", "NE", "E", "SE", "S", "SW", "W", "NW"]} r={[4, 6, 3, 1, 2, 5, 8, 7]} kind="bars" title="Where the wind comes from" />
+
+## How sure are we?
+
+<ScatterPlot x={[1, 2, 3, 4]} y={[2.1, 3.9, 6.2, 7.8]} yError={[0.3, 0.2, 0.5, 0.4]} xError={0.1} />
+
+<BarChart labels={["A", "B", "C"]} values={[3, 7, 5]} values2={[4, 6, 6]} label="before" label2="after" yError={0.4} yError2={[0.2, 0.9, 0.5]} yErrorMinus2={0.2} />
+
+<SurfacePlot z={(x, y) => x ** 2 - y ** 2} camera={[30, 20]} theme="viridis" contours />
+
+## Take it to Python
+
+Work it out here, exactly:
+
+<Logic>
+let x = sym("x");
+let wave = x ** 2 * sin(x);
+let slope = wave.diff(x);
+slope
+</Logic>
+
+Then copy a function straight into a script. This one takes whole arrays:
+
+<Logic>
+slope.to_numpy_fn("slope")
+</Logic>
+
+This one needs nothing installed:
+
+<Logic>
+slope.to_python_fn("slope")
+</Logic>
+
+And this one is Rust:
+
+<Logic>
+slope.to_rust_fn("slope")
+</Logic>
+
+A function NumPy doesn't have is written in plain Python instead:
+
+<Logic>
+expr("erf(x) + x").to_numpy_fn("bell")
+</Logic>
+
+The slope on its own is <Logic inline>slope.to_numpy()</Logic>.
+
+## Fractions stay fractions
+
+<Logic>
+rational(1, 3) + rational(1, 6)
+</Logic>
+
+<Logic>
+rational("0.1") * 3
+</Logic>

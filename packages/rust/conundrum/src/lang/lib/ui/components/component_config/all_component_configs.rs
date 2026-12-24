@@ -6,12 +6,18 @@ use crate::lang::lib::ui::components::{
                 line_plot::line_plot_3d_config::line_plot_3d_component_config,
                 scatter_plot::scatter_plot_3d_config::scatter_plot_3d_component_config,
                 surface_plot::surface_plot_config::surface_plot_component_config,
+                vector_field_plot::vector_field_plot_config::vector_field_plot_component_config,
+                volume_plot::volume_plot_config::volume_plot_component_config,
             },
             two_d::{
                 bar_chart::bar_chart_config::bar_chart_component_config,
                 line_plot::line_plot_config::line_plot_component_config,
                 pie_chart::pie_chart_config::pie_chart_component_config,
                 scatter_plot::scatter_plot_config::scatter_plot_component_config,
+                quiver_plot::quiver_plot_config::quiver_plot_component_config,
+                distribution_plot::distribution_plot_config::distribution_plot_component_config,
+                carpet_contour_plot::carpet_contour_plot_config::carpet_contour_plot_component_config,
+                polar_plot::polar_plot_config::polar_plot_component_config,
             },
         },
     },
@@ -46,6 +52,12 @@ pub fn get_all_component_configs() -> Vec<ComponentConfig> {
                                            pie_chart_component_config(),
                                            line_plot_3d_component_config(),
                                            scatter_plot_3d_component_config(),
-                                           surface_plot_component_config()];
+                                           surface_plot_component_config(),
+                                           vector_field_plot_component_config(),
+                                           quiver_plot_component_config(),
+                                           volume_plot_component_config(),
+                                           distribution_plot_component_config(),
+                                           carpet_contour_plot_component_config(),
+                                           polar_plot_component_config()];
     items
 }

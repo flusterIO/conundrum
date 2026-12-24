@@ -17,6 +17,12 @@ config per component, registered like every other component:
 | `LinePlot3D` | `3d/line_plot` | `xt`/`yt`/`zt`, or `x`/`y`/`z` |
 | `ScatterPlot3D` | `3d/scatter_plot` | `x`/`y`/`z` (z may be a function of x, y), `colorBy` |
 | `SurfacePlot` | `3d/surface_plot` | `z` as a function of (x, y) or rows of heights |
+| `VectorFieldPlot` | `3d/vector_field_plot` | `u`/`v`/`w` as functions of (x, y, z) or arrays; `normalize`, `color` |
+| `QuiverPlot` | `2d/quiver_plot` | the same with `u`/`v` |
+| `VolumePlot` | `3d/volume_plot` | `value` as a function of (x, y, z) or arrays on a grid |
+| `DistributionPlot` | `2d/distribution_plot` | `x`, `groupBy`, `marginal` |
+| `CarpetContourPlot` | `2d/carpet_contour_plot` | `x`/`y`/`z` as functions of (a, b) or arrays |
+| `PolarPlot` | `2d/polar_plot` | `r` … `r9` as functions of theta or arrays |
 
 `FigRef` (`academic/figure_reference`) references numbered figures.
 
@@ -31,6 +37,10 @@ Shared code is in `plotting/plot_core/`:
 - `plot_data.rs`: `PlotInput` (function, numbers, text, rows, dataset column) and `PlotContext`,
   which compiles a plot's functions once and resolves inputs.
 - `xy_series.rs`, `xyz_points.rs`: the data properties shared by the 2D and 3D plots.
+- `prop_reader.rs`: `PropReader`, which reads a new plot's properties and keeps the first problem.
+- `vector_field.rs`: normalizing and coloring, shared by the two vector plots. Plotly can't color one
+  trace of arrows by our numbers, so arrows are sorted into 24 bands, one trace each.
+- `plot_camera.rs`, `error_bars.rs`: `camera`, and `yError` and its relatives.
 - `plot_cache.rs`: the data cache. `plot_terminal.rs`: Braille/text/image terminal output.
 
 ## Data
@@ -60,6 +70,10 @@ harmony templates) implements `PlotThemeTrait` (`to_colormap`, `from_color`, `fr
 `darkTheme`, `color`, `colors` into light and dark maps. The default uses `var(--chart-1…12)`, so it
 follows the app theme and mode; the glue resolves variables in the page and redraws when the
 `dark` class or `data-cdrm-theme` changes.
+
+Rust can't know the page's colors, so a trace can carry a note about them that `plot_theme.ts`
+(`themeTrace`) replaces: `cdrmColor` (a place on the color scale from 0 to 1) and `cdrmSeries` (which
+series' color to share).
 
 No app-wide theme enum was added: plots get the app theme from the CSS variables already.
 

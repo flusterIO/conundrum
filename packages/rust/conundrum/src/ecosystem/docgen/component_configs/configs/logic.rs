@@ -29,5 +29,7 @@ fn snippets() -> Vec<ComponentSnippet> {
          ComponentSnippet::component("logic-inline", "<Logic inline>#{1 + 1}</Logic>")
              .with_detail("A result inside a sentence"),
          ComponentSnippet::component("logic-private", "<Logic private>\n#{1 + 1}\n</Logic>")
-             .with_detail("Shares nothing with the note's other blocks")]
+             .with_detail("Shares nothing with the note's other blocks"),
+         ComponentSnippet::component("logic-numpy", "<Logic>\nlet x = sym(\"x\");\n(#{1:x ** 2 * sin(x)}).to_numpy_fn(\"#{2:f}\")\n</Logic>")
+             .with_detail("A NumPy function from symbolic math")]
 }

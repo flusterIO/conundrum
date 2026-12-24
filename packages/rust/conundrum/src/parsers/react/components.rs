@@ -16,10 +16,16 @@ use crate::{
                     three_d::{
                         line_plot::line_plot_3d::LinePlot3d, scatter_plot::scatter_plot_3d::ScatterPlot3d,
                         surface_plot::surface_plot::SurfacePlot,
+                        vector_field_plot::vector_field_plot::VectorFieldPlot,
+                        volume_plot::volume_plot::VolumePlot,
                     },
                     two_d::{
                         bar_chart::bar_chart::BarChart, line_plot::line_plot::LinePlot, pie_chart::pie_chart::PieChart,
                         scatter_plot::scatter_plot::ScatterPlot,
+                        quiver_plot::quiver_plot::QuiverPlot,
+                        distribution_plot::distribution_plot::DistributionPlot,
+                        carpet_contour_plot::carpet_contour_plot::CarpetContourPlot,
+                        polar_plot::polar_plot::PolarPlot,
                     },
                 },
             },
@@ -243,6 +249,30 @@ lazy_static! {
         m.insert(EmbeddableComponentId::SurfacePlot.to_string(),
                  Box::new(|props, children, state| {
                      SurfacePlot::from_props(props, children, state).map(ConundrumComponentType::SurfacePlot)
+                 }));
+        m.insert(EmbeddableComponentId::VectorFieldPlot.to_string(),
+                 Box::new(|props, children, state| {
+                     VectorFieldPlot::from_props(props, children, state).map(ConundrumComponentType::VectorFieldPlot)
+                 }));
+        m.insert(EmbeddableComponentId::QuiverPlot.to_string(),
+                 Box::new(|props, children, state| {
+                     QuiverPlot::from_props(props, children, state).map(ConundrumComponentType::QuiverPlot)
+                 }));
+        m.insert(EmbeddableComponentId::VolumePlot.to_string(),
+                 Box::new(|props, children, state| {
+                     VolumePlot::from_props(props, children, state).map(ConundrumComponentType::VolumePlot)
+                 }));
+        m.insert(EmbeddableComponentId::DistributionPlot.to_string(),
+                 Box::new(|props, children, state| {
+                     DistributionPlot::from_props(props, children, state).map(ConundrumComponentType::DistributionPlot)
+                 }));
+        m.insert(EmbeddableComponentId::CarpetContourPlot.to_string(),
+                 Box::new(|props, children, state| {
+                     CarpetContourPlot::from_props(props, children, state).map(ConundrumComponentType::CarpetContourPlot)
+                 }));
+        m.insert(EmbeddableComponentId::PolarPlot.to_string(),
+                 Box::new(|props, children, state| {
+                     PolarPlot::from_props(props, children, state).map(ConundrumComponentType::PolarPlot)
                  }));
         m.insert(EmbeddableComponentId::CDRMXPresentation.to_string(),
                  Box::new(|props, children, state| {

@@ -12,3 +12,4 @@ pub mod pdf_component;
 pub mod qr_code_component;
 pub mod logic_component;
 pub mod escaped_characters;
+pub mod plot_components;

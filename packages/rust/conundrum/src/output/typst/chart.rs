@@ -28,9 +28,20 @@ pub fn chart(figure: &PlotFigure, common: &PlotCommonProps) -> Option<String> {
     let kind = |t: &Value| t.get("type").and_then(Value::as_str).map(str::to_string);
     match kind(figure.traces.first()?)?.as_str() {
         "pie" => pie(&figure.traces[0]),
+        "bar" | "scatter" if is_arrows(&figure.traces[0]) => {
+            // On paper every arrow is black, so the bands of color and their scale are left out.
+            let traces = figure.traces.iter().filter(|trace| is_arrows(trace)).cloned().collect();
+            xy_chart(&PlotFigure { traces,
+                                   layout: figure.layout.clone() },
+                     common)
+        }
         "bar" | "scatter" => xy_chart(figure, common),
         _ => None,
     }
+}
+
+fn is_arrows(trace: &Value) -> bool {
+    trace.get("cdrmArrows").is_some()
 }
 
 // MARK: Axes
@@ -244,6 +255,10 @@ fn xy_chart(figure: &PlotFigure, common: &PlotCommonProps) -> Option<String> {
             let mode = text_of(trace, "mode");
             let placed: Vec<Vec<(f64, f64)>> =
                 runs.iter().map(|run| run.iter().map(|(px, py)| (x.place(*px), y.place(*py))).collect()).collect();
+            if is_arrows(trace) {
+                shapes.extend(placed.iter().filter(|run| run.len() > 1).map(|run| format!("(\"arrow\", 0, {})", points(run))));
+                continue;
+            }
             for run in placed.iter().filter(|run| run.len() > 1) {
                 if trace.get("fill").is_some() {
                     let floor = if y.log { 0.0 } else { y.place(0.0) };
@@ -265,7 +280,7 @@ fn xy_chart(figure: &PlotFigure, common: &PlotCommonProps) -> Option<String> {
         }
     }
 
-    let named = common.legend.unwrap_or(traces.len() > 1);
+    let named = common.legend.unwrap_or(traces.len() > 1) && !is_arrows(&traces[0]);
     let legend = traces.iter().enumerate().filter(|_| named).map(|(i, trace)| {
                                                                let name = trace.get("name").and_then(Value::as_str);
                                                                let name = name.map(String::from)

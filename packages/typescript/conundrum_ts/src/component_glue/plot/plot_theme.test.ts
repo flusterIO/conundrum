@@ -78,6 +78,13 @@ describe("themeTrace", () => {
     });
 });
 
+describe("error bars", () => {
+    it("are in the text's color on bars, and the line's elsewhere", () => {
+        expect(themeTrace({ type: "bar", error_y: { value: 1 } }, colors).error_y).toEqual({ value: 1, color: colors.text });
+        expect(themeTrace({ type: "scatter", error_y: { value: 1 } }, colors).error_y).toEqual({ value: 1 });
+    });
+});
+
 describe("themeLayout", () => {
     it("colors a polar plot, without flat axes", () => {
         const layout = themeLayout({ polar: { radialaxis: { range: [0, 1] } } }, colors, "serif", false);

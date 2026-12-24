@@ -23,5 +23,7 @@ pub fn config() -> EmbeddableComponentConfig {
 fn snippets() -> Vec<ComponentSnippet> {
     vec![ComponentSnippet::component("surface-plot", "<SurfacePlot z={(x, y) => #{sin(x) * cos(y)}} />"),
          ComponentSnippet::component("surface-plot-themed", "<SurfacePlot z={(x, y) => #{x ** 2 - y ** 2}} theme=\"#{viridis}\" contours />")
-             .with_detail("A themed surface with contour lines")]
+             .with_detail("A themed surface with contour lines"),
+         ComponentSnippet::component("surface-plot-camera", "<SurfacePlot z={(x, y) => #{1:x ** 2 - y ** 2}} camera={[#{2:45, 30}]} />")
+             .with_detail("A surface seen from a chosen angle")]
 }
