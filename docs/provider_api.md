@@ -99,7 +99,8 @@ image and adds a warning to `MdxParsingResult::warnings`.
 
 **Drawing the page.** The host answers with an image of the whole page in any format browsers show,
 at a resolution it chooses. Fluster sends PNG, 1836 pixels wide. The background is part of the
-image: white for `light`, dark gray for `dark`. The page sets the size it's shown at, so the
+image: white for `light`, dark gray for `dark`. So is anything the host shows on the sheet itself, like
+Fluster's notebook lines and grid. The page sets the size it's shown at, so the
 image's pixel size doesn't affect the layout beyond its proportions.
 
 **Errors.** `404` when there's no such note, the note has no such page, or the URL is malformed.
