@@ -16,6 +16,8 @@ export interface BlogPostSummary {
     subject: string | null;
     topic: string | null;
     tags: string[];
+    /** `blog_priority` in the front matter: larger numbers are listed first. */
+    priority: number | null;
     /** The first image in the post, used as its cover. */
     cover: { src: string; alt: string } | null;
     readingMinutes: number;
@@ -75,6 +77,7 @@ export const summarizeBlogPost = (
         subject: fm.subject ?? null,
         topic: fm.topic ?? null,
         tags: file.tags,
+        priority: fm.blog_priority ?? null,
         cover: firstImage(file.html),
         readingMinutes: readingMinutes(plainText),
         plainText,

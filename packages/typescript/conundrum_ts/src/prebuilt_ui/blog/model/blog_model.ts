@@ -11,6 +11,7 @@ export interface BlogPost extends BlogPostSummary {
 export interface BlogSubject {
     name: string;
     color: string;
+    /** The subject's posts, by priority. */
     posts: BlogPost[];
     /** The subject's topics, in the order they first appear. */
     topics: { name: string; count: number }[];
@@ -22,7 +23,7 @@ export interface BlogModel {
     description: string | null;
     /** The blog's URL, e.g. `/blog`. */
     baseUrl: string;
-    /** Every listed post, in the output's order. */
+    /** Every listed post, by priority: see {@link sortByPriority}. */
     posts: BlogPost[];
     /** The featured posts, lead first. */
     featured: BlogPost[];
@@ -59,6 +60,16 @@ export const subjectColorFromName = (subject: string): string => {
         hash = (hash * 31 + ch.codePointAt(0)!) % 360;
     }
     return `oklch(0.74 0.13 ${hash})`;
+};
+
+/**
+ * The posts with the largest `blog_priority` first. Posts without one follow, and those and ties
+ * keep the order they came in.
+ */
+export const sortByPriority = <T extends { priority: number | null }>(posts: T[]): T[] => {
+    const withPriority = posts.filter((p) => p.priority !== null);
+    const others = posts.filter((p) => p.priority === null);
+    return [...withPriority.sort((a, b) => b.priority! - a.priority!), ...others];
 };
 
 /**
@@ -100,7 +111,7 @@ export const createBlogModel = (source: BlogSource, options: BlogModelOptions = 
             return {
                 name,
                 color: colorOf(name === NO_SUBJECT ? null : name),
-                posts: list,
+                posts: sortByPriority(list),
                 topics: [...topics.entries()].map(([topic, count]) => ({ name: topic, count })),
             };
         });
@@ -127,7 +138,7 @@ export const createBlogModel = (source: BlogSource, options: BlogModelOptions = 
         title: config.title ?? "Blog",
         description: config.description ?? null,
         baseUrl: options.baseUrl ?? "/blog",
-        posts,
+        posts: sortByPriority(posts),
         featured,
         subjects,
         tags,

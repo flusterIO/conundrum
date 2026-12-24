@@ -33,6 +33,9 @@ pub enum FrontMatterKey {
     #[serde(rename = "persentationMode")]
     #[strum(to_string = "presentationMode")]
     PresentationMode,
+    #[serde(rename = "blog_priority")]
+    #[strum(to_string = "blog_priority")]
+    BlogPriority,
 }
 
 /// ## TODO
@@ -49,10 +52,18 @@ pub struct FrontMatterResult {
     pub subject: Option<String>,
     pub summary: Option<String>,
     pub presentation_mode: Option<bool>,
+    /// Where the blog lists the note: the largest number comes first. Notes without one follow in
+    /// their usual order. Left out of the output when unset, so other notes compile to exactly what
+    /// they did before.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    #[cfg_attr(feature = "uniffi", uniffi(default = None))]
+    pub blog_priority: Option<f64>,
 }
 
 #[cfg(feature = "db")]
 impl DatabaseField for FrontMatterResult {
+    /// `blog_priority` is left out on purpose. Only the blog reads it, from `cdrm`'s own output, and
+    /// a new column here wouldn't match the tables in databases that already exist.
     fn field_definition(field_key: &'static str, nullable: bool) -> arrow_schema::Field {
         Field::new(
             field_key.to_string(),
@@ -104,6 +115,15 @@ impl FrontMatterResult {
             false => None,
         }
     }
+
+    /// A whole or decimal number. Anything else counts as unset.
+    fn get_optional_number_by_key(data: &mut Pod, k: FrontMatterKey) -> Option<f64> {
+        match data.remove(k.to_string()) {
+            Pod::Integer(n) => Some(n as f64),
+            Pod::Float(n) if n.is_finite() => Some(n),
+            _ => None,
+        }
+    }
 }
 
 pub trait FrontMatterParser {
@@ -135,6 +155,48 @@ impl FrontMatterParser for FrontMatterResult {
                 &mut p,
                 FrontMatterKey::PresentationMode,
             ),
+            blog_priority: FrontMatterResult::get_optional_number_by_key(
+                &mut p,
+                FrontMatterKey::BlogPriority,
+            ),
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::output::parsing_result::mdx_parsing_result::MdxParsingResult;
+
+    fn front_matter(yaml: &str) -> FrontMatterResult {
+        MdxParsingResult::from_initial_mdx_content(&format!("---\ntitle: A note\n{}---\n\nText\n", yaml))
+            .front_matter
+            .expect("The note has front matter")
+    }
+
+    #[test]
+    fn reads_blog_priority_as_a_number() {
+        assert_eq!(front_matter("blog_priority: 10\n").blog_priority, Some(10.0));
+        assert_eq!(front_matter("blog_priority: 2.5\n").blog_priority, Some(2.5));
+        assert_eq!(front_matter("blog_priority: -1\n").blog_priority, Some(-1.0));
+    }
+
+    #[test]
+    fn a_blog_priority_that_isnt_a_number_is_unset() {
+        for yaml in ["blog_priority: high\n", "blog_priority:\n", "blog_priority: .nan\n", "blog_priority: [1]\n"] {
+            let fm = front_matter(yaml);
+            assert_eq!(fm.blog_priority, None, "{}", yaml);
+            assert_eq!(fm.title.as_deref(), Some("A note"), "{}", yaml);
+        }
+    }
+
+    #[test]
+    fn notes_without_a_blog_priority_are_written_as_before() {
+        let json = serde_json::to_string(&front_matter("")).unwrap();
+        assert!(!json.contains("blog_priority"), "{}", json);
+        let old: FrontMatterResult = serde_json::from_str(&json).unwrap();
+        assert_eq!(old.blog_priority, None);
+        let json = serde_json::to_string(&front_matter("blog_priority: 3\n")).unwrap();
+        assert!(json.contains("\"blog_priority\":3.0"), "{}", json);
     }
 }
