@@ -5,7 +5,10 @@
 //! The schema is versioned with `PRAGMA user_version`; bump [`SCHEMA_VERSION`] and the reader in
 //! `@conundrum/ts` together.
 
-use std::{path::Path, sync::LazyLock};
+use std::{
+    path::{Path, PathBuf},
+    sync::LazyLock,
+};
 
 use conundrum_lang::ecosystem::glue::conundrum_web_types::{
     blog_config::BlogConfig, builder_output::next::BlogFileSummary,
@@ -72,6 +75,13 @@ pub fn html_to_plain_text(html: &str) -> String {
     SPACE.replace_all(&text, " ").trim().to_string()
 }
 
+/// Where the database is written before it replaces the one at `path`. It has to end in `.db`:
+/// Tailwind skips those, but reads a name it doesn't know as text. The binary data then breaks up
+/// the class names in it, and the site's stylesheet with them.
+fn building_path(path: &Path) -> PathBuf {
+    path.with_extension("building.db")
+}
+
 /// Writes `files` and `blog` to a new database at `path`, replacing any database there only once
 /// it's complete, so a site reading the old one never sees a half-written file.
 pub fn write_sqlite_output(files: &[BlogFileSummary], blog: &BlogConfig, path: &Path) -> ConundrumCliResult<()> {
@@ -82,7 +92,7 @@ pub fn write_sqlite_output(files: &[BlogFileSummary], blog: &BlogConfig, path: &
     if let Some(parent) = path.parent().filter(|p| !p.as_os_str().is_empty()) {
         std::fs::create_dir_all(parent).map_err(fs_error)?;
     }
-    let temp = path.with_extension("db-building");
+    let temp = building_path(path);
     let _ = std::fs::remove_file(&temp);
 
     // Sorted, so the same notes always produce the same file (it's committed to git).
@@ -91,6 +101,9 @@ pub fn write_sqlite_output(files: &[BlogFileSummary], blog: &BlogConfig, path: &
 
     {
         let mut conn = Connection::open(&temp).map_err(sql_error)?;
+        // A `.db-journal` file beside the database would be read by Tailwind too. This file is thrown
+        // away if anything fails, so it doesn't need one on disk.
+        conn.pragma_update_and_check(None, "journal_mode", "MEMORY", |_| Ok(())).map_err(sql_error)?;
         conn.execute_batch(SCHEMA).map_err(sql_error)?;
         conn.pragma_update(None, "user_version", SCHEMA_VERSION).map_err(sql_error)?;
         let tx = conn.transaction().map_err(sql_error)?;
@@ -166,6 +179,11 @@ mod tests {
     fn strips_markup_and_math() {
         let html = r#"<p>Time <span class="katex"><math><mi>t</mi></math>t</span> &amp; space</p><script>x()</script>"#;
         assert_eq!(html_to_plain_text(html), "Time t & space");
+    }
+
+    #[test]
+    fn the_unfinished_database_ends_in_db() {
+        assert_eq!(building_path(Path::new("site/cdrm.db")), Path::new("site/cdrm.building.db"));
     }
 
     #[test]
