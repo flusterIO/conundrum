@@ -319,8 +319,13 @@ fn error_lines(trace: &Value, n: usize, at: (f64, f64), x: &Axis, y: &Axis) -> V
     let ends = |key: &str, axis: &Axis, middle: f64| -> Option<(f64, f64)> {
         let error = trace.get(key)?;
         let side = |each: &str, same: &str| error.get(each).and_then(|v| v.get(n)?.as_f64()).or_else(|| error.get(same)?.as_f64());
-        let plus = side("array", "value")?;
-        let minus = side("arrayminus", "valueminus").unwrap_or(plus);
+        let two_sided = error.get("arrayminus").or_else(|| error.get("valueminus")).is_some();
+        // A missing side isn't drawn, and nothing is when both are missing, as on the page.
+        let (plus, minus) = match (side("array", "value"), side("arrayminus", "valueminus")) {
+            (None, None) => return None,
+            (plus, minus) if two_sided => (plus.unwrap_or(0.0), minus.unwrap_or(0.0)),
+            (plus, _) => (plus?, plus?),
+        };
         let value = if axis.log { 10f64.powf(middle) } else { middle };
         // On a log axis, a bar that reaches zero has nowhere to end.
         Some((axis.scale(value - minus).unwrap_or(middle), axis.scale(value + plus).unwrap_or(middle)))

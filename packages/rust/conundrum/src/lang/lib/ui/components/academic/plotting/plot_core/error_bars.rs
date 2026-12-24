@@ -63,7 +63,7 @@ impl ErrorInput {
     /// Plotly's `error_x`, `error_y` or `error_z` for a series of `points` points. `key` is the
     /// property it came from.
     pub fn resolve(&self, ctx: &PlotContext, key: &str, points: usize) -> Result<Value, String> {
-        let read = |input: &PlotInput| -> Result<Lengths, String> {
+        let read = |key: &str, input: &PlotInput| -> Result<Lengths, String> {
             let values = ctx.numbers(key, input, &[])?;
             if values.iter().any(|v| *v < 0.0) {
                 return Err(format!("`{key}` has a negative value. Error bars are lengths, so write how far they go as a positive number."));
@@ -75,14 +75,16 @@ impl ErrorInput {
                                  values.len())),
             }
         };
-        let plus = read(&self.plus)?;
-        let minus = self.minus.as_ref().map(read).transpose()?;
+        let plus = read(key, &self.plus)?;
+        let minus_key = key.replacen("Error", "ErrorMinus", 1);
+        let minus = self.minus.as_ref().map(|input| read(&minus_key, input)).transpose()?;
         Ok(match (&plus, &minus) {
             (Lengths::Same(plus), None) => json!({ "type": "constant", "value": plus }),
             (Lengths::Same(plus), Some(Lengths::Same(minus))) => {
                 json!({ "type": "constant", "value": plus, "valueminus": minus, "symmetric": false })
             }
-            // A missing value is NaN, which JSON writes as null: no bar for that point.
+            // A missing value is NaN, which JSON writes as null. `plot_theme.ts` turns it back, since
+            // Plotly reads null as a length of 0.
             (Lengths::Each(plus), None) => json!({ "type": "data", "array": plus, "symmetric": true }),
             (plus, Some(minus)) => {
                 json!({ "type": "data", "array": plus.each(points), "arrayminus": minus.each(points), "symmetric": false })

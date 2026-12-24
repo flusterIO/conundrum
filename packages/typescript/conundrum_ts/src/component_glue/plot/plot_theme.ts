@@ -109,6 +109,18 @@ export function themeTrace(trace: Json, colors: PlotColors): Json {
         const axis = { color: colors.text, gridcolor: withAlpha(colors.text, 0.35), linecolor: colors.text };
         merge(trace, { aaxis: axis, baxis: { ...axis }, color: colors.text });
     }
+    for (const key of ["error_x", "error_y", "error_z"]) {
+        const errors = trace[key];
+        if (isObject(errors)) {
+            for (const side of ["array", "arrayminus"]) {
+                const lengths = errors[side];
+                if (Array.isArray(lengths)) {
+                    // Plotly reads null as a length of 0 and draws it. NaN draws nothing.
+                    errors[side] = lengths.map((length) => length ?? Number.NaN);
+                }
+            }
+        }
+    }
     // Plotly's own error bars on bars are dark gray, which a dark page hides.
     if (trace.type === "bar") {
         for (const key of ["error_x", "error_y"]) {

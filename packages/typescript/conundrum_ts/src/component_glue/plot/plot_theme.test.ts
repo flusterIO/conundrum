@@ -79,6 +79,11 @@ describe("themeTrace", () => {
 });
 
 describe("error bars", () => {
+    it("are left out where the length is missing", () => {
+        const trace = themeTrace({ type: "scatter", error_y: { type: "data", array: [0.5, null] } }, colors);
+        expect(trace.error_y).toEqual({ type: "data", array: [0.5, Number.NaN] });
+    });
+
     it("are in the text's color on bars, and the line's elsewhere", () => {
         expect(themeTrace({ type: "bar", error_y: { value: 1 } }, colors).error_y).toEqual({ value: 1, color: colors.text });
         expect(themeTrace({ type: "scatter", error_y: { value: 1 } }, colors).error_y).toEqual({ value: 1 });

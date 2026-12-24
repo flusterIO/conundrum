@@ -112,8 +112,7 @@ impl PlotlyPlot for VectorFieldPlot {
                                            })
                                        })
                                        .collect();
-        let (min, max) = color_range(&field.vectors);
-        if self.props.colorbar && max > min {
+        if let Some((min, max)) = color_range(&field.vectors).filter(|_| self.props.colorbar) {
             // Each cone trace has one color, so an invisible one holds the scale.
             let [x, y, z] = field.vectors[0].at;
             traces.push(json!({

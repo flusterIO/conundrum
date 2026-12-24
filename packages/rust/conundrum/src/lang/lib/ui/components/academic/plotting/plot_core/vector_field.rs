@@ -103,18 +103,20 @@ pub fn field_vectors(at: &[[f64; 3]],
          .collect())
 }
 
-/// The smallest and largest color.
-pub fn color_range(vectors: &[FieldVector]) -> (f64, f64) {
-    vectors.iter().fold((f64::INFINITY, f64::NEG_INFINITY), |(min, max), v| (min.min(v.color), max.max(v.color)))
+/// The smallest and largest color, or `None` when they're all the same. Arithmetic leaves equal
+/// magnitudes a hair apart, and that isn't a difference to show.
+pub fn color_range(vectors: &[FieldVector]) -> Option<(f64, f64)> {
+    let (min, max) =
+        vectors.iter().fold((f64::INFINITY, f64::NEG_INFINITY), |(min, max), v| (min.min(v.color), max.max(v.color)));
+    (max - min > 1e-9 * min.abs().max(max.abs())).then_some((min, max))
 }
 
 /// The vectors sorted into bands of similar color, with each band's place on the color scale from 0
 /// to 1. Empty bands are left out.
 pub fn color_bands(vectors: &[FieldVector]) -> Vec<(f64, Vec<&FieldVector>)> {
-    let (min, max) = color_range(vectors);
-    if max <= min {
+    let Some((min, max)) = color_range(vectors) else {
         return if vectors.is_empty() { Vec::new() } else { vec![(0.5, vectors.iter().collect())] };
-    }
+    };
     let mut bands: Vec<Vec<&FieldVector>> = vec![Vec::new(); COLOR_BANDS];
     for vector in vectors {
         let place = (vector.color - min) / (max - min);
@@ -299,7 +301,7 @@ mod tests {
         let raw = [[1.0, 0.0, 0.0], [0.0; 3], [f64::NAN, 1.0, 0.0], [f64::INFINITY, 0.0, 0.0], [3.0, 0.0, 0.0]];
         let kept = vectors(&raw, Some(1.0), None);
         assert_eq!(kept.len(), 2);
-        assert_eq!(color_range(&kept), (1.0, 3.0));
+        assert_eq!(color_range(&kept), Some((1.0, 3.0)));
     }
 
     #[test]
@@ -321,6 +323,21 @@ mod tests {
         let same = vectors(&[[1.0, 0.0, 0.0], [0.0, 1.0, 0.0]], None, None);
         let bands = color_bands(&same);
         assert_eq!((bands.len(), bands[0].0, bands[0].1.len()), (1, 0.5, 2));
+    }
+
+    #[test]
+    fn rounding_is_not_a_range_of_colors() {
+        // Every vector has length 1, give or take the last digit.
+        let raw: Vec<[f64; 3]> = (1..=200).map(|n| {
+                                              let (x, y) = (n as f64 / 7.0, 5.0 - n as f64 / 11.0);
+                                              let r = (x * x + y * y).sqrt();
+                                              [x / r, y / r, 0.0]
+                                          })
+                                          .collect();
+        let all = vectors(&raw, None, None);
+        assert!(all.iter().any(|v| v.magnitude != all[0].magnitude), "The lengths differ in their last digit");
+        assert_eq!(color_range(&all), None);
+        assert_eq!(color_bands(&all).len(), 1);
     }
 
     #[test]

@@ -110,6 +110,10 @@ fn quiver_plots_are_drawn_in_black() {
 
 #[test]
 fn error_bars_are_drawn() {
+    crate::ecosystem::datasets::dataset_registry::register_dataset_csv("blank_error_sides".to_string(),
+                                                                       "x,y,up,down\n1,2,1,\n2,3,,\n3,4,1,1\n".to_string()).unwrap();
+    let source = typst("<ScatterPlot data=\"blank_error_sides\" x=\"x\" y=\"y\" yError=\"up\" yErrorMinus=\"down\" />\n");
+    assert_eq!(source.matches("(\"error\", 0, ").count(), 2, "Nothing where both sides are blank: {source}");
     let source = typst("<ScatterPlot x={[1, 2]} y={[3, 1]} yError={0.5} />\n\n<BarChart x={[\"A\", \"B\"]} y={[4, 7]} yError={[1, 2]} />\n");
     assert_eq!(source.matches("(\"error\", 0, ").count(), 4, "{source}");
     let pdf = pdf_with("<BarChart x={[\"A\", \"B\"]} y={[4, 7]} y2={[2, 3]} yError={[1, 2]} yErrorMinus={0.5} horizontal />\n", vec![], None);

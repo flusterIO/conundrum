@@ -274,4 +274,14 @@ mod tests {
         let html = render("<ScatterPlot x={[1, 2]} y={[3, 1]} camera=\"sideways\" hideButtons />\n");
         assert!(!html.contains("cdrm-plot-error") && html.contains("&quot;hideButtons&quot;:true"), "{}", html);
     }
+
+    #[test]
+    fn a_blank_error_is_missing() {
+        crate::ecosystem::datasets::dataset_registry::register_dataset_csv("blank_errors".to_string(),
+                                                                           "x,y,e\n1,2,0.5\n2,3,\n3,4,0.25\n".to_string()).unwrap();
+        let html = render("<ScatterPlot data=\"blank_errors\" x=\"x\" y=\"y\" yError=\"e\" />\n");
+        assert!(html.contains("&quot;array&quot;:[0.5,null,0.25]"), "{}", html);
+        let html = render("<ScatterPlot x={[1, 2]} y={[3, 1]} yError={1} yErrorMinus={-1} />\n");
+        assert!(html.contains("`yErrorMinus` has a negative value"), "{}", html);
+    }
 }
