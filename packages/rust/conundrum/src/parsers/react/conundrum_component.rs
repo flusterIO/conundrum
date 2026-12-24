@@ -43,7 +43,7 @@ use crate::{
             },
             media::{
                 color::color_component_model::ColorComponent,
-                image::image::Image,
+                image::{image::Image, image_carousel::ImageCarousel},
                 audio::audio_component::AudioComponent,
                 model3d::model_component::ModelComponent,
                 paper::paper_component::PaperComponent,
@@ -99,6 +99,7 @@ pub enum ConundrumComponentType {
     IconDocsDemo(IconDocsDemo),
     // Media
     Image(Image),
+    ImageCarousel(ImageCarousel),
     Color(ColorComponent),
     Youtube(YoutubeComponent),
     LocalVideo(LocalVideoComponent),
@@ -187,6 +188,7 @@ impl ConundrumComponentType {
             ConundrumComponentType::PolarPlot(p) => p.is_block_level(),
             ConundrumComponentType::CDRMXPresentation(_) => true,
             ConundrumComponentType::CDRMXSlide(_) => true,
+            ConundrumComponentType::ImageCarousel(c) => c.is_block_level(),
             ConundrumComponentType::Image(i) => {
                 i.sizable.as_ref().cloned().is_some_and(|s| s.inline.is_some_and(|b| b.0))
             }
@@ -216,6 +218,7 @@ impl HtmlJsComponentResult for ConundrumComponentType {
             ConundrumComponentType::IconDocsDemo(s) => s.to_html_js_component(res),
             ConundrumComponentType::Toc(s) => s.to_html_js_component(res),
             ConundrumComponentType::Image(s) => s.to_html_js_component(res),
+            ConundrumComponentType::ImageCarousel(s) => s.to_html_js_component(res),
             ConundrumComponentType::Color(s) => s.to_html_js_component(res),
             ConundrumComponentType::Youtube(s) => s.to_html_js_component(res),
             ConundrumComponentType::LocalVideo(s) => s.to_html_js_component(res),
@@ -270,6 +273,7 @@ impl PlainTextComponentResult for ConundrumComponentType {
             ConundrumComponentType::IconDocsDemo(s) => s.to_plain_text(res),
             ConundrumComponentType::Toc(s) => s.to_plain_text(res),
             ConundrumComponentType::Image(s) => s.to_plain_text(res),
+            ConundrumComponentType::ImageCarousel(s) => s.to_plain_text(res),
             ConundrumComponentType::Color(s) => s.to_plain_text(res),
             ConundrumComponentType::Youtube(s) => s.to_plain_text(res),
             ConundrumComponentType::LocalVideo(s) => s.to_plain_text(res),
@@ -324,6 +328,7 @@ impl MarkdownComponentResult for ConundrumComponentType {
             ConundrumComponentType::IconDocsDemo(s) => s.to_markdown(res),
             ConundrumComponentType::Toc(s) => s.to_markdown(res),
             ConundrumComponentType::Image(s) => s.to_markdown(res),
+            ConundrumComponentType::ImageCarousel(s) => s.to_markdown(res),
             ConundrumComponentType::Color(s) => s.to_markdown(res),
             ConundrumComponentType::Youtube(s) => s.to_markdown(res),
             ConundrumComponentType::LocalVideo(s) => s.to_markdown(res),
@@ -378,6 +383,7 @@ impl ConundrumComponentResult for ConundrumComponentType {
             ConundrumComponentType::IconDocsDemo(s) => s.to_conundrum_component(res),
             ConundrumComponentType::Toc(s) => s.to_conundrum_component(res),
             ConundrumComponentType::Image(s) => s.to_conundrum_component(res),
+            ConundrumComponentType::ImageCarousel(s) => s.to_conundrum_component(res),
             ConundrumComponentType::Color(s) => s.to_conundrum_component(res),
             ConundrumComponentType::Youtube(s) => s.to_conundrum_component(res),
             ConundrumComponentType::LocalVideo(s) => s.to_conundrum_component(res),

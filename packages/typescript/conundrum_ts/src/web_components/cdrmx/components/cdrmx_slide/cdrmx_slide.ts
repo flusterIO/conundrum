@@ -94,7 +94,8 @@ export class CDRMXSlide extends ElementBase {
         this.style.removeProperty(FIT_HEIGHT);
         const height = this.clientHeight;
         const fits = () => this.body.offsetHeight <= height;
-        if (height === 0 || this.hasAttribute("data-overflow-y") || fits() || !this.querySelector(".cdrm-image")) {
+        const hasPictures = this.querySelector(".cdrm-image, .cdrm-image-carousel") !== null;
+        if (height === 0 || this.hasAttribute("data-overflow-y") || fits() || !hasPictures) {
             return;
         }
         const tallest = largestThatFits(SMALLEST_PICTURE, height, (limit) => {

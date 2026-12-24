@@ -672,6 +672,23 @@ export interface PlotAxisScale {
 	z: number;
 }
 
+/**
+ * ## Plot camera
+ * 
+ * Where a 3D plot is seen from when it's first drawn. Readers can still turn it.
+ * 
+ * - `camera={[45, 30]}`: degrees around the z axis, counterclockwise from the x axis, then
+ * degrees up from the floor. A third number is the zoom: 2 is twice as close.
+ * - `camera="top"`: or `bottom`, `front`, `back`, `left`, `right`, `isometric`.
+ */
+export interface PlotCamera {
+	/** Degrees around the z axis from the x axis. */
+	azimuth: number;
+	/** Degrees above the floor, from -90 to 90. */
+	elevation: number;
+	zoom: number;
+}
+
 /** One stop of a continuous color scale. */
 export interface ColorStop {
 	/** From 0 to 1. */
@@ -729,6 +746,8 @@ export interface PlotThemeProps {
  * - Axis scale: `equalAxes` (one unit is the same length on every axis), `yScale` and `zScale`
  * (how long a y or z unit is next to an x unit), and `cube` (3D: a cube whatever the data).
  * See [`PlotAxisScale`].
+ * - `camera` (3D): where the plot is seen from first. See [`PlotCamera`].
+ * - `hideButtons`: leaves out the buttons that appear over the plot.
  * - `theme`, `lightTheme`, `darkTheme`, `color`, `colors`: see [`PlotThemeProps`].
  * - `data`: the name of a dataset that string properties name columns of.
  * 
@@ -755,6 +774,10 @@ export interface PlotCommonProps {
 	log_x: boolean;
 	log_y: boolean;
 	axis_scale: PlotAxisScale;
+	camera?: PlotCamera;
+	hide_buttons: boolean;
+	/** A problem with one of these properties, shown instead of the plot. */
+	error?: string;
 	theme: PlotThemeProps;
 	/** The `data` property: the dataset that column names refer to. */
 	dataset?: string;
@@ -778,11 +801,25 @@ export type PlotInput =
 	| { kind: "Rows", value: number[][] }
 	| { kind: "Column", value: string };
 
+/**
+ * ## Error bars
+ * 
+ * How uncertain each value of a series is: `yError={0.5}` for the same everywhere, an array with
+ * one for each point, or a dataset column. `yErrorMinus` makes the lower side different. `x` and
+ * `z` work the same way, and `yError2` … `yError9` go with `y2` … `y9`.
+ */
+export interface ErrorInput {
+	plus: PlotInput;
+	minus?: PlotInput;
+}
+
 export interface XySeriesInput {
 	/** The property it came from (`y`, `fn2`, …). */
 	key: string;
 	input: PlotInput;
 	label?: string;
+	x_error?: ErrorInput;
+	y_error?: ErrorInput;
 }
 
 /**
@@ -795,6 +832,7 @@ export interface XySeriesInput {
  * - `x`: an array or column of numbers or labels. Functions are sampled over it, or over
  * `xMin`..`xMax` (default -10..10) in `samples` steps (default 400) when it's not given.
  * Arrays without `x` are plotted against their index.
+ * - `yError` and `xError` … `yError9` and `xError9`: error bars. See [`ErrorInput`].
  * - `xt` and `yt`: a parametric curve over `tMin`..`tMax` (default 0..2π).
  * 
  * `labels` and `values` are aliases of `x` and `y`, for charts that read better that way.
@@ -932,6 +970,12 @@ export interface FrontMatterResult {
 	subject?: string;
 	summary?: string;
 	presentation_mode?: boolean;
+	/**
+	 * Where the blog lists the note: the largest number comes first. Notes without one follow in
+	 * their usual order. Left out of the output when unset, so other notes compile to exactly what
+	 * they did before.
+	 */
+	blog_priority?: number;
 }
 
 export interface BlogFileSummary {
@@ -1085,6 +1129,58 @@ export interface Card {
 	center_body?: ConundrumBoolean;
 }
 
+/** The values an axis or parameter runs over. */
+export interface PlotRange {
+	min: number;
+	max: number;
+}
+
+/** The plot's own properties. */
+export interface CarpetContourPlotProps {
+	/** `z`: the height at each point of the grid. */
+	z?: PlotInput;
+	/** `x`: where each point is. Without it, Plotly spreads the grid out itself. */
+	x?: PlotInput;
+	y?: PlotInput;
+	/** `a` and `b` for arrays. Empty for a grid. */
+	positions: PlotInput[];
+	ranges: PlotRange[];
+	/** Steps along each of a and b. */
+	samples: number;
+	contour_start?: number;
+	contour_end?: number;
+	contour_size?: number;
+	/** Colors the space between contours, not only the lines. */
+	fill: boolean;
+	/** Draws the curved grid's own lines. */
+	show_grid: boolean;
+	a_label?: string;
+	b_label?: string;
+	colorbar: boolean;
+	dataset?: string;
+}
+
+/**
+ * ## CarpetContourPlot
+ * 
+ * Contours over a curved grid, drawn by plotly.js: `x` and `y` say where each point of the grid `(a, b)`
+ * is, and `z` is its height. Useful for polar and other curved coordinates, and for airfoils.
+ * 
+ * The full user-facing documentation lives in `embedded/component_docs/carpet-contour-plot-full.mdx`.
+ * 
+ * ### Example
+ * 
+ * ```tsx
+ * <CarpetContourPlot x={(a, b) => a * cos(b)} y={(a, b) => a * sin(b)} z={(a, b) => a ** 2} aMin={1} aMax={3} bMax={3.14} />
+ * ```
+ */
+export interface CarpetContourPlot {
+	common: PlotCommonProps;
+	props: CarpetContourPlotProps;
+	/** A problem with the properties, shown instead of the plot. */
+	prop_error?: string;
+}
+
 export interface CitationResult {
 	/** The parsed citation key. */
 	citation_key: string;
@@ -1218,6 +1314,48 @@ export interface DictionaryEntryResultUnCompiled {
 	/** Used for unique-ness comparison. */
 	label_string: string;
 	body: Children;
+}
+
+/** The small plot above the histogram. */
+export enum DistributionMarginal {
+	Violin = "violin",
+	Box = "box",
+	Rug = "rug",
+}
+
+/** The plot's own properties. */
+export interface DistributionPlotProps {
+	/** `x`: the values, as an array or a column. */
+	x?: PlotInput;
+	/** `y`: what the bars add up, in place of counting. */
+	y?: PlotInput;
+	/** `groupBy`: a label for each value. */
+	group_by?: PlotInput;
+	marginal: DistributionMarginal;
+	/** About how many bars. */
+	bins?: number;
+	dataset?: string;
+}
+
+/**
+ * ## DistributionPlot
+ * 
+ * How values are spread: a histogram, with a violin, box or rug of the same values above it, drawn by
+ * plotly.js. `groupBy` compares groups, each in its own color in both parts.
+ * 
+ * The full user-facing documentation lives in `embedded/component_docs/distribution-plot-full.mdx`.
+ * 
+ * ### Example
+ * 
+ * ```tsx
+ * <DistributionPlot data="tips" x="total_bill" groupBy="sex" />
+ * ```
+ */
+export interface DistributionPlot {
+	common: PlotCommonProps;
+	props: DistributionPlotProps;
+	/** A problem with the properties, shown instead of the plot. */
+	prop_error?: string;
 }
 
 /**
@@ -1863,6 +2001,7 @@ export interface LinePlot {
  * (`z={(x, y) => x * y}`), called on the x and y arrays.
  * - `xt`, `yt`, `zt`: a parametric curve, functions of t over `tMin`..`tMax` (default 0..2π) in
  * `samples` steps (default 400).
+ * - `xError`, `yError`, `zError`: error bars. See [`ErrorInput`].
  */
 export interface XyzData {
 	x?: PlotInput;
@@ -1874,6 +2013,9 @@ export interface XyzData {
 	t_min: number;
 	t_max: number;
 	samples: number;
+	x_error?: ErrorInput;
+	y_error?: ErrorInput;
+	z_error?: ErrorInput;
 	dataset?: string;
 }
 
@@ -2637,6 +2779,12 @@ export enum EmbeddableComponentName {
 	LinePlot3D = "LinePlot3D",
 	ScatterPlot3D = "ScatterPlot3D",
 	SurfacePlot = "SurfacePlot",
+	VectorFieldPlot = "VectorFieldPlot",
+	QuiverPlot = "QuiverPlot",
+	VolumePlot = "VolumePlot",
+	DistributionPlot = "DistributionPlot",
+	CarpetContourPlot = "CarpetContourPlot",
+	PolarPlot = "PolarPlot",
 	CDRMXPresentation = "CDRMXPresentation",
 	CDRMXSlide = "CDRMXSlide",
 }
@@ -2841,6 +2989,56 @@ export interface PieChart {
 	common: PlotCommonProps;
 	props: PieChartProps;
 	/** A problem with the properties, shown instead of the chart. */
+	prop_error?: string;
+}
+
+export interface PolarSeries {
+	/** The property it came from (`r2`). */
+	key: string;
+	input: PlotInput;
+	label?: string;
+}
+
+export enum PolarKind {
+	Line = "line",
+	Points = "points",
+	Area = "area",
+	Bars = "bars",
+}
+
+/** The plot's own properties. */
+export interface PolarPlotProps {
+	/** `r` … `r9`. */
+	series: PolarSeries[];
+	/** `theta`: the angles for arrays. They can be labels, like compass directions. */
+	theta?: PlotInput;
+	theta_min: number;
+	theta_max: number;
+	samples: number;
+	/** Angles are written in degrees. */
+	degrees: boolean;
+	kind: PolarKind;
+	dataset?: string;
+}
+
+/**
+ * ## PolarPlot
+ * 
+ * Curves, points or bars around a center, drawn by plotly.js: `r` is the distance at each angle `theta`.
+ * Angles are in radians, like the functions a note calls, unless `degrees` is set.
+ * 
+ * The full user-facing documentation lives in `embedded/component_docs/polar-plot-full.mdx`.
+ * 
+ * ### Example
+ * 
+ * ```tsx
+ * <PolarPlot r={(theta) => 1 + cos(theta)} />
+ * ```
+ */
+export interface PolarPlot {
+	common: PlotCommonProps;
+	props: PolarPlotProps;
+	/** A problem with the properties, shown instead of the plot. */
 	prop_error?: string;
 }
 
@@ -3107,6 +3305,53 @@ export interface QrCodeComponent {
 	sizable?: SizablePropsGroup;
 }
 
+/**
+ * ## Vector field data
+ * 
+ * - `u`, `v` (and `w` in 3D): the components, as functions of the position, arrays or columns.
+ * - `x`, `y` (and `z`): where the arrows are, for arrays. Functions use a grid over `xMin` … `zMax`
+ * with `samples` steps along each axis.
+ * - `normalize`: draws every arrow the same length, 1 or the number given.
+ * - `color`: a number for each arrow. Its magnitude before normalizing by default.
+ * - `scale`: how long a magnitude of 1 is drawn. `colorbar`: on by default.
+ */
+export interface VectorFieldData {
+	/** `u`, `v`, and `w` in 3D. */
+	components: PlotInput[];
+	/** `x`, `y`, and `z` in 3D. Empty for a grid. */
+	positions: PlotInput[];
+	ranges: PlotRange[];
+	samples: number;
+	/** The length every vector is given. */
+	normalize?: number;
+	color?: PlotInput;
+	scale?: number;
+	colorbar: boolean;
+	dataset?: string;
+}
+
+/**
+ * ## QuiverPlot
+ * 
+ * Arrows showing a field's direction and strength on a plane, drawn by plotly.js. Each arrow starts at
+ * its point. Arrowheads are markers turned along their line, so they keep their shape whatever the
+ * axes' scales.
+ * 
+ * The full user-facing documentation lives in `embedded/component_docs/quiver-plot-full.mdx`.
+ * 
+ * ### Example
+ * 
+ * ```tsx
+ * <QuiverPlot u={(x, y) => -y} v={(x, y) => x} normalize />
+ * ```
+ */
+export interface QuiverPlot {
+	common: PlotCommonProps;
+	props: VectorFieldData;
+	/** A problem with the properties, shown instead of the plot. */
+	prop_error?: string;
+}
+
 export enum QuoteMarkdownVariants {
 	Hide = "hide",
 	BlockQuote = "blockquote",
@@ -3167,6 +3412,12 @@ export type ConundrumComponentType =
 	| { tag: "LinePlot3d", content: LinePlot3d }
 	| { tag: "ScatterPlot3d", content: ScatterPlot3d }
 	| { tag: "SurfacePlot", content: SurfacePlot }
+	| { tag: "VectorFieldPlot", content: VectorFieldPlot }
+	| { tag: "QuiverPlot", content: QuiverPlot }
+	| { tag: "VolumePlot", content: VolumePlot }
+	| { tag: "DistributionPlot", content: DistributionPlot }
+	| { tag: "CarpetContourPlot", content: CarpetContourPlot }
+	| { tag: "PolarPlot", content: PolarPlot }
 	| { tag: "CDRMXPresentation", content: CDRMXPresentationComponent }
 	| { tag: "CDRMXSlide", content: CDRMXSlideComponent };
 
@@ -3567,6 +3818,70 @@ export interface UtilityContainer {
 }
 
 /**
+ * ## VectorFieldPlot
+ * 
+ * Arrows showing a field's direction and strength through space, drawn by plotly.js as cones: drag to
+ * rotate, scroll to zoom, hover for the vector. Plotly sizes cones by magnitude and colors them the
+ * same way, so each band of color is its own trace, which lets `normalize` make them all one size
+ * while their colors still show the magnitude.
+ * 
+ * The full user-facing documentation lives in `embedded/component_docs/vector-field-plot-full.mdx`.
+ * 
+ * ### Example
+ * 
+ * ```tsx
+ * <VectorFieldPlot u={(x, y, z) => -y} v={(x, y, z) => x} w={(x, y, z) => 0.2 * z} normalize />
+ * ```
+ */
+export interface VectorFieldPlot {
+	common: PlotCommonProps;
+	props: VectorFieldData;
+	/** A problem with the properties, shown instead of the plot. */
+	prop_error?: string;
+}
+
+/** The plot's own properties. */
+export interface VolumePlotProps {
+	/** `value`: a function of x, y and z, or an array or column with matching positions. */
+	value?: PlotInput;
+	/** `x`, `y` and `z` for arrays. Empty for a grid. */
+	positions: PlotInput[];
+	ranges: PlotRange[];
+	/** Steps along each axis. */
+	samples: number;
+	/** The part of the values that's shown. */
+	value_min?: number;
+	value_max?: number;
+	/** The opacity of each layer. */
+	opacity: number;
+	/** How many layers are drawn. */
+	surfaces: number;
+	colorbar: boolean;
+	dataset?: string;
+}
+
+/**
+ * ## VolumePlot
+ * 
+ * A quantity through a whole volume, such as a density, drawn by plotly.js as see-through layers: drag
+ * to rotate, scroll to zoom, hover for values.
+ * 
+ * The full user-facing documentation lives in `embedded/component_docs/volume-plot-full.mdx`.
+ * 
+ * ### Example
+ * 
+ * ```tsx
+ * <VolumePlot value={(x, y, z) => exp(-(x ** 2 + y ** 2 + z ** 2))} />
+ * ```
+ */
+export interface VolumePlot {
+	common: PlotCommonProps;
+	props: VolumePlotProps;
+	/** A problem with the properties, shown instead of the plot. */
+	prop_error?: string;
+}
+
+/**
  * ## Youtube
  * 
  * For embedding YouTube videos directly in your notes. The video renders in a
@@ -3910,6 +4225,12 @@ export enum EmbeddableComponentId {
 	LinePlot3D = "line-plot-3d",
 	ScatterPlot3D = "scatter-plot-3d",
 	SurfacePlot = "surface-plot",
+	VectorFieldPlot = "vector-field-plot",
+	QuiverPlot = "quiver-plot",
+	VolumePlot = "volume-plot",
+	DistributionPlot = "distribution-plot",
+	CarpetContourPlot = "carpet-contour-plot",
+	PolarPlot = "polar-plot",
 	CDRMXPresentation = "cdrmx-presentation",
 	CDRMXSlide = "cdrmx-slide",
 }

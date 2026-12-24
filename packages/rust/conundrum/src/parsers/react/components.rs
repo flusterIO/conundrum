@@ -47,7 +47,7 @@ use crate::{
             },
             media::{
                 color::color_component_model::ColorComponent,
-                image::image::Image,
+                image::image_carousel::image_or_carousel_from_props,
                 audio::audio_component::AudioComponent,
                 model3d::model_component::ModelComponent,
                 paper::paper_component::PaperComponent,
@@ -159,9 +159,7 @@ lazy_static! {
                      Quote::from_props(props, children, state).map(ConundrumComponentType::Quote)
                  }));
         m.insert(EmbeddableComponentId::Image.to_string(),
-                 Box::new(|props, children, state| {
-                     Image::from_props(props, children, state).map(ConundrumComponentType::Image)
-                 }));
+                 Box::new(image_or_carousel_from_props));
         m.insert(EmbeddableComponentId::Color.to_string(),
                  Box::new(|props, children, state| {
                      ColorComponent::from_props(props, children, state).map(ConundrumComponentType::Color)

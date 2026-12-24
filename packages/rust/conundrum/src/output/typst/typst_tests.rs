@@ -62,6 +62,8 @@ fn every_kind_of_element_can_be_typeset() {
                  "<Grid columns={2}>\n<Card title=\"A\">a</Card>\n<Card title=\"B\">b</Card>\n</Grid>",
                  "<Hl>lit</Hl> <Ul>under</Ul> <Color color=\"#ff0000\" />",
                  "<Image src=\"/a.png\" id=\"f\" caption=\"Cap $x$\" />\n\nFigure <FigRef id=\"f\" />",
+                 "<Image src={[\"/a.png\", \"/b.png\"]} id=\"g\" caption=\"Both $x$\" />\n\nFigure <FigRef id=\"g\" />",
+                 "<Image src={[\"/a.png\", \"/b.png\"]} caption={[\"One $x$\", \"Two\"]} />",
                  "<Toc />\n\n# A\n\n## B",
                  "<Logic render=\"both\">\nlet x = 2; x * 21\n</Logic>\n\n<Logic>\nexpr(\"x^2\").diff(\"x\")\n</Logic>",
                  "<Logic>\nexpr(\"x^2\").to_numpy_fn(\"f\")\n</Logic>\n\nInline <Logic inline>expr(\"sin(x)\").to_numpy()</Logic>",

@@ -14,7 +14,7 @@ use crate::{
                 academic::plotting::plot_core::{plot_common_props::PlotCommonProps, plot_render::{plot_figure, plot_problem}, plotly_plot::PlotlyPlot},
                 computation::logic::logic_component::{LogicComponent, LogicRenderMode},
                 layout::table::table_component::TableComponent,
-                media::image::image::Image,
+                media::image::{image::Image, image_carousel::ImageCarousel},
             },
             ui_types::children::Children,
         },
@@ -447,6 +447,7 @@ impl TypstComponentResult for ConundrumComponentType {
                 let name = i.alt.as_ref().map(|a| a.0.clone()).filter(|a| !a.trim().is_empty());
                 image_figure(i, "image", &i.src.0, &name.unwrap_or_else(|| String::from("Image")), res)?
             }
+            ConundrumComponentType::ImageCarousel(c) => carousel_figure(c, res)?,
             ConundrumComponentType::Paper(p) => image_figure(&p.image, "paper", &p.image.src.0, &p.label(), res)?,
             ConundrumComponentType::Pdf(p) => image_figure(&p.image, "pdf", &p.image.src.0, &p.label(), res)?,
             ConundrumComponentType::QrCode(q) => match q.to_svg() {
@@ -567,6 +568,20 @@ fn image_figure(image: &Image, kind: &str, reference: &str, name: &str, res: Arc
         return Ok(format!("#box({picture});"));
     }
     Ok(figure(picture, image.figure_index, image.figure_id.as_ref().map(|id| id.0.as_str()), caption, None))
+}
+
+/// Paper can't be swiped, so every picture is there, in order.
+fn carousel_figure(carousel: &ImageCarousel, res: ArcState) -> ConundrumModalResult<String> {
+    let (shared, own) = carousel.render_captions(&res)?;
+    let pictures = carousel.slides.iter().zip(own).map(|(slide, caption)| {
+        let name = slide.alt.as_ref().map(|a| a.0.as_str()).filter(|a| !a.trim().is_empty()).unwrap_or("Image");
+        format!("({}, {})", picture("image", &slide.src.0, name), optional_content(caption.as_deref()))
+    });
+    Ok(format!("#cdrm-pictures({}, number: {}, id: {}, caption: {});",
+               array(pictures),
+               carousel.figure_index.map(|i| (i + 1).to_string()).unwrap_or_else(|| String::from("none")),
+               optional_string(carousel.figure_id.as_ref().map(|id| format!("fig-{}", id.0.trim())).as_deref()),
+               optional_content(shared.as_deref())))
 }
 
 fn plot<P: PlotlyPlot>(plot: &P, res: ArcState) -> ConundrumModalResult<String> {

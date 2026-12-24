@@ -1,5 +1,8 @@
+import { GLASS_CSS } from "./glass_styles";
+
 /** `<cdrm-image-popover>`'s styles, scoped to its shadow root. */
 export const IMAGE_POPOVER_CSS = /* css */ `
+${GLASS_CSS}
 :host {
     display: contents;
 }
@@ -15,6 +18,7 @@ dialog {
     margin: 0;
     padding: max(1.5rem, env(safe-area-inset-top)) 1.5rem max(1.5rem, env(safe-area-inset-bottom));
     border: 0;
+    overflow: hidden;
     background: transparent;
     color: hsl(var(--foreground, 222.2 84% 4.9%));
 }
@@ -28,7 +32,9 @@ dialog[open] {
 }
 
 dialog::backdrop {
-    background: rgb(0 0 0 / 0.7);
+    background: rgb(0 0 0 / 0.72);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
 }
 
 img {
@@ -59,41 +65,36 @@ img {
     display: none;
 }
 
-button {
+.close {
     position: absolute;
-    top: max(0.75rem, env(safe-area-inset-top));
-    right: 0.75rem;
-    display: grid;
-    place-items: center;
-    width: 2.25rem;
-    height: 2.25rem;
-    padding: 0;
-    border: 1px solid color-mix(in srgb, currentColor 16%, transparent);
-    border-radius: 0.375rem;
-    background: hsl(var(--background, 0 0% 100%));
-    color: inherit;
-    cursor: pointer;
+    top: max(1rem, env(safe-area-inset-top));
+    right: 1rem;
+    z-index: 1;
 }
 
-button:focus-visible {
-    outline: 2px solid hsl(var(--ring, 221.2 83.2% 53.3%));
-    outline-offset: 2px;
-}
-
-svg {
-    width: 1rem;
-    height: 1rem;
-}
-
+/* The picture itself is animated by the component, from its place in the note. */
 @media (prefers-reduced-motion: no-preference) {
-    dialog[open],
-    dialog[open]::backdrop {
-        animation: appear 140ms ease-out;
+    dialog[open]::backdrop,
+    .caption,
+    .round {
+        animation: appear 240ms ease-out;
+    }
+
+    dialog.closing::backdrop,
+    .closing .caption,
+    .closing .round {
+        animation: disappear 200ms ease-in forwards;
     }
 }
 
 @keyframes appear {
     from {
+        opacity: 0;
+    }
+}
+
+@keyframes disappear {
+    to {
         opacity: 0;
     }
 }

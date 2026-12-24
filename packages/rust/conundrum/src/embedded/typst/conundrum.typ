@@ -116,6 +116,17 @@
   _anchor(id)
 }
 
+// Several pictures in one figure, each with its own caption or none. It may continue on the next page,
+// but a picture stays with its caption.
+#let cdrm-pictures(pictures, number: none, id: none, caption: none) = {
+  show figure: set block(breakable: true)
+  let body = pictures.map(((picture, words)) => block(breakable: false, {
+    picture
+    if words != none { block(above: 0.6em, words) }
+  })).join()
+  cdrm-figure(body, number: number, id: id, caption: caption)
+}
+
 #let cdrm-table(align: auto, header: (), caption: none, rows) = {
   let columns = calc.max(header.len(), ..rows.map(r => r.len()))
   let cells = rows.map(r => r + ([],) * (columns - r.len())).flatten()

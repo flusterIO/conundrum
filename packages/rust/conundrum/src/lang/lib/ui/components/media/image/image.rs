@@ -154,13 +154,25 @@ impl Image {
     /// The `src` for the page: a library name or path (`src="diagram"`) becomes the host's asset
     /// URL when it has an asset library (Fluster's images), and anything else is used as written.
     pub fn html_src(&self, state: &ArcState) -> ConundrumString {
-        if is_library_asset_reference(&self.src.0) {
-            if let Some(url) = state.read_arc().ui_params.asset_url("image", &self.src.0) {
-                return ConundrumString(url);
-            }
-        }
-        self.src.clone()
+        image_html_src(&self.src, state)
     }
+}
+
+/// See [`Image::html_src`].
+pub fn image_html_src(src: &ConundrumString, state: &ArcState) -> ConundrumString {
+    if is_library_asset_reference(&src.0) {
+        if let Some(url) = state.read_arc().ui_params.asset_url("image", &src.0) {
+            return ConundrumString(url);
+        }
+    }
+    src.clone()
+}
+
+/// `![alt](src)`
+pub fn image_markdown(src: &ConundrumString, alt: Option<&ConundrumString>) -> String {
+    // Markdown needs angle brackets around a `src` with spaces in it.
+    let src = if src.0.contains(' ') { format!("<{}>", src) } else { src.to_string() };
+    format!("![{}]({})", alt.map(|a| a.to_string()).unwrap_or_default(), src)
 }
 
 impl InlineMarkdownComponentResult for Image {
@@ -171,9 +183,7 @@ impl InlineMarkdownComponentResult for Image {
 
 impl MarkdownComponentResult for Image {
     fn to_markdown(&self, res: ArcState) -> ConundrumModalResult<String> {
-        // Markdown needs angle brackets around a `src` with spaces in it.
-        let src = if self.src.0.contains(' ') { format!("<{}>", self.src) } else { self.src.to_string() };
-        let mut s = format!("![{}]({})", self.alt.as_ref().map(|a| a.to_string()).unwrap_or_default(), src);
+        let mut s = image_markdown(&self.src, self.alt.as_ref());
         if let Some(caption) = self.caption_text(res, true)? {
             s += &format!("\n\n_{}_", caption);
         }
@@ -227,7 +237,7 @@ impl ConundrumComponent for Image {
         where Self: Sized {
         ConundrumString::from_jsx_props(&props, "src").map_err(|e| {
                     eprintln!("Error: {:#?}", e);
-                    ErrMode::Cut(ConundrumErrorVariant::InternalParserError(ConundrumError::from_msg_and_details("Missing Source", "Every image requires a valid `src` property. This property should be a string and point to an image url.")))
+                    ErrMode::Cut(ConundrumErrorVariant::InternalParserError(ConundrumError::from_msg_and_details("Missing Source", "Every image requires a valid `src` property. It's a URL or an image in your library, or a list of them for a carousel.")))
                 })?;
         let image = Image::from_with_state(props, Arc::clone(&state))?;
         if is_library_asset_reference(&image.src.0) {

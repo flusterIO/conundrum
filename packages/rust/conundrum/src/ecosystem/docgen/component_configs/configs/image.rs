@@ -20,5 +20,9 @@ pub fn config() -> EmbeddableComponentConfig {
 }
 
 fn snippets() -> Vec<ComponentSnippet> {
-    Vec::new()
+    vec![ComponentSnippet::component("image", "<Image src=\"#{path}\" caption=\"#{Caption}\" />")
+             .with_detail("An image from your library"),
+         ComponentSnippet::component("image-carousel",
+                                     "<Image src={[\"#{first}\", \"#{second}\"]} caption={[\"#{First caption}\", \"#{Second caption}\"]} />")
+             .with_detail("Several images in a carousel")]
 }
