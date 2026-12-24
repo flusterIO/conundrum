@@ -82,6 +82,19 @@ check:
 test:
     cargo test --workspace
 
+# Run the benchmarks, save the results, then plot them. Takes a filter, like `benchmark`.
+benchmark_conundrum *filter: (benchmark filter) plot_benchmarks
+
+# Benchmark the compiler, and add the results to Fluster's apps/website/cdrm/benchmark_data.csv.
+# Takes the name of a benchmark to run only that one, e.g. `just benchmark full_parse/plots`.
+benchmark *filter:
+    cargo bench -p conundrum_lang --bench conundrum_full_parse -- {{filter}}
+
+# Plot the saved benchmark results in the browser (uses the `jupyter` conda env). Takes the script's
+# options, e.g. `just plot_benchmarks --benchmark get_title --metric median`.
+plot_benchmarks *args:
+    conda run -n jupyter python {{workspace}}/packages/rust/conundrum/scripts/plot_conundrum_benchmarks.py {{args}}
+
 # Build the Conundrum core crate and its local web assets.
 build-core:
     cargo build -p conundrum_lang

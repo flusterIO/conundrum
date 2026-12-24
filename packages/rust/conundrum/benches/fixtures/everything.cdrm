@@ -1,0 +1,789 @@
+---
+title: Everything at Once
+id: benchmark_everything
+---
+
+# A Field Guide to Waves
+> With _everything_ Markdown can do
+
+A wave carries **energy** without carrying *matter*, and ~~always~~ usually needs a medium. Its speed is $v = f\lambda$, where `f` is the frequency and `wavelength{:python}` is what it sounds like[^1].
+
+## Kinds of wave
+
+| Kind | Medium | Speed (m/s) | Equation |
+| :--- | :----: | ----------: | -------- |
+| Sound | Air | 343 | $v = \sqrt{\gamma R T / M}$ |
+| Sound | Water | 1480 | $v = \sqrt{K / \rho}$ |
+| Light | Vacuum | 299792458 | $c = 1 / \sqrt{\mu_0 \epsilon_0}$ |
+| String | Steel | 520 | $v = \sqrt{T / \mu}$ |
+
+- Transverse
+  - Light
+  - Strings, which are **easy** to see
+- Longitudinal
+  - Sound
+  - The first waves of an *earthquake*
+
+### Before the lab
+
+- [x] Calibrate the microphone
+- [-] Measure the room
+- [?] Find the other tuning fork
+- [!] Return the oscilloscope
+- [ ] Write the report
+
+## The wave equation
+
+$$ {#wave-equation}
+\frac{\partial^2 u}{\partial t^2} = c^2 \frac{\partial^2 u}{\partial x^2}
+$$
+
+Any function of $x - ct$ solves <EqRef id="wave-equation" />, and so does any sum of them:
+
+$$
+u(x, t) = \sum_{n=1}^{\infty} \left( a_n \cos \omega_n t + b_n \sin \omega_n t \right) \sin \frac{n \pi x}{L}
+$$
+
+> The equation is linear, so waves pass through each other unchanged.
+>
+> > This stops being true for very large waves.
+
+--- Solving it numerically ---
+
+```python -- title="wave.py"
+import numpy as np
+
+
+def step(u, u_prev, courant):
+    """Advance the wave one time step."""
+    u_next = np.zeros_like(u)
+    u_next[1:-1] = (
+        2 * u[1:-1]
+        - u_prev[1:-1]
+        + courant**2 * (u[2:] - 2 * u[1:-1] + u[:-2])
+    )
+    return u_next
+
+
+x = np.linspace(0, 1, 201)
+u = np.exp(-200 * (x - 0.5) ** 2)
+u_prev = u.copy()
+for _ in range(400):
+    u, u_prev = step(u, u_prev, 0.9), u
+```
+
+The same step in Rust:
+
+```rust -- title="wave.rs"
+/// Advance the wave one time step.
+fn step(u: &[f64], u_prev: &[f64], courant: f64) -> Vec<f64> {
+    let mut next = vec![0.0; u.len()];
+    for i in 1..u.len() - 1 {
+        next[i] = 2.0 * u[i] - u_prev[i] + courant.powi(2) * (u[i + 1] - 2.0 * u[i] + u[i - 1]);
+    }
+    next
+}
+```
+
+It is stable only while the Courant number is at most one[^2].
+
+```mermaid
+flowchart LR
+    A[Initial shape] --> B[Step]
+    B --> C{Done?}
+    C -- no --> B
+    C -- yes --> D[Plot]
+```
+
+```dictionary -- term="Courant number"
+How many grid cells a wave crosses in **one** time step, $C = c \Delta t / \Delta x$.
+```
+
+---
+
+## Further reading
+
+1. The [derivation](https://example.com/derivation) from a stretched string
+2. A [video](https://example.com/video) of a ripple tank
+3. [Kinds of wave](#kinds-of-wave), above
+
+[^1]: In a *dispersive* medium the speed depends on the frequency too.
+
+[^2]: Named for Richard Courant, who published it with Friedrichs and Lewy in 1928.
+
+# A Page Made of Components
+
+<Toc />
+
+## Drawing attention
+
+<Admonition title="Read this **first**" important foldable>
+Wear eye protection. The reaction gives off <Hl warn>a lot</Hl> of heat, about $\Delta H = -851.5$ kJ/mol.
+
+- Stand back
+- Keep water away from it
+</Admonition>
+
+<Admonition title="And this second" foldable folded>
+Results are <Ul success>reproducible</Ul>, <Hl info>to a point</Hl>, and <Ul error>only when dry</Ul>.
+</Admonition>
+
+<Hint label="Shortcut">
+Weigh the oxide *before* the aluminum.
+</Hint>
+
+<Quote source="A careful chemist">
+Measure twice, ignite once.
+</Quote>
+
+## Layout
+
+<Grid none={1} medium={2} large={3}>
+
+<Card title="Iron oxide, $Fe_2O_3$" desc="The oxidizer">
+
+Rust, more or less. **Dry it well.**
+
+</Card>
+
+<Card title="Aluminum" desc="The fuel">
+
+A fine powder. Its melting point is $660.3$ °C.
+
+</Card>
+
+<Card title="Magnesium" desc="The fuse">
+
+Burns hot enough to start everything else.
+
+</Card>
+
+</Grid>
+
+<Container centerContent width="full" height="fit" padding="medium">
+
+$$
+Fe_2O_3 + 2 Al \rightarrow 2 Fe + Al_2O_3
+$$
+
+</Container>
+
+<Hr>
+Interactive parts
+</Hr>
+
+<Tabs>
+<Tab label="Setup">
+
+1. Mix the powders.
+2. Fill the crucible.
+
+</Tab>
+<Tab label="Ignition">
+
+Light the fuse and <Hl error>walk away</Hl>.
+
+</Tab>
+<Tab label="Cleanup">
+
+| Item | Where it goes |
+| ---- | ------------- |
+| Slag | Metal bin |
+| Sand | Back in the bucket |
+
+</Tab>
+</Tabs>
+
+<Table caption="Trials">
+trial,mass (g),peak (°C),yield
+1,25.0,2210,0.81
+2,25.0,2264,0.84
+3,50.0,2391,0.88
+4,50.0,2377,0.87
+5,75.0,2433,0.9
+</Table>
+
+## Media and color
+
+<Emoji name="fire" medium />
+
+It went well :smile: and nobody was hurt :tada:.
+
+<Image src="https://example.com/crucible.png" alt="The crucible, glowing" />
+
+<Youtube url="https://www.youtube.com/watch?v=dQw4w9WgXcQ" />
+
+<Color color="orange" />
+
+<Color background="black" foreground="white" />
+
+<QRCode value="https://example.com/thermite" width="small" />
+
+# Notes from the Observatory
+
+> A short field journal
+
+The dome opened at dusk, and for the first hour there was nothing to do but wait for the mirror to cool. Warm glass bends light in ways no software can undo, so we waited, and *listened* to the wind instead.
+
+## The first night
+
+We started with the bright targets. **Vega** came first, because everybody starts with Vega, and then the double star in Lyra that splits into four when the air is steady. It was not steady. The images swam like coins at the bottom of a fountain.
+
+By midnight the seeing had improved enough to try something faint. The logbook records three attempts:
+
+- A globular cluster, resolved nearly to its core
+- A planetary nebula, small and green
+- A galaxy that was probably not there
+
+### What went wrong
+
+The tracking drifted by a few arcseconds every minute. Somebody had moved the pier in the afternoon and **nobody** had written it down. The fix took five steps:
+
+1. Level the mount.
+2. Point it at the pole.
+3. Drift align on a star near the equator.
+4. Repeat on a star in the east.
+5. Write it down this time.
+
+## The second night
+
+Clouds. We drank coffee, argued about eyepieces and read old observing notes aloud. One of them, from decades ago, said only: *"Clear. Cold. Worth it."*
+
+There is a longer account of this kind of evening in the [visitor guide](https://example.com/visitor-guide), which also explains where the spare batteries are kept.
+
+## The third night
+
+The sky was transparent from the horizon up. We found the faint galaxy again, and this time it was ***definitely*** there: a smudge with a brighter middle, tilted a little, older than anything on the mountain. Nobody said very much for a while.
+
+### Packing up
+
+The dome closed at dawn. The mirror was already warming, the birds had started, and the logbook had one new line in it.
+
+# A Tour of Math in Conundrum
+
+Every result on this page is computed when the note renders. Change a number in any block and the whole page follows: the derivations, the checks and the plots.
+
+## Numbers first
+
+A `Logic` block runs [Rhai](https://rhai.rs) code and shows its last value, like a notebook cell.
+
+<Logic render="both">
+let radius = 2.5;
+PI() * radius ** 2
+</Logic>
+
+Results can sit right inside a sentence: a circle of radius 2.5 has an area of <Logic inline>PI() * 2.5 ** 2</Logic>, and water boils at <Logic inline>celsius(212.0)</Logic> °C.
+
+Functions defined in any block are shared with the whole note, including the plots further down. These are defined here once:
+
+<Logic render="code">
+fn celsius(fahrenheit) { (fahrenheit - 32.0) * 5.0 / 9.0 }
+
+// A cubic, and its slope worked out by hand. The symbolic section checks the slope.
+fn f(t) { t ** 3 - 2 * t }
+fn slope(t) { 3.0 * t ** 2 - 2.0 }
+
+// A damped oscillator: amplitude dies off as e^(-γt).
+fn damped(t) { exp(-0.25 * t) * cos(3.0 * t) }
+</Logic>
+
+Arrays work like numpy, element by element:
+
+<Logic render="both">
+let trials = [9.79, 9.83, 9.81, 9.76, 9.84, 9.80];
+`g = ${mean(trials)} ± ${std(trials)} m/s²`
+</Logic>
+
+## Exact, symbolic math
+
+With `sym`, the same blocks do algebra and calculus exactly, like SymPy, and the results are typeset as math.
+
+### Derivatives and integrals
+
+<Logic render="both">
+let x = sym("x");
+(x ** 2 * sin(x)).diff(x)
+</Logic>
+
+<Logic render="both">
+let x = sym("x");
+(x * exp(-x)).integrate(x)
+</Logic>
+
+
+A definite integral stays exact: $\int_0^1 x^2 \, dx$ = <Logic inline>let x = sym("x"); (x ** 2).integrate(x, 0, 1)</Logic>.
+
+### Limits and series
+
+The limit that makes calculus work, $\lim_{x \to 0} \frac{\sin x}{x}$ = <Logic inline>let x = sym("x"); (sin(x) / x).limit(x, 0)</Logic>.
+
+Near zero, cosine is almost a polynomial:
+
+<Logic>
+let x = sym("x");
+cos(x).taylor(x, 0, 8)
+</Logic>
+
+### Solving and rewriting
+
+<Logic render="both">
+let x = sym("x");
+(x ** 2 - 5 * x + 6).solve(x)
+</Logic>
+
+<Logic render="both">
+let x = sym("x");
+let y = sym("y");
+(x ** 2 - y ** 2).factor()
+</Logic>
+
+<Logic render="both">
+let x = sym("x");
+((x + 1) ** 4).expand()
+</Logic>
+
+Text works too, with implicit multiplication: <Logic inline>expr("3x^2 + 2x - 7").diff(sym("x"))</Logic>.
+
+### Checking our own work
+
+The `slope` function above was derived by hand. Since `f` works on symbols as well as numbers, Conundrum can take its derivative exactly:
+
+<Logic render="both">
+let x = sym("x");
+f(x).diff(x)
+</Logic>
+
+…and confirm the hand-written version agrees at a few points (every difference should be zero):
+
+<Logic render="both">
+let x = sym("x");
+let exact = f(x).diff(x);
+let differences = [];
+for t in [-2.0, -0.5, 1.0, 3.0] {
+    differences.push(exact.value(#{ x: t }) - slope(t));
+}
+differences
+</Logic>
+
+## Physics, symbolically
+
+### The damped oscillator
+
+A damped spring obeys
+
+$$ {#damped-ode}
+\ddot{q} + 2\gamma\,\dot{q} + \left(\omega^2 + \gamma^2\right) q = 0
+$$
+
+and the claim is that $q(t) = e^{-\gamma t}\cos(\omega t)$ solves it. Rather than trust the algebra, substitute it into <EqRef id="damped-ode" /> and simplify. If the claim holds, everything cancels:
+
+<Logic render="both">
+let t = sym("t");
+let g = sym("gamma");
+let w = sym("omega");
+let q = exp(-g * t) * cos(w * t);
+(q.diff(t, 2) + 2 * g * q.diff(t) + (w ** 2 + g ** 2) * q).expand().simplify()
+</Logic>
+
+With $\gamma = 0.25$ and $\omega = 3$ (the `damped` function above), the motion looks like <FigRef id="oscillator" />:
+
+<LinePlot
+    id="oscillator"
+    caption="A damped oscillator and the envelope it decays inside."
+    y={(t) => damped(t)} label="q(t)"
+    y2={(t) => exp(-0.25 * t)} label2="envelope"
+    xMin={0} xMax={20}
+    xLabel="Time (s)" yLabel="Displacement"
+/>
+
+### The best launch angle
+
+A projectile launched at speed $v$ and angle $\theta$ lands a distance
+
+$$ {#range}
+R(\theta) = \frac{v^2 \sin 2\theta}{g}
+$$
+
+away. The best angle is where <EqRef id="range" /> stops growing, where its derivative is zero:
+
+<Logic render="both">
+let theta = sym("theta");
+let v = sym("v");
+let g = sym("g");
+let range = v ** 2 * sin(2 * theta) / g;
+range.diff(theta).solve(theta)
+</Logic>
+
+The first solution is the famous $45°$.
+
+## From symbols back to numbers
+
+`lambdify` turns an exact expression into a fast numeric function, here evaluated on a whole grid at once:
+
+<Logic render="both">
+let x = sym("x");
+let fast_slope = f(x).diff(x).lambdify();
+fast_slope.at(linspace(-2.0, 2.0, 9))
+</Logic>
+
+And the cubic with its slope, plotted from the same shared functions (<FigRef id="cubic" />). The slope crosses zero exactly where the cubic turns around, at $x = \pm\sqrt{2/3}$:
+
+<LinePlot
+    id="cubic"
+    caption="The cubic f(x) = x³ − 2x and its derivative."
+    y={(x) => f(x)} label="f(x)"
+    y2={(x) => slope(x)} label2="f′(x)"
+    xMin={-2} xMax={2}
+/>
+
+## More dimensions
+
+A saddle, $z = x^2 - y^2$, colored by height:
+
+<Logic render="both">
+let x = sym("x");
+let y = sym("y");
+let z = x**2 - y**2;
+cdrm(`$$
+z = ${latex(z)}
+$$`)
+</Logic>
+
+<SurfacePlot z={(x, y) => x ** 2 - y ** 2} theme="viridis" contours />
+
+A Lissajous figure, drawn from a pair of parametric functions:
+
+<LinePlot equalAxes xt={(t) => cos(3.0 * t)} yt={(t) => sin(2.0 * t)} />
+
+And a helix in three dimensions:
+
+<LinePlot3D xt={(t) => cos(t)} yt={(t) => sin(t)} zt={(t) => t / 6} tMax={18.85} />
+
+# Notes from the Observatory
+
+> A short field journal
+
+The dome opened at dusk, and for the first hour there was nothing to do but wait for the mirror to cool. Warm glass bends light in ways no software can undo, so we waited, and *listened* to the wind instead.
+
+## The first night
+
+We started with the bright targets. **Vega** came first, because everybody starts with Vega, and then the double star in Lyra that splits into four when the air is steady. It was not steady. The images swam like coins at the bottom of a fountain.
+
+By midnight the seeing had improved enough to try something faint. The logbook records three attempts:
+
+- A globular cluster, resolved nearly to its core
+- A planetary nebula, small and green
+- A galaxy that was probably not there
+
+### What went wrong
+
+The tracking drifted by a few arcseconds every minute. Somebody had moved the pier in the afternoon and **nobody** had written it down. The fix took five steps:
+
+1. Level the mount.
+2. Point it at the pole.
+3. Drift align on a star near the equator.
+4. Repeat on a star in the east.
+5. Write it down this time.
+
+## The second night
+
+Clouds. We drank coffee, argued about eyepieces and read old observing notes aloud. One of them, from decades ago, said only: *"Clear. Cold. Worth it."*
+
+There is a longer account of this kind of evening in the [visitor guide](https://example.com/visitor-guide), which also explains where the spare batteries are kept.
+
+## The third night
+
+The sky was transparent from the horizon up. We found the faint galaxy again, and this time it was ***definitely*** there: a smudge with a brighter middle, tilted a little, older than anything on the mountain. Nobody said very much for a while.
+
+### Packing up
+
+The dome closed at dawn. The mirror was already warming, the birds had started, and the logbook had one new line in it.
+
+# Fields, waves and roses
+
+Every plot here is live: drag it, zoom into it, or hover for values.
+
+## A vortex in three dimensions
+
+Each cone points where the flow goes. They're all the same size, so the calm center is as easy to read as the fast edge, and the color shows the speed.
+
+<VectorFieldPlot id="vortex" caption="A vortex that rises away from the center." u={(x, y, z) => -y} v={(x, y, z) => x} w={(x, y, z) => 0.2 * z} normalize theme="viridis" camera={[45, 30, 1.2]} />
+
+Without `normalize`, the cones in Figure <FigRef id="vortex" /> grow with the speed. A number sets their length, and `color` can be anything, here the height:
+
+<VectorFieldPlot u={(x, y, z) => -y} v={(x, y, z) => x} w={0} normalize={1.5} color={(x, y, z) => z} camera="top" hideButtons />
+
+## Every solution at once
+
+The slope field of $\frac{dy}{dx} = x - y$:
+
+<QuiverPlot u={1} v={(x, y) => x - y} normalize={0.6} xLabel="x" yLabel="y" equalAxes />
+
+## The shape of a density
+
+<VolumePlot value={(x, y, z) => exp(-(x ** 2 + y ** 2 + z ** 2))} xMin={-2} xMax={2} yMin={-2} yMax={2} zMin={-2} zMax={2} camera="isometric" />
+
+<VolumePlot value={(x, y, z) => sin(x) * cos(y) * sin(z)} valueMin={0.3} valueMax={1} theme="inferno" />
+
+## How values are spread
+
+<DistributionPlot x={[4.1, 4.6, 5.0, 5.2, 5.3, 5.9, 6.4, 6.8, 7.1, 7.7, 7.9, 8.6]} groupBy={["control", "control", "control", "control", "control", "control", "treated", "treated", "treated", "treated", "treated", "treated"]} bins={8} />
+
+<DistributionPlot x={[1, 2, 2, 3, 3, 3, 4, 4, 5, 9]} marginal="rug" />
+
+## Flow around a cylinder
+
+<CarpetContourPlot x={(a, b) => a * cos(b)} y={(a, b) => a * sin(b)} z={(a, b) => (a + 1 / a) * cos(b)} aMin={1} aMax={3} bMax={6.283} equalAxes />
+
+<CarpetContourPlot x={(a, b) => a * cos(b)} y={(a, b) => a * sin(b)} z={(a, b) => a * sin(b)} aMin={1} aMax={3} bMax={3.14} contourStart={0} contourEnd={3} contourSize={0.25} fill={false} aLabel="radius" />
+
+## Around a center
+
+<PolarPlot r={(theta) => cos(3 * theta)} />
+
+<PolarPlot r={(theta) => 1 + cos(theta)} label="cardioid" r2={(theta) => 1 + 0.5 * cos(theta)} label2="limaçon" kind="area" />
+
+<PolarPlot theta={["N", "NE", "E", "SE", "S", "SW", "W", "NW"]} r={[4, 6, 3, 1, 2, 5, 8, 7]} kind="bars" title="Where the wind comes from" />
+
+## How sure are we?
+
+<ScatterPlot x={[1, 2, 3, 4]} y={[2.1, 3.9, 6.2, 7.8]} yError={[0.3, 0.2, 0.5, 0.4]} xError={0.1} />
+
+<BarChart labels={["A", "B", "C"]} values={[3, 7, 5]} values2={[4, 6, 6]} label="before" label2="after" yError={0.4} yError2={[0.2, 0.9, 0.5]} yErrorMinus2={0.2} />
+
+<SurfacePlot z={(x, y) => x ** 2 - y ** 2} camera={[30, 20]} theme="viridis" contours />
+
+## Take it to Python
+
+Work it out here, exactly:
+
+<Logic>
+let x = sym("x");
+let wave = x ** 2 * sin(x);
+let slope = wave.diff(x);
+slope
+</Logic>
+
+Then copy a function straight into a script. This one takes whole arrays:
+
+<Logic>
+slope.to_numpy_fn("slope")
+</Logic>
+
+This one needs nothing installed:
+
+<Logic>
+slope.to_python_fn("slope")
+</Logic>
+
+And this one is Rust:
+
+<Logic>
+slope.to_rust_fn("slope")
+</Logic>
+
+A function NumPy doesn't have is written in plain Python instead:
+
+<Logic>
+expr("erf(x) + x").to_numpy_fn("bell")
+</Logic>
+
+The slope on its own is <Logic inline>slope.to_numpy()</Logic>.
+
+## Fractions stay fractions
+
+<Logic>
+rational(1, 3) + rational(1, 6)
+</Logic>
+
+<Logic>
+rational("0.1") * 3
+</Logic>
+
+# Notes from the Observatory
+
+> A short field journal
+
+The dome opened at dusk, and for the first hour there was nothing to do but wait for the mirror to cool. Warm glass bends light in ways no software can undo, so we waited, and *listened* to the wind instead.
+
+## The first night
+
+We started with the bright targets. **Vega** came first, because everybody starts with Vega, and then the double star in Lyra that splits into four when the air is steady. It was not steady. The images swam like coins at the bottom of a fountain.
+
+By midnight the seeing had improved enough to try something faint. The logbook records three attempts:
+
+- A globular cluster, resolved nearly to its core
+- A planetary nebula, small and green
+- A galaxy that was probably not there
+
+### What went wrong
+
+The tracking drifted by a few arcseconds every minute. Somebody had moved the pier in the afternoon and **nobody** had written it down. The fix took five steps:
+
+1. Level the mount.
+2. Point it at the pole.
+3. Drift align on a star near the equator.
+4. Repeat on a star in the east.
+5. Write it down this time.
+
+## The second night
+
+Clouds. We drank coffee, argued about eyepieces and read old observing notes aloud. One of them, from decades ago, said only: *"Clear. Cold. Worth it."*
+
+There is a longer account of this kind of evening in the [visitor guide](https://example.com/visitor-guide), which also explains where the spare batteries are kept.
+
+## The third night
+
+The sky was transparent from the horizon up. We found the faint galaxy again, and this time it was ***definitely*** there: a smudge with a brighter middle, tilted a little, older than anything on the mountain. Nobody said very much for a while.
+
+### Packing up
+
+The dome closed at dawn. The mirror was already warming, the birds had started, and the logbook had one new line in it.
+
+# A Field Guide to Waves
+> With _everything_ Markdown can do
+
+A wave carries **energy** without carrying *matter*, and ~~always~~ usually needs a medium. Its speed is $v = f\lambda$, where `f` is the frequency and `wavelength{:python}` is what it sounds like[^3].
+
+## Kinds of wave
+
+| Kind | Medium | Speed (m/s) | Equation |
+| :--- | :----: | ----------: | -------- |
+| Sound | Air | 343 | $v = \sqrt{\gamma R T / M}$ |
+| Sound | Water | 1480 | $v = \sqrt{K / \rho}$ |
+| Light | Vacuum | 299792458 | $c = 1 / \sqrt{\mu_0 \epsilon_0}$ |
+| String | Steel | 520 | $v = \sqrt{T / \mu}$ |
+
+- Transverse
+  - Light
+  - Strings, which are **easy** to see
+- Longitudinal
+  - Sound
+  - The first waves of an *earthquake*
+
+### Before the lab
+
+- [x] Calibrate the microphone
+- [-] Measure the room
+- [?] Find the other tuning fork
+- [!] Return the oscilloscope
+- [ ] Write the report
+
+## The wave equation
+
+$$ {#wave-equation-again}
+\frac{\partial^2 u}{\partial t^2} = c^2 \frac{\partial^2 u}{\partial x^2}
+$$
+
+Any function of $x - ct$ solves <EqRef id="wave-equation-again" />, and so does any sum of them:
+
+$$
+u(x, t) = \sum_{n=1}^{\infty} \left( a_n \cos \omega_n t + b_n \sin \omega_n t \right) \sin \frac{n \pi x}{L}
+$$
+
+> The equation is linear, so waves pass through each other unchanged.
+>
+> > This stops being true for very large waves.
+
+--- Solving it numerically ---
+
+```python -- title="wave.py"
+import numpy as np
+
+
+def step(u, u_prev, courant):
+    """Advance the wave one time step."""
+    u_next = np.zeros_like(u)
+    u_next[1:-1] = (
+        2 * u[1:-1]
+        - u_prev[1:-1]
+        + courant**2 * (u[2:] - 2 * u[1:-1] + u[:-2])
+    )
+    return u_next
+
+
+x = np.linspace(0, 1, 201)
+u = np.exp(-200 * (x - 0.5) ** 2)
+u_prev = u.copy()
+for _ in range(400):
+    u, u_prev = step(u, u_prev, 0.9), u
+```
+
+The same step in Rust:
+
+```rust -- title="wave.rs"
+/// Advance the wave one time step.
+fn step(u: &[f64], u_prev: &[f64], courant: f64) -> Vec<f64> {
+    let mut next = vec![0.0; u.len()];
+    for i in 1..u.len() - 1 {
+        next[i] = 2.0 * u[i] - u_prev[i] + courant.powi(2) * (u[i + 1] - 2.0 * u[i] + u[i - 1]);
+    }
+    next
+}
+```
+
+It is stable only while the Courant number is at most one[^4].
+
+```mermaid
+flowchart LR
+    A[Initial shape] --> B[Step]
+    B --> C{Done?}
+    C -- no --> B
+    C -- yes --> D[Plot]
+```
+
+```dictionary -- term="Courant number"
+How many grid cells a wave crosses in **one** time step, $C = c \Delta t / \Delta x$.
+```
+
+---
+
+## Further reading
+
+1. The [derivation](https://example.com/derivation) from a stretched string
+2. A [video](https://example.com/video) of a ripple tank
+3. [Kinds of wave](#kinds-of-wave), above
+
+[^3]: In a *dispersive* medium the speed depends on the frequency too.
+
+[^4]: Named for Richard Courant, who published it with Friedrichs and Lewy in 1928.
+
+# Notes from the Observatory
+
+> A short field journal
+
+The dome opened at dusk, and for the first hour there was nothing to do but wait for the mirror to cool. Warm glass bends light in ways no software can undo, so we waited, and *listened* to the wind instead.
+
+## The first night
+
+We started with the bright targets. **Vega** came first, because everybody starts with Vega, and then the double star in Lyra that splits into four when the air is steady. It was not steady. The images swam like coins at the bottom of a fountain.
+
+By midnight the seeing had improved enough to try something faint. The logbook records three attempts:
+
+- A globular cluster, resolved nearly to its core
+- A planetary nebula, small and green
+- A galaxy that was probably not there
+
+### What went wrong
+
+The tracking drifted by a few arcseconds every minute. Somebody had moved the pier in the afternoon and **nobody** had written it down. The fix took five steps:
+
+1. Level the mount.
+2. Point it at the pole.
+3. Drift align on a star near the equator.
+4. Repeat on a star in the east.
+5. Write it down this time.
+
+## The second night
+
+Clouds. We drank coffee, argued about eyepieces and read old observing notes aloud. One of them, from decades ago, said only: *"Clear. Cold. Worth it."*
+
+There is a longer account of this kind of evening in the [visitor guide](https://example.com/visitor-guide), which also explains where the spare batteries are kept.
+
+## The third night
+
+The sky was transparent from the horizon up. We found the faint galaxy again, and this time it was ***definitely*** there: a smudge with a brighter middle, tilted a little, older than anything on the mountain. Nobody said very much for a while.
+
+### Packing up
+
+The dome closed at dawn. The mirror was already warming, the birds had started, and the logbook had one new line in it.

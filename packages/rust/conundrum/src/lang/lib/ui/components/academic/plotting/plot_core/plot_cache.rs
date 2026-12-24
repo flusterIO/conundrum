@@ -17,6 +17,13 @@ type CacheEntry = Arc<dyn Any + Send + Sync>;
 
 static PLOT_CACHE: LazyLock<Mutex<HashMap<u64, CacheEntry>>> = LazyLock::new(|| Mutex::new(HashMap::new()));
 
+/// Forgets every plot's data, so the next compile builds it again.
+pub fn clear_plot_cache() {
+    if let Ok(mut cache) = PLOT_CACHE.lock() {
+        cache.clear();
+    }
+}
+
 /// ## Plot cache
 ///
 /// Plots recompile on every keystroke when a note renders as it's typed, but their data only

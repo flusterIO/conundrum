@@ -1,0 +1,113 @@
+---
+title: A Field Guide to Waves
+summary: Every piece of Conundrum's Markdown, in one note.
+id: benchmark_rich_markdown
+---
+
+# A Field Guide to Waves
+> With _everything_ Markdown can do
+
+A wave carries **energy** without carrying *matter*, and ~~always~~ usually needs a medium. Its speed is $v = f\lambda$, where `f` is the frequency and `wavelength{:python}` is what it sounds like[^1].
+
+## Kinds of wave
+
+| Kind | Medium | Speed (m/s) | Equation |
+| :--- | :----: | ----------: | -------- |
+| Sound | Air | 343 | $v = \sqrt{\gamma R T / M}$ |
+| Sound | Water | 1480 | $v = \sqrt{K / \rho}$ |
+| Light | Vacuum | 299792458 | $c = 1 / \sqrt{\mu_0 \epsilon_0}$ |
+| String | Steel | 520 | $v = \sqrt{T / \mu}$ |
+
+- Transverse
+  - Light
+  - Strings, which are **easy** to see
+- Longitudinal
+  - Sound
+  - The first waves of an *earthquake*
+
+### Before the lab
+
+- [x] Calibrate the microphone
+- [-] Measure the room
+- [?] Find the other tuning fork
+- [!] Return the oscilloscope
+- [ ] Write the report
+
+## The wave equation
+
+$$ {#wave-equation}
+\frac{\partial^2 u}{\partial t^2} = c^2 \frac{\partial^2 u}{\partial x^2}
+$$
+
+Any function of $x - ct$ solves <EqRef id="wave-equation" />, and so does any sum of them:
+
+$$
+u(x, t) = \sum_{n=1}^{\infty} \left( a_n \cos \omega_n t + b_n \sin \omega_n t \right) \sin \frac{n \pi x}{L}
+$$
+
+> The equation is linear, so waves pass through each other unchanged.
+>
+> > This stops being true for very large waves.
+
+--- Solving it numerically ---
+
+```python -- title="wave.py"
+import numpy as np
+
+
+def step(u, u_prev, courant):
+    """Advance the wave one time step."""
+    u_next = np.zeros_like(u)
+    u_next[1:-1] = (
+        2 * u[1:-1]
+        - u_prev[1:-1]
+        + courant**2 * (u[2:] - 2 * u[1:-1] + u[:-2])
+    )
+    return u_next
+
+
+x = np.linspace(0, 1, 201)
+u = np.exp(-200 * (x - 0.5) ** 2)
+u_prev = u.copy()
+for _ in range(400):
+    u, u_prev = step(u, u_prev, 0.9), u
+```
+
+The same step in Rust:
+
+```rust -- title="wave.rs"
+/// Advance the wave one time step.
+fn step(u: &[f64], u_prev: &[f64], courant: f64) -> Vec<f64> {
+    let mut next = vec![0.0; u.len()];
+    for i in 1..u.len() - 1 {
+        next[i] = 2.0 * u[i] - u_prev[i] + courant.powi(2) * (u[i + 1] - 2.0 * u[i] + u[i - 1]);
+    }
+    next
+}
+```
+
+It is stable only while the Courant number is at most one[^2].
+
+```mermaid
+flowchart LR
+    A[Initial shape] --> B[Step]
+    B --> C{Done?}
+    C -- no --> B
+    C -- yes --> D[Plot]
+```
+
+```dictionary -- term="Courant number"
+How many grid cells a wave crosses in **one** time step, $C = c \Delta t / \Delta x$.
+```
+
+---
+
+## Further reading
+
+1. The [derivation](https://example.com/derivation) from a stretched string
+2. A [video](https://example.com/video) of a ripple tank
+3. [Kinds of wave](#kinds-of-wave), above
+
+[^1]: In a *dispersive* medium the speed depends on the frequency too.
+
+[^2]: Named for Richard Courant, who published it with Friedrichs and Lewy in 1928.

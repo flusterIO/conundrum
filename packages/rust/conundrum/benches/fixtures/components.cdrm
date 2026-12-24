@@ -1,0 +1,107 @@
+# A Page Made of Components
+
+<Toc />
+
+## Drawing attention
+
+<Admonition title="Read this **first**" important foldable>
+Wear eye protection. The reaction gives off <Hl warn>a lot</Hl> of heat, about $\Delta H = -851.5$ kJ/mol.
+
+- Stand back
+- Keep water away from it
+</Admonition>
+
+<Admonition title="And this second" foldable folded>
+Results are <Ul success>reproducible</Ul>, <Hl info>to a point</Hl>, and <Ul error>only when dry</Ul>.
+</Admonition>
+
+<Hint label="Shortcut">
+Weigh the oxide *before* the aluminum.
+</Hint>
+
+<Quote source="A careful chemist">
+Measure twice, ignite once.
+</Quote>
+
+## Layout
+
+<Grid none={1} medium={2} large={3}>
+
+<Card title="Iron oxide, $Fe_2O_3$" desc="The oxidizer">
+
+Rust, more or less. **Dry it well.**
+
+</Card>
+
+<Card title="Aluminum" desc="The fuel">
+
+A fine powder. Its melting point is $660.3$ °C.
+
+</Card>
+
+<Card title="Magnesium" desc="The fuse">
+
+Burns hot enough to start everything else.
+
+</Card>
+
+</Grid>
+
+<Container centerContent width="full" height="fit" padding="medium">
+
+$$
+Fe_2O_3 + 2 Al \rightarrow 2 Fe + Al_2O_3
+$$
+
+</Container>
+
+<Hr>
+Interactive parts
+</Hr>
+
+<Tabs>
+<Tab label="Setup">
+
+1. Mix the powders.
+2. Fill the crucible.
+
+</Tab>
+<Tab label="Ignition">
+
+Light the fuse and <Hl error>walk away</Hl>.
+
+</Tab>
+<Tab label="Cleanup">
+
+| Item | Where it goes |
+| ---- | ------------- |
+| Slag | Metal bin |
+| Sand | Back in the bucket |
+
+</Tab>
+</Tabs>
+
+<Table caption="Trials">
+trial,mass (g),peak (°C),yield
+1,25.0,2210,0.81
+2,25.0,2264,0.84
+3,50.0,2391,0.88
+4,50.0,2377,0.87
+5,75.0,2433,0.9
+</Table>
+
+## Media and color
+
+<Emoji name="fire" medium />
+
+It went well :smile: and nobody was hurt :tada:.
+
+<Image src="https://example.com/crucible.png" alt="The crucible, glowing" />
+
+<Youtube url="https://www.youtube.com/watch?v=dQw4w9WgXcQ" />
+
+<Color color="orange" />
+
+<Color background="black" foreground="white" />
+
+<QRCode value="https://example.com/thermite" width="small" />
