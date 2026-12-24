@@ -210,6 +210,19 @@ class PythonPreviewNote(BaseModel):
     text: str
     dark: bool
 
+class PythonRenderTemplate(BaseModel):
+    """
+    `templates/render`, which saves nothing. The reply is a `PythonText`.
+    """
+    template: str
+    """
+    Handlebars.
+    """
+    data: str
+    """
+    What to fill it in with: a JSON object, as text.
+    """
+
 class PythonSaveImage(BaseModel):
     """
     `images/save`. Replaces the image with this name, if there is one. The reply is a `PythonImage`.
@@ -252,6 +265,9 @@ class PythonTable(BaseModel):
     """
     rows: int
     columns: List[str]
+
+class PythonText(BaseModel):
+    text: str
 
 class PythonUpdateFlashcard(BaseModel):
     """

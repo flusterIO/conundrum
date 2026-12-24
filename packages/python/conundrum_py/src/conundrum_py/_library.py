@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+import json
 import tempfile
 import webbrowser
-from collections.abc import Iterable
+from collections.abc import Iterable, Mapping
 from datetime import date, datetime
 from pathlib import Path
 from typing import Any, Literal
@@ -48,6 +49,10 @@ class Note(_Live, api.PythonNote):
         """Replaces the note's text."""
         self._refresh(send("notes/update", api.PythonUpdateNote(id=self.id, text=text), Note))
 
+    def update_with_handlebars(self, template: str, data: Mapping[str, Any]) -> None:
+        """Replaces the note's text with a Handlebars template, filled in. See `render_handlebars`."""
+        self.update(render_handlebars(template, data))
+
     def preview(self, *, dark: bool = False) -> Path:
         """Shows the note in your browser."""
         return preview(self.text, dark=dark)
@@ -56,6 +61,23 @@ class Note(_Live, api.PythonNote):
 def create_note(text: str) -> Note:
     """Saves a new note, written in Conundrum or plain Markdown."""
     return send("notes/create", api.PythonCreateNote(text=text), Note)
+
+
+def create_note_with_handlebars(template: str, data: Mapping[str, Any]) -> Note:
+    """Saves a new note from a Handlebars template, filled in. See `render_handlebars`."""
+    return create_note(render_handlebars(template, data))
+
+
+def render_handlebars(template: str, data: Mapping[str, Any]) -> str:
+    """Fills in a Handlebars template and returns the text, without saving anything.
+
+        render_handlebars("# {{title}}{{#each runs}}\\n- {{speed}}{{/each}}", {"title": "Drag", "runs": df})
+
+    `data` can hold anything you'd put in a dictionary, dataframes included: `{{#each}}` goes through
+    their rows. A name that isn't in `data` raises a FlusterError, except in `{{#if}}` and the like.
+    """
+    request = api.PythonRenderTemplate(template=template, data=json.dumps(_convert.template_data(data)))
+    return send("templates/render", request, api.PythonText).text
 
 
 def get_note(note: str) -> Note:

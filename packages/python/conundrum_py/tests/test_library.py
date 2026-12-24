@@ -2,8 +2,11 @@
 
 import base64
 import io
+import json
 import stat
+from dataclasses import dataclass
 from datetime import date, datetime
+from decimal import Decimal
 
 import pytest
 
@@ -41,6 +44,66 @@ def test_preview_opens_a_page_and_saves_nothing(app, browser):
     assert "Draft é" in page.read_text(encoding="utf-8")
     assert len(app.requests) == 1
     page.unlink()
+
+
+@pytest.mark.parametrize("library", ["pandas", "polars"])
+def test_templates(app, library):
+    template = SAMPLES["templates/render"]["request"]["template"]
+    text = SAMPLES["templates/render"]["reply"]["text"]
+    data = {"title": "R&D", "runs": pytest.importorskip(library).DataFrame({"speed": [9.8, 19.6]})}
+    assert fluster.render_handlebars(template, data) == text
+    sent(app, "templates/render")
+
+    note = fluster.create_note_with_handlebars(template, data)
+    assert [action for action, _ in app.requests[1:]] == ["templates/render", "notes/create"]
+    assert app.requests[-1][1] == {"text": text}
+    note.update_with_handlebars(template, data)
+    assert app.requests[-1] == ("notes/update", {"id": "n1", "text": text})
+
+
+def test_a_template_with_a_problem_saves_nothing(app):
+    note = fluster.create_note("# Entropy")
+    app.fail("templates/render", 400, "bad_request", "The template uses “titel” on line 1.")
+    with pytest.raises(fluster.FlusterError, match="titel"):
+        fluster.create_note_with_handlebars("# {{titel}}", {"title": "Entropy"})
+    with pytest.raises(fluster.FlusterError, match="titel"):
+        note.update_with_handlebars("# {{titel}}", {"title": "Entropy"})
+    assert "notes/update" not in [action for action, _ in app.requests]
+    assert [action for action, _ in app.requests].count("notes/create") == 1
+    assert note.text == "# Entropy"
+
+
+def test_template_data(app):
+    import numpy as np
+    import pandas as pd
+    import polars as pl
+
+    @dataclass
+    class Run:
+        speed: float
+
+    given = {
+        "whole": np.int64(3), "small": np.float32(0.1), "yes": np.bool_(True), "large": 2**60,
+        "missing": [None, float("nan"), pd.NA, pd.NaT, np.nan], "infinite": float("inf"),
+        "day": date(2026, 12, 24), "time": pd.Timestamp("2026-12-24 15:30"), "moment": np.datetime64("2026-12-24"),
+        "price": Decimal("1.50"), "array": np.array([[1, 2], [3, 4]]), "range": range(2), "run": Run(9.8),
+        "series": pd.Series([1.5, 2.5]), "polars": pl.Series([1, 2]), 7: "key",
+        "named": pd.DataFrame({"x": [1]}, index=pd.Index(["a"], name="site")),
+        "note": fluster.get_note("Entropy"),
+    }
+    plain = _convert.template_data(given)
+    note = plain.pop("note")
+    assert (note["title"], note["tags"]) == ("Entropy", ["physics"])
+    assert plain == {
+        "whole": 3, "small": 0.1, "yes": True, "large": str(2**60), "missing": [None] * 5, "infinite": "inf",
+        "day": "2026-12-24", "time": "2026-12-24 15:30:00", "moment": "2026-12-24", "price": "1.50",
+        "array": [[1, 2], [3, 4]], "range": [0, 1], "run": {"speed": 9.8}, "series": [1.5, 2.5], "polars": [1, 2],
+        "7": "key", "named": [{"site": "a", "x": 1}],
+    }
+    json.dumps(plain, allow_nan=False)
+    for not_a_dictionary in ([1, 2], "text", pd.DataFrame({"x": [1]})):
+        with pytest.raises(TypeError, match="needs a dictionary"):
+            _convert.template_data(not_a_dictionary)
 
 
 @pytest.mark.parametrize("library", ["pandas", "polars"])

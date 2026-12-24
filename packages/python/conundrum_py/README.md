@@ -39,5 +39,34 @@ card.update(done=True)
 card.move("Finished")
 ```
 
+## Fill in a template
+
+Write the note once with [Handlebars](https://handlebarsjs.com/guide/), and let your data fill it in.
+Values can be anything you'd put in a dictionary, dataframes included.
+
+```python
+report = """# {{title}}
+
+{{#each runs}}
+- **{{name}}:** {{speed}} m/s
+{{/each}}
+{{#if comment}}
+{{comment}}
+{{/if}}
+"""
+
+note = fluster.create_note_with_handlebars(report, {"title": "Trial 4", "runs": df})
+note.update_with_handlebars(report, {"title": "Trial 5", "runs": new_df})
+
+question = fluster.render_handlebars("How fast is {{name}}?", {"name": "sound"})
+```
+
+`render_handlebars` gives you the text, to use wherever you like: a flashcard, a Kanban card or a
+preview. If the template uses a name that isn't in your data, you get an error and nothing is saved.
+To write `{{` itself, put a backslash before it, and leave a space where LaTeX braces meet a value:
+`$x^{ {{n}} }$`.
+
+## Run it again
+
 Saving a table or an image with a name you've used before replaces the old one, so you can run a
 notebook again without making copies.

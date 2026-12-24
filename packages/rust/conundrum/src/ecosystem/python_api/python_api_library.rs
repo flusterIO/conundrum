@@ -88,6 +88,22 @@ pub struct PythonPreviewNote {
     pub dark: bool,
 }
 
+/// `templates/render`, which saves nothing. The reply is a `PythonText`.
+#[typeshare]
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct PythonRenderTemplate {
+    /// Handlebars.
+    pub template: String,
+    /// What to fill it in with: a JSON object, as text.
+    pub data: String,
+}
+
+#[typeshare]
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct PythonText {
+    pub text: String,
+}
+
 /// A whole web page.
 #[typeshare]
 #[derive(Debug, Serialize, Deserialize, Clone)]

@@ -64,6 +64,15 @@
       "html": "<!DOCTYPE html><h1>Draft é</h1>"
     }
   },
+  "templates/render": {
+    "request": {
+      "template": "# {{title}}\n{{#each runs}}\n- {{speed}} m/s\n{{/each}}\n",
+      "data": "{\"title\": \"R&D\", \"runs\": [{\"speed\": 9.8}, {\"speed\": 19.6}]}"
+    },
+    "reply": {
+      "text": "# R&D\n- 9.8 m/s\n- 19.6 m/s\n"
+    }
+  },
   "tables/save": {
     "request": {
       "name": "trial-4",

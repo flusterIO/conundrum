@@ -1,13 +1,18 @@
-"""Turns dataframes, plots, images and dates into what Fluster stores."""
+"""Turns dataframes, plots, images, dates and template data into what Fluster takes."""
 
 from __future__ import annotations
 
 import base64
+import dataclasses
 import io
+import math
 import os
+from collections.abc import Iterable, Mapping
 from datetime import date, datetime
 from pathlib import Path
 from typing import Any
+
+from pydantic import BaseModel
 
 
 def table_csv(table: Any) -> str:
@@ -68,6 +73,52 @@ def _format(data: bytes) -> str:
     if b"<svg" in data[:1024]:
         return "svg"
     raise ValueError("Couldn't tell what kind of image that is. Save it as a PNG file and pass the file's path.")
+
+
+def template_data(data: Any) -> dict[str, Any]:
+    """What a template is filled in with, as plain values that can be written as JSON."""
+    plain = _plain(data)
+    if not isinstance(plain, dict):
+        raise TypeError(
+            f"A template needs a dictionary, not {type(data).__name__}. "
+            'Give it a name, such as {"rows": your_data}, and use {{#each rows}} in the template.'
+        )
+    return plain
+
+
+def _plain(value: Any) -> Any:
+    if value is None or isinstance(value, (bool, str)):
+        return value
+    if isinstance(value, int):
+        # JavaScript, which Handlebars runs in, rounds larger ones.
+        return int(value) if abs(value) < 2**53 else str(int(value))
+    if isinstance(value, float):
+        if math.isnan(value):
+            return None  # how pandas and NumPy write a missing value
+        return float(value) if math.isfinite(value) else str(float(value))
+    if type(value).__name__ in ("NAType", "NaTType"):
+        return None
+    if isinstance(value, (date, bytes)):
+        return str(value)
+    if isinstance(value, BaseModel):
+        return _plain(value.model_dump())  # a note or a card
+    if dataclasses.is_dataclass(value) and not isinstance(value, type):
+        return {field.name: _plain(getattr(value, field.name)) for field in dataclasses.fields(value)}
+    if isinstance(value, Mapping):
+        return {str(key): _plain(item) for key, item in value.items()}
+    if hasattr(value, "to_dicts"):
+        return _plain(value.to_dicts())  # polars
+    if hasattr(value, "to_dict") and hasattr(value, "columns"):
+        # As in save_table: an index the user chose is data.
+        frame = value if type(value.index).__name__ == "RangeIndex" else value.reset_index()
+        return _plain(frame.to_dict("records"))
+    if hasattr(value, "dtype") and getattr(value, "ndim", None) == 0:
+        if value.dtype.kind == "f":
+            return _plain(float(str(value)))  # 0.1 in 32 bits is 0.1, not 0.10000000149011612
+        return _plain(value.item()) if value.dtype.kind in "biu" else str(value)
+    if isinstance(value, Iterable):
+        return [_plain(item) for item in value]
+    return str(value)
 
 
 def due_text(due: date | datetime | str | None) -> str:
