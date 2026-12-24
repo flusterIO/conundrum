@@ -147,8 +147,6 @@ impl HtmlJsComponentResult for NetworkComponent {
             return Ok(format!(r#"<div class="cdrm-network-missing not-prose my-4 px-3 py-2 rounded-lg border text-sm text-fd-muted-foreground">{}</div>"#,
                               Self::LABEL));
         }
-        // Both modes, like the plots, so the network can follow the app without compiling again.
-        let theme = serde_json::json!({ "light": self.theme.light.colorway, "dark": self.theme.dark.colorway });
         NetworkHtmlTemplate { classes: format!("block my-6 {}",
                                                self.sizable.as_class(SizablePropsOutputTarget::General)),
                               href: self.href.clone(),
@@ -158,7 +156,9 @@ impl HtmlJsComponentResult for NetworkComponent {
                                               .collect::<Vec<_>>()
                                               .join(" "),
                               zoom: self.zoom,
-                              theme: theme.to_string() }
+                              // Both modes, like the plots, so the network can follow the app without
+                              // compiling again.
+                              theme: self.theme.colorways_json() }
         .render()
         .map_err(|_| {
             ErrMode::Cut(ConundrumErrorVariant::InternalParserError(ConundrumError::general_render_error()))

@@ -71,6 +71,10 @@ harmony templates) implements `PlotThemeTrait` (`to_colormap`, `from_color`, `fr
 follows the app theme and mode; the glue resolves variables in the page and redraws when the
 `dark` class or `data-cdrm-theme` changes.
 
+`plot_theme_choices.rs` exports the themes to hosts: `plot_theme_groups` for a menu, and
+`network_theme_json` for the `theme` of a `<cdrm-network>` the host puts on a page of its own. A new
+theme has to be put in a group there.
+
 Rust can't know the page's colors, so a trace can carry a note about them that `plot_theme.ts`
 (`themeTrace`) replaces: `cdrmColor` (a place on the color scale from 0 to 1) and `cdrmSeries` (which
 series' color to share).

@@ -32,16 +32,28 @@ enum ThemeValue {
     Color(ConundrumColor),
 }
 
+impl ThemeValue {
+    fn parse(value: String) -> Result<ThemeValue, String> {
+        let problem = match value.parse::<PlotTheme>() {
+            Ok(theme) => return Ok(ThemeValue::Theme(theme)),
+            Err(problem) => problem,
+        };
+        ConundrumColor::try_from(value).map(ThemeValue::Color).map_err(|_| problem)
+    }
+
+    /// The colors when no `color` or `colors` is given.
+    fn to_colormap(&self) -> PlotColorMap {
+        match self {
+            ThemeValue::Theme(theme) => theme.to_colormap(),
+            // A color as the theme builds an analogous palette from it.
+            ThemeValue::Color(color) => PlotTheme::Analogous.from_color(color.clone()),
+        }
+    }
+}
+
 fn read_theme(props: &ConundrumObject, key: &str, error: &mut Option<String>) -> Option<ThemeValue> {
     let value = props.get_string(key, None).ok()?.0;
-    if let Ok(theme) = value.parse::<PlotTheme>() {
-        return Some(ThemeValue::Theme(theme));
-    }
-    if let Ok(color) = ConundrumColor::try_from(value.clone()) {
-        return Some(ThemeValue::Color(color));
-    }
-    *error = Some(format!("`{}`: {}", key, value.parse::<PlotTheme>().err().unwrap_or_default()));
-    None
+    ThemeValue::parse(value).map_err(|problem| *error = Some(format!("`{}`: {}", key, problem))).ok()
 }
 
 fn read_colors(props: &ConundrumObject, error: &mut Option<String>) -> Option<Vec<ConundrumColor>> {
@@ -83,13 +95,12 @@ impl PlotThemeProps {
         let resolve = |mode: Option<&ThemeValue>| -> PlotColorMap {
             let value = mode.or(both.as_ref());
             match value {
-                // A color as the theme builds an analogous palette from it.
-                Some(ThemeValue::Color(c)) => PlotTheme::Analogous.from_color(c.clone()),
                 Some(ThemeValue::Theme(theme)) => match (&colors, &color) {
                     (Some(colors), _) => theme.from_colors(colors.clone()),
                     (None, Some(color)) => theme.from_color(color.clone()),
                     (None, None) => theme.to_colormap(),
                 },
+                Some(value) => value.to_colormap(),
                 None => match (&colors, &color) {
                     (Some(colors), _) => PlotTheme::Conundrum.from_colors(colors.clone()),
                     (None, Some(color)) => PlotTheme::Analogous.from_color(color.clone()),
@@ -101,6 +112,27 @@ impl PlotThemeProps {
         PlotThemeProps { light: resolve(light.as_ref()),
                          dark: resolve(dark.as_ref()),
                          error }
+    }
+
+    /// From `lightTheme` and `darkTheme` alone. One that can't be read gives its mode the default
+    /// colors.
+    pub fn from_modes(light: String, dark: String) -> PlotThemeProps {
+        let mut error = None;
+        let mut resolve = |value: String| match ThemeValue::parse(value) {
+            Ok(value) => value.to_colormap(),
+            Err(problem) => {
+                error = Some(problem);
+                PlotTheme::default().to_colormap()
+            }
+        };
+        let (light, dark) = (resolve(light), resolve(dark));
+        PlotThemeProps { light, dark, error }
+    }
+
+    /// The series colors of both modes, as `<cdrm-network theme="…">` takes them:
+    /// `{"light": […], "dark": […]}`.
+    pub fn colorways_json(&self) -> String {
+        serde_json::json!({ "light": self.light.colorway, "dark": self.dark.colorway }).to_string()
     }
 }
 
