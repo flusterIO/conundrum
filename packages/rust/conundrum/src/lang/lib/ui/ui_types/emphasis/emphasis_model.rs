@@ -152,14 +152,14 @@ impl Emphasis {
     pub fn to_icon(&self) -> Icon {
         match self {
             Emphasis::Info => Icon::Info,
-            Emphasis::Error => Icon::Bug,
+            Emphasis::Error => Icon::CircleX,
             Emphasis::Warn => Icon::AlertTriangle,
             Emphasis::Success => Icon::Check,
             Emphasis::Primary => Icon::Info,
-            Emphasis::Important => Icon::PoundSterling,
-            Emphasis::Research => Icon::TestTube,
-            Emphasis::Highlight => Icon::NotebookText,
-            Emphasis::Card => Icon::Orbit,
+            Emphasis::Important => Icon::CircleAlert,
+            Emphasis::Research => Icon::Microscope,
+            Emphasis::Highlight => Icon::Highlighter,
+            Emphasis::Card => Icon::StickyNote,
         }
     }
 

@@ -38,6 +38,7 @@ const TEMPLATE_FILES: [(&str, &str); 6] =
      ("mitex/specs/prelude.typ", include_str!("../../embedded/typst/mitex/specs/prelude.typ")),
      ("mitex/specs/latex/standard.typ", include_str!("../../embedded/typst/mitex/specs/latex/standard.typ"))];
 const MITEX_WASM: &[u8] = include_bytes!("../../embedded/typst/mitex/mitex.wasm");
+const MITEX_LICENSE: &str = include_str!("../../embedded/typst/mitex/LICENSE");
 
 /// The style used when none is given, or the one given can't be read.
 const FALLBACK_STYLE: &str = "ieee";
@@ -105,6 +106,25 @@ pub struct PdfResult {
     pub warnings: Vec<String>,
 }
 
+/// A file of a [`TypstProject`].
+#[derive(Debug, Clone)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+pub struct TypstProjectFile {
+    /// From the project's folder, with `/` between names.
+    pub path: String,
+    pub data: Vec<u8>,
+}
+
+/// A note as Typst files that make the same PDF anywhere Typst runs.
+#[derive(Debug, Clone)]
+#[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
+pub struct TypstProject {
+    /// `main.typ`, the note, and everything it needs in `conundrum/`.
+    pub files: Vec<TypstProjectFile>,
+    /// What came out differently from the note, in words for the person exporting it.
+    pub warnings: Vec<String>,
+}
+
 #[derive(Debug, Clone, thiserror::Error)]
 #[cfg_attr(feature = "uniffi", derive(uniffi::Error))]
 pub enum PdfError {
@@ -139,6 +159,47 @@ pub fn render_pdf(source: &str,
                   style: Option<String>,
                   settings: PdfSettings)
                   -> Result<PdfResult, PdfError> {
+    let (_, document, warnings) = typeset_paper(source, files, bibliography, style, settings)?;
+    let data = typst_pdf::pdf(&document, &Default::default())
+        .map_err(|errors| PdfError::Typesetting { details: messages(&errors) })?;
+    // Typst remembers earlier work, which makes a live preview fast. Forget what's no longer used.
+    typst::comemo::evict(10);
+    Ok(PdfResult { data, warnings })
+}
+
+/// The files behind the PDF [`render_pdf`] makes, for editing the Typst by hand. They're typeset
+/// first, so what Typst can't read is already replaced and the project compiles as it is.
+#[cfg_attr(feature = "uniffi", uniffi::export)]
+pub fn typst_project(source: &str,
+                     files: Vec<TypstFile>,
+                     bibliography: &str,
+                     style: Option<String>,
+                     settings: PdfSettings)
+                     -> Result<TypstProject, PdfError> {
+    let (paper, _, warnings) = typeset_paper(source, files, bibliography, style, settings)?;
+    typst::comemo::evict(10);
+    // Relative, so the project works in any folder of a bigger one.
+    let main = source.replacen(&string(TEMPLATE_PATH), &string(TEMPLATE_PATH.trim_start_matches('/')), 1);
+    let mut project = vec![TypstProjectFile { path: String::from("main.typ"),
+                                              data: main.into_bytes() }];
+    let template = TEMPLATE_FILES.iter().map(|(path, text)| (path.to_string(), text.as_bytes().to_vec()));
+    let license = (String::from("mitex/LICENSE"), MITEX_LICENSE.as_bytes().to_vec());
+    let support = paper.support_files().into_iter().map(|(path, data)| (path, data.to_vec()));
+    project.extend(template.chain([license]).chain(support).map(|(path, data)| {
+                                                               TypstProjectFile { path: format!("conundrum/{path}"),
+                                                                                  data }
+                                                           }));
+    Ok(TypstProject { files: project,
+                      warnings })
+}
+
+/// Typesets the note, replacing what doesn't work.
+fn typeset_paper(source: &str,
+                 files: Vec<TypstFile>,
+                 bibliography: &str,
+                 style: Option<String>,
+                 settings: PdfSettings)
+                 -> Result<(Paper, PagedDocument, Vec<String>), PdfError> {
     let mut warnings = Vec::new();
     let mut paper = Paper::new(source, files, bibliography, style, settings, &mut warnings);
     let document = match paper.typeset(source) {
@@ -148,11 +209,7 @@ pub fn render_pdf(source: &str,
             paper.typeset(source).map_err(|details| PdfError::Typesetting { details })?
         }
     };
-    let data = typst_pdf::pdf(&document, &Default::default())
-        .map_err(|errors| PdfError::Typesetting { details: messages(&errors) })?;
-    // Typst remembers earlier work, which makes a live preview fast. Forget what's no longer used.
-    typst::comemo::evict(10);
-    Ok(PdfResult { data, warnings })
+    Ok((paper, document, warnings))
 }
 
 fn messages(errors: &[typst::diag::SourceDiagnostic]) -> String {
@@ -261,6 +318,22 @@ impl Paper {
 
     fn file_name(index: usize) -> String {
         format!("{index}")
+    }
+
+    /// What the template reads, by path from its folder.
+    fn support_files(&self) -> Vec<(String, Bytes)> {
+        let mut files: Vec<(String, Bytes)> = self.files
+                                                  .values()
+                                                  .enumerate()
+                                                  .map(|(i, data)| (format!("files/{}", Self::file_name(i)), data.clone()))
+                                                  .collect();
+        files.push((String::from("context.json"), Bytes::from_string(self.context())));
+        files.push((String::from("mitex/mitex.wasm"), Bytes::new(MITEX_WASM)));
+        files.push((String::from("references.bib"), Bytes::from_string(self.bibliography.clone())));
+        if let Some(style) = &self.style {
+            files.push((String::from("style.csl"), Bytes::from_string(style.clone())));
+        }
+        files
     }
 
     fn context(&self) -> String {
@@ -411,18 +484,8 @@ struct PaperWorld {
 
 impl PaperWorld {
     fn new(paper: &Paper, source: &str) -> Self {
-        let mut files: HashMap<FileId, Bytes> =
-            paper.files
-                 .values()
-                 .enumerate()
-                 .map(|(i, data)| (template_id(&format!("files/{}", Paper::file_name(i))), data.clone()))
-                 .collect();
-        files.insert(template_id("context.json"), Bytes::from_string(paper.context()));
-        files.insert(template_id("mitex/mitex.wasm"), Bytes::new(MITEX_WASM));
-        files.insert(template_id("references.bib"), Bytes::from_string(paper.bibliography.clone()));
-        if let Some(style) = &paper.style {
-            files.insert(template_id("style.csl"), Bytes::from_string(style.clone()));
-        }
+        let files: HashMap<FileId, Bytes> =
+            paper.support_files().into_iter().map(|(path, data)| (template_id(&path), data)).collect();
         Self { main: Source::new(FileId::new(None, VirtualPath::new("/note.typ")), source.to_string()),
                files: Arc::new(files) }
     }

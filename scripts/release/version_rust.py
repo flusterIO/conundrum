@@ -93,9 +93,10 @@ def last_release() -> str | None:
     return run("git", "log", "-G", r"^version = ", "-1", "--format=%H", "--", "Cargo.toml") or None
 
 
-def changelog_section(version: str, since: str | None) -> str:
+def changelog_section(version: str, since: str | None, paths: tuple[str, ...] = ()) -> str:
+    """The commits since `since`, or only those that changed `paths`."""
     log_range = f"{since}..HEAD" if since else "HEAD"
-    lines = run("git", "log", log_range, "--no-merges", "--format=%h%x09%s").splitlines()
+    lines = run("git", "log", log_range, "--no-merges", "--format=%h%x09%s", "--", *paths).splitlines()
     groups: dict[str, list[str]] = {}
     for line in lines:
         sha, subject = line.split("\t", 1)

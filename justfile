@@ -154,6 +154,24 @@ docs: copy_license
 version_rust level="patch" *flags="": copy_license
     {{workspace}}/scripts/release/version_rust.py {{level}} {{flags}}
 
+# Bump the Python package's version (patch, minor, major or X.Y.Z), write its changelog, and commit
+# and tag the release. Push with `git push --follow-tags` to publish.
+version_python level="patch" *flags="":
+    {{workspace}}/scripts/release/version_python.py {{level}} {{flags}}
+
+# Bump the Rust crates and the Python package together. Checks that both can be bumped first.
+version_all level="patch" *flags="": copy_license
+    {{workspace}}/scripts/release/version_all.py {{level}} {{flags}}
+
+# Build and publish the Python package, unless this version is on PyPI already. CI does this on a
+# push to main. --dry-run: only build and check it.
+release_python *flags="":
+    {{workspace}}/scripts/release/release_python.sh {{flags}}
+
+# Regenerate the Python package's types from Rust. Needs `cargo install typeshare-cli --features python`.
+python_types:
+    typeshare {{workspace}}/packages/rust/conundrum/src/ecosystem/python_api --lang=python --output-file={{workspace}}/packages/python/conundrum_py/src/conundrum_py/code_gen/api.py
+
 # Publish a Rust crate after checking its package metadata and dependencies.
 publish crate:
     cargo publish --locked -p {{crate}}

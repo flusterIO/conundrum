@@ -12,7 +12,7 @@ expression: res.content
     >
     <div onclick="window.conundrum.onAdmonitionHeadingClick(event)" class="cdrm-admon-title-group w-full gap-x-2 p-2 rounded-tl rounded-tr relative z-[1] min-h-[42px] font-semibold grid place-items-center bg-emphasis-error! text-emphasis-error-foreground! [&#38;_*]:text-emphasis-error-foreground! grid-cols-[auto_1fr_auto]">
                                    <div class="cdrm-title-icon place-self-center text-lg font-lucide">
-                                       
+                                       
                                    </div>
                                    <div class="w-full" style="line-height:normal;">
                                        My admonition's title

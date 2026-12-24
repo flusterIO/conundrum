@@ -1,5 +1,49 @@
-from conundrum_py._core import hello_from_bin
+"""Use Fluster from Python.
 
+    import conundrum_py as fluster
 
-def hello() -> str:
-    return hello_from_bin()
+    note = fluster.create_note("# Entropy")
+"""
+
+from importlib.metadata import version as _version
+
+from ._connection import connect
+from ._library import (
+    Flashcard,
+    KanbanCard,
+    Note,
+    create_flashcard,
+    create_note,
+    delete_flashcards,
+    flashcards,
+    get_kanban_card,
+    get_note,
+    kanban_cards,
+    preview,
+    save_image,
+    save_table,
+)
+from .errors import FlusterError, NotConnectedError, NoteLimitError, NotFoundError
+
+__version__ = _version("conundrum-py")
+
+__all__ = [
+    "Flashcard",
+    "FlusterError",
+    "KanbanCard",
+    "NotConnectedError",
+    "NotFoundError",
+    "Note",
+    "NoteLimitError",
+    "connect",
+    "create_flashcard",
+    "create_note",
+    "delete_flashcards",
+    "flashcards",
+    "get_kanban_card",
+    "get_note",
+    "kanban_cards",
+    "preview",
+    "save_image",
+    "save_table",
+]

@@ -68,10 +68,10 @@ run "Tree-sitter Node binding" "$ROOT/packages/rust/tree_sitter_conundrum" pnpm 
 
 # Creates the tables that the other database tests expect.
 run "Database setup" "$ROOT" cargo test -p conundrum_server_rs --test seeds_database
-# Left out because they have no tests and can't always be built: the dashboard needs its web page
-# built first, and conundrum_py needs Python 3.12.
+# The dashboard is left out because it has no tests, and needs its web page built first.
 run "Rust workspace" "$ROOT" cargo test --workspace --no-fail-fast \
-  --exclude conundrum_dashboard --exclude conundrum_py
+  --exclude conundrum_dashboard
+run "Python package" "$ROOT/packages/python/conundrum_py" uv run --locked pytest -q
 
 skip "ConundrumEditorSwift" "only has Xcode's empty example test"
 skip "Tree-sitter Python and Go bindings" "each needs its own toolchain set up"

@@ -3690,18 +3690,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "conundrum_py"
-version = "0.1.2"
-dependencies = [
- "conundrum_db",
- "conundrum_lang",
- "conundrum_server_rs",
- "polars",
- "pyo3",
- "pyo3-polars",
-]
-
-[[package]]
 name = "conundrum_server_rs"
 version = "0.1.14"
 dependencies = [
@@ -15847,7 +15835,6 @@ dependencies = [
  "object_store",
  "parking_lot 0.12.5",
  "polars-arrow-format",
- "pyo3",
  "regex",
  "signal-hook 0.4.6",
  "simdutf8",
@@ -15878,16 +15865,6 @@ dependencies = [
  "recursive",
  "regex",
  "version_check",
-]
-
-[[package]]
-name = "polars-ffi"
-version = "0.55.2"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "12b0201688b03f1647685c504c43784daeed5b2d42c6312e7b79fc13686f32c8"
-dependencies = [
- "polars-arrow",
- "polars-core",
 ]
 
 [[package]]
@@ -16811,104 +16788,6 @@ name = "pxfm"
 version = "0.1.30"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "d55d956fa96f5ec02be2e13af0e20391a5aa83d6a074e3ad368959d0fab299ea"
-
-[[package]]
-name = "pyo3"
-version = "0.29.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "700d18fa267b73b9b521fd7e13580e2f446916f176cacee1ab63fcc8191f1655"
-dependencies = [
- "anyhow",
- "bigdecimal",
- "bytes",
- "chrono",
- "chrono-tz",
- "either",
- "eyre",
- "hashbrown 0.17.2",
- "iana-time-zone",
- "indexmap 2.14.2",
- "jiff 0.2.46",
- "libc",
- "lock_api 0.4.14",
- "num-bigint",
- "num-complex",
- "num-rational",
- "num-traits",
- "once_cell",
- "ordered-float 5.5.1",
- "parking_lot 0.12.5",
- "portable-atomic",
- "pyo3-build-config",
- "pyo3-ffi",
- "pyo3-macros",
- "rust_decimal",
- "serde",
- "smallvec",
- "time",
- "uuid",
-]
-
-[[package]]
-name = "pyo3-build-config"
-version = "0.29.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "7b3fc0c4d08f6bb10e71fe39dfb9e2f59c6eb6854e22ec8092f50c69a4499adb"
-dependencies = [
- "target-lexicon",
-]
-
-[[package]]
-name = "pyo3-ffi"
-version = "0.29.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "dfc0b8e19df29aad7086cf977bb0c2a2f143e30567eb113e9cf72b62ca698330"
-dependencies = [
- "libc",
- "pyo3-build-config",
-]
-
-[[package]]
-name = "pyo3-macros"
-version = "0.29.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6100e8a4b5eba53afaa5ed078364851a0b2499c553a44c31026b929049b49dc6"
-dependencies = [
- "proc-macro2",
- "pyo3-macros-backend",
- "quote",
- "syn 2.0.119",
-]
-
-[[package]]
-name = "pyo3-macros-backend"
-version = "0.29.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6143877a16e82b5a727b7127ff4cd86858a24a28d745d72f43e6f227c7b1bdb3"
-dependencies = [
- "heck",
- "proc-macro2",
- "quote",
- "syn 2.0.119",
-]
-
-[[package]]
-name = "pyo3-polars"
-version = "0.28.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "edbd5831456c88d2ba153608fd9cca4baf3dbc6364ed4628d1e12ca6122b7ddb"
-dependencies = [
- "libc",
- "once_cell",
- "polars",
- "polars-arrow",
- "polars-config",
- "polars-core",
- "polars-error",
- "polars-ffi",
- "pyo3",
- "thiserror 2.0.21",
-]
 
 [[package]]
 name = "qcms"

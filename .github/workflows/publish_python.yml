@@ -1,0 +1,33 @@
+name: Publish Python package
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - packages/python/conundrum_py/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  # Lets PyPI recognize this workflow, in place of a token. It's set up on PyPI, under the project's
+  # Publishing settings, as this repository and `publish_python.yml`.
+  id-token: write
+
+concurrency:
+  group: publish-python
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    name: Publish conundrum-py
+    steps:
+      - uses: actions/checkout@v4
+        name: Checkout versioned commit
+      - uses: astral-sh/setup-uv@v6
+        name: Install uv
+      - name: Test
+        working-directory: packages/python/conundrum_py
+        run: uv run --locked pytest -q
+      - name: Publish
+        run: ./scripts/release/release_python.sh

@@ -4,7 +4,7 @@ use crate::{
         run_conundrum::{ParseConundrumOptions, run_conundrum},
         state::parse_state::ConundrumCompileTarget,
     },
-    output::typst::render_pdf::{PdfResult, PdfSettings, TypstAsset, TypstFile, render_pdf, typst_assets},
+    output::typst::render_pdf::{PdfResult, PdfSettings, TypstAsset, TypstFile, render_pdf, typst_assets, typst_project},
 };
 
 const BIB: &str = r#"
@@ -124,6 +124,34 @@ fn a_broken_style_or_picture_does_not_stop_the_export() {
                            data: b"not a picture".to_vec() };
     let pdf = pdf_with(note, vec![file], Some("<nonsense/>"));
     assert_eq!(pdf.warnings.len(), 2, "{:?}", pdf.warnings);
+}
+
+#[test]
+fn a_project_has_every_file_the_note_needs() {
+    let note = "# Waves\n\n$x^2$ [[cite:french]]\n\n![a](/a.svg)";
+    let picture = b"<svg xmlns='http://www.w3.org/2000/svg' width='9' height='9'/>".to_vec();
+    let file = TypstFile { asset: TypstAsset { kind: "image".into(),
+                                               reference: "/a.svg".into() },
+                           data: picture.clone() };
+    let project = typst_project(&typst(note), vec![file], BIB, None, PdfSettings::default()).expect("Typesets");
+    let text = |path: &str| {
+        let file = project.files.iter().find(|f| f.path == path).unwrap_or_else(|| panic!("No {path}"));
+        String::from_utf8_lossy(&file.data).to_string()
+    };
+    assert!(text("main.typ").contains("#import \"conundrum/conundrum.typ\""), "{}", text("main.typ"));
+    assert!(text("conundrum/references.bib").contains("Vibrations and Waves"));
+    assert_eq!(text("conundrum/files/0").as_bytes(), picture);
+    for path in ["conundrum/conundrum.typ", "conundrum/context.json", "conundrum/mitex/mitex.wasm"] {
+        assert!(!text(path).is_empty(), "{path}");
+    }
+    // To compile with Typst itself: `typst compile main.typ` in this folder.
+    if let Ok(folder) = std::env::var("CDRM_PDF_OUT") {
+        for file in &project.files {
+            let path = std::path::Path::new(&folder).join("project").join(&file.path);
+            std::fs::create_dir_all(path.parent().expect("Has a folder")).expect("Makes the folder");
+            std::fs::write(path, &file.data).expect("Writes the file");
+        }
+    }
 }
 
 #[test]

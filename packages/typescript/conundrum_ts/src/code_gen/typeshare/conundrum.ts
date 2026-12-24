@@ -2844,6 +2844,238 @@ export interface PieChart {
 	prop_error?: string;
 }
 
+/** `flashcards/create`. The reply is a `PythonFlashcard`. */
+export interface PythonCreateFlashcard {
+	label: string;
+	question: string;
+	answer: string;
+	explanation?: string;
+	tags: string[];
+	topic?: string;
+	subject?: string;
+	note_id?: string;
+}
+
+/** `notes/create`. The reply is a `PythonNote`. */
+export interface PythonCreateNote {
+	text: string;
+}
+
+/** `flashcards/delete`. If any id isn't a card, nothing is deleted. The reply is a `PythonDone`. */
+export interface PythonDeleteFlashcards {
+	ids: string[];
+}
+
+/** The reply when there's nothing to say but that it worked. */
+export interface PythonDone {
+	count: number;
+}
+
+/** Why a request was refused. */
+export enum PythonErrorCode {
+	BadRequest = "bad_request",
+	WrongKey = "wrong_key",
+	NotFound = "not_found",
+	NoteLimit = "note_limit",
+	TooLarge = "too_large",
+	Failed = "failed",
+}
+
+/** The reply to any request that didn't work. */
+export interface PythonError {
+	code: PythonErrorCode;
+	/** Shown to the user as it is. */
+	message: string;
+}
+
+/** How well the user knows a card. */
+export enum PythonProgress {
+	New = "new",
+	NeedsWork = "needs_work",
+	GoingWell = "going_well",
+}
+
+/**
+ * `flashcards/query`. A card has to match everything given. The reply is `PythonFlashcards`, those
+ * missed most often first.
+ */
+export interface PythonFindFlashcards {
+	/** Only the card with this id. */
+	id?: string;
+	/** Text anywhere on the card. */
+	search?: string;
+	tag?: string;
+	topic?: string;
+	subject?: string;
+	progress?: PythonProgress;
+}
+
+/**
+ * `kanban/query`. A card has to match everything given. The reply is `PythonKanbanCards`, in the
+ * order they're shown.
+ */
+export interface PythonFindKanbanCards {
+	/** Only the card with this id. */
+	id?: string;
+	/** A board's or list's id or title. */
+	board?: string;
+	list?: string;
+	/** Text in the card's title or body. */
+	search?: string;
+	tag?: string;
+	done?: boolean;
+}
+
+export interface PythonFlashcard {
+	id: string;
+	label: string;
+	question: string;
+	answer: string;
+	/** How to reach the answer. */
+	explanation?: string;
+	tags: string[];
+	topic?: string;
+	subject?: string;
+	/** The id of the note it was made from. */
+	note_id?: string;
+	times_right: number;
+	times_wrong: number;
+	last_quizzed?: number;
+}
+
+export interface PythonFlashcards {
+	cards: PythonFlashcard[];
+}
+
+/** `notes/get`. The reply is a `PythonNote`. */
+export interface PythonGetNote {
+	/** The note's id or its exact title. */
+	note: string;
+}
+
+export interface PythonImage {
+	id: string;
+	/** What notes use it by. */
+	name: string;
+	width?: number;
+	height?: number;
+}
+
+export interface PythonKanbanCard {
+	id: string;
+	title: string;
+	/** Conundrum source. */
+	text: string;
+	/** The titles of its board and list. */
+	board: string;
+	list: string;
+	/** `2026-12-24`, or `2026-12-24 15:30` if it's due at a time. In the Mac's time zone. */
+	due?: string;
+	done: boolean;
+	tags: string[];
+	topic?: string;
+	subject?: string;
+}
+
+export interface PythonKanbanCards {
+	cards: PythonKanbanCard[];
+}
+
+/** `kanban/move`, to another list on the same board. The reply is a `PythonKanbanCard`. */
+export interface PythonMoveKanbanCard {
+	id: string;
+	/** The list's id or title. */
+	list: string;
+	/** Counting from 0. At the end if it's left out. */
+	position?: number;
+}
+
+export interface PythonNote {
+	id: string;
+	title: string;
+	/** Conundrum source, exactly as it's written. */
+	text: string;
+	tags: string[];
+	topic?: string;
+	subject?: string;
+	created: number;
+	modified: number;
+}
+
+/** A whole web page. */
+export interface PythonPage {
+	html: string;
+}
+
+/** `notes/preview`, which saves nothing. The reply is a `PythonPage`. */
+export interface PythonPreviewNote {
+	text: string;
+	dark: boolean;
+}
+
+/** `images/save`. Replaces the image with this name, if there is one. The reply is a `PythonImage`. */
+export interface PythonSaveImage {
+	name: string;
+	/** A file extension, such as `png`. */
+	format: string;
+	/** The file, in base64. */
+	data: string;
+	alt_text?: string;
+}
+
+/** `tables/save`. Replaces the table with this name, if there is one. The reply is a `PythonTable`. */
+export interface PythonSaveTable {
+	name: string;
+	/** Comma-separated, with a header row. */
+	csv: string;
+}
+
+/** The reply to `status`, which checks the connection. */
+export interface PythonStatus {
+	/** Goes up when an older package can no longer talk to the app. */
+	api_version: number;
+	app_version: string;
+}
+
+export interface PythonTable {
+	/** What notes use it by, such as `trial-4`. */
+	name: string;
+	rows: number;
+	columns: string[];
+}
+
+/** `flashcards/update`. The reply is a `PythonFlashcard`. */
+export interface PythonUpdateFlashcard {
+	id: string;
+	label?: string;
+	question?: string;
+	answer?: string;
+	/** Empty text removes it. */
+	explanation?: string;
+	/** Replaces them all. */
+	tags?: string[];
+	/** Empty text removes it. */
+	topic?: string;
+	/** Empty text removes it. */
+	subject?: string;
+}
+
+/** `kanban/update`. The reply is a `PythonKanbanCard`. */
+export interface PythonUpdateKanbanCard {
+	id: string;
+	title?: string;
+	text?: string;
+	/** Written as in `PythonKanbanCard`. Empty text removes it. */
+	due?: string;
+	done?: boolean;
+}
+
+/** `notes/update`. The reply is a `PythonNote`. */
+export interface PythonUpdateNote {
+	id: string;
+	text: string;
+}
+
 /**
  * ## QRCode
  * 

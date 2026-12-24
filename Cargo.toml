@@ -2,7 +2,6 @@
 resolver = "3"
 members = [
     "apps/conundrum_dashboard/src-tauri",
-    "packages/python/conundrum_py",
     "packages/rust/wasm/conundrum_wasm",
     "packages/rust/conundrum",
     "packages/swift/conundrum_swift/",

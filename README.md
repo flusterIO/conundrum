@@ -24,7 +24,7 @@ The project aims to make knowledge useful to both people and software: documents
 | `packages/rust/wasm/conundrum_wasm`                        | WebAssembly bindings                                                       |
 | `packages/typescript`                                      | TypeScript API, web assets, and web components                             |
 | `packages/swift/conundrum_swift`                           | Swift bindings                                                             |
-| `packages/python/conundrum_py`                             | Python bindings                                                            |
+| `packages/python/conundrum_py`                             | Python API for the Fluster app                                             |
 | `apps/conundrum_dashboard`                                 | Tauri desktop dashboard                                                    |
 
 The workspace manifest is `cargo.toml` at the repository root.
