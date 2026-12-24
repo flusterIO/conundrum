@@ -191,7 +191,9 @@ impl XySeriesData {
         inputs
     }
 
-    /// The x values given with `x`: numbers when they all are, labels otherwise.
+    /// The x values given with `x`: numbers when they all are, labels otherwise. Text in the note stays
+    /// text, so `labels={["2022", "2023"]}` are labels. A column is always read as text, so it's numbers
+    /// when every value reads as one.
     fn given_x(&self, ctx: &PlotContext) -> Result<Option<XValues>, String> {
         let Some(input) = &self.x else {
             return Ok(None);
@@ -200,7 +202,12 @@ impl XySeriesData {
             return Err("`x` should be an array or a column. Write functions of x in `y`.".to_string());
         }
         let labels = ctx.labels("x", input)?;
-        if matches!(input, PlotInput::Numbers(_)) || labels.iter().all(|l| l.trim().parse::<f64>().is_ok()) {
+        let is_numbers = match input {
+            PlotInput::Numbers(_) => true,
+            PlotInput::Text(_) => false,
+            _ => labels.iter().all(|l| l.trim().parse::<f64>().is_ok()),
+        };
+        if is_numbers {
             Ok(Some(XValues::Numbers(ctx.numbers("x", input, &[])?)))
         } else {
             Ok(Some(XValues::Labels(labels)))

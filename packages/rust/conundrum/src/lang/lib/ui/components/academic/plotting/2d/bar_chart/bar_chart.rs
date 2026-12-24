@@ -11,7 +11,7 @@ use crate::{
                 plot_render::{render_plot_html, render_plot_markdown, render_plot_plain_text, render_plot_terminal},
                 plot_terminal::text_bars,
                 plotly_plot::{PlotFigure, PlotlyPlot},
-                xy_series::XySeriesData,
+                xy_series::{XValues, XySeriesData},
             },
             component_trait::ConundrumComponent,
         },
@@ -88,9 +88,13 @@ impl PlotlyPlot for BarChart {
 
     fn build_figure(&self, res: &ArcState) -> Result<PlotFigure, String> {
         let p = &self.props;
-        let traces: Vec<Value> = p.data
-                                  .resolve(res)?
-                                  .into_iter()
+        let series = p.data.resolve(res)?;
+        // Plotly would read labels like "2022" as numbers, and put them on a number line.
+        let numeric_labels = series.iter().any(|s| match &s.x {
+                                              XValues::Labels(l) => l.iter().all(|l| l.trim().parse::<f64>().is_ok()),
+                                              XValues::Numbers(_) => false,
+                                          });
+        let traces: Vec<Value> = series.into_iter()
                                   .map(|s| {
                                       let mut trace = if p.horizontal {
                                           json!({ "type": "bar", "orientation": "h", "y": s.x.to_json(), "x": s.y })
@@ -110,6 +114,9 @@ impl PlotlyPlot for BarChart {
         let category = if p.horizontal { "yaxis" } else { "xaxis" };
         let mut layout = json!({ "barmode": if p.stacked { "stack" } else { "group" }, "bargap": 0.2 });
         layout[category] = json!({ "showgrid": false });
+        if numeric_labels {
+            layout[category]["type"] = json!("category");
+        }
         Ok(PlotFigure { traces, layout })
     }
 
@@ -223,6 +230,16 @@ mod tests {
     fn draws_labeled_bars() {
         let html = render("<BarChart labels={[\"a\", \"b\"]} values={[2, 5]} stacked />\n");
         assert!(html.contains("&quot;bar&quot;") && html.contains("&quot;stack&quot;") && html.contains("&quot;a&quot;"), "{}", html);
+    }
+
+    #[test]
+    fn labels_that_look_like_numbers_stay_labels() {
+        let html = render("<BarChart labels={[\"2022\", \"2023\"]} values={[12, 15]} label=\"Lab\" values2={[5, 9]} label2=\"Field\" stacked />\n");
+        assert!(!html.contains("cdrm-plot-error"), "{}", html);
+        assert!(html.contains("[&quot;2022&quot;,&quot;2023&quot;]"), "{}", html);
+        assert!(html.contains("&quot;type&quot;:&quot;category&quot;"), "{}", html);
+        let html = render("<BarChart labels={[2022, 2023]} values={[12, 15]} />\n");
+        assert!(html.contains("[2022.0,2023.0]") && !html.contains("&quot;category&quot;"), "{}", html);
     }
 
     #[test]
