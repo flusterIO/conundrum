@@ -8,8 +8,8 @@ import { CONUNDRUM_LINK_ELEMENTS } from "./links/cdrm_links";
 import { ConundrumNetwork } from "./network/cdrm_network";
 
 export { ConundrumTable } from "./table/cdrm_table";
-export { ConundrumNetwork } from "./network/cdrm_network";
-export type { NetworkData, NetworkLink, NetworkNode } from "./network/network_data";
+export { ConundrumNetwork, NETWORK_GROUP_CLICK, type NetworkGroupClickDetail } from "./network/cdrm_network";
+export type { NetworkData, NetworkHubKind, NetworkLink, NetworkNode } from "./network/network_data";
 export {
     CDRMXPresentation,
     CONTROLS_ATTRIBUTE as CDRMX_CONTROLS_ATTRIBUTE,

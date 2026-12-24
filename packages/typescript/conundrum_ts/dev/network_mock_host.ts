@@ -4,6 +4,7 @@
  */
 import type {
     NetworkData,
+    NetworkHubKind,
     NetworkLink,
     NetworkStrategyName,
     RequestedStrategy,
@@ -47,6 +48,25 @@ const RELATED: Record<Exclude<NetworkStrategyName, "link">, (a: MockNote, b: Moc
     tag: (a, b) => shares(a.tags, b.tags),
 };
 
+/** Every note with a tag, topic or subject, linked to a hub for each one it has. */
+function buildHubs(kinds: NetworkHubKind[]): NetworkData {
+    const notes = new Map<string, NetworkData["nodes"][number]>();
+    const hubs = new Map<string, NetworkData["nodes"][number]>();
+    const links: NetworkLink[] = [];
+    for (const kind of kinds) {
+        for (const note of NOTES) {
+            const names = kind === "tag" ? (note.tags ?? []) : [note[kind]].filter((name) => name !== undefined);
+            for (const title of names) {
+                const id = `${kind}:${title}`;
+                hubs.set(id, { id, title, kind });
+                notes.set(note.id, { id: note.id, title: note.title });
+                links.push({ source: note.id, target: id, strategy: kind });
+            }
+        }
+    }
+    return { nodes: [...notes.values(), ...hubs.values()], links };
+}
+
 export function buildNetwork(originId: string, strategies: RequestedStrategy[]): NetworkData | null {
     const byId = new Map(NOTES.map((note) => [note.id, note]));
     const origin = byId.get(originId);
@@ -63,6 +83,8 @@ export function buildNetwork(originId: string, strategies: RequestedStrategy[]):
             ),
         };
     }
+    const kinds = strategies.filter((name): name is NetworkHubKind => ["tag", "topic", "subject"].includes(name));
+    if (!originId && kinds.length) return buildHubs(kinds);
     if (!origin) return null;
     const found = new Set([origin.id]);
     const links: NetworkLink[] = [];

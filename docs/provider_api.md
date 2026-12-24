@@ -201,7 +201,33 @@ notes that link to each other have two links, one each way. The links' `strategy
 answer. With one, it's the note to emphasize, and doesn't change which notes are in the answer. A
 library without notes is `200` with empty `nodes` and `links`, not a `404`.
 
-**Errors.** `404` when there's no such note, or when `note` is empty and the strategy isn't `all`.
+#### Every tag, topic or subject
+
+```text
+<base>network/?strategy=tag
+```
+
+With an empty `note`, `tag`, `topic` and `subject` ask for the whole library, joined through hubs.
+Each tag, topic or subject that a note has is a node of its own, with a `kind`, and every note links
+to those it has. Leave out notes that have none, tags that no note has, and `origin`.
+
+```json
+{
+  "nodes": [
+    { "id": "n1", "title": "Forces" },
+    { "id": "tag:core", "title": "core", "kind": "tag" }
+  ],
+  "links": [{ "source": "n1", "target": "tag:core", "strategy": "tag" }]
+}
+```
+
+`kind` is `tag`, `topic` or `subject`, and a hub's `title` is the name to show. Clicking a hub sends
+the window event `cdrm-network-group-click` with `{ kind, title }`, not the one for a note. The
+`Network` component always names a note for these strategies, so only a page of the host's own that
+writes the element itself asks for this.
+
+**Errors.** `404` when there's no such note, or when `note` is empty and the strategy isn't one of
+`all`, `tag`, `topic` and `subject`.
 `buildNetwork` in
 `packages/typescript/conundrum_ts/dev/network_mock_host.ts` is a small working example of a host.
 

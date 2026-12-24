@@ -4,6 +4,8 @@ import {
     depthsOf,
     gather,
     groupsOf,
+    hubColorsOf,
+    hubsOf,
     labelHeight,
     LARGE_LABEL,
     MAX_LABELS,
@@ -89,5 +91,30 @@ describe("a network of every note", () => {
         expect(node.vx).toBeLessThan(0);
         expect(node.vy).toBeGreaterThan(0);
         expect(node.vz).toBeCloseTo(0);
+    });
+});
+
+describe("hubs", () => {
+    const data: NetworkData = {
+        nodes: [
+            { id: "a", title: "A" },
+            { id: "b", title: "B" },
+            { id: "tag:small", title: "small", kind: "tag" },
+            { id: "tag:big", title: "big", kind: "tag" },
+        ],
+        links: [
+            { source: "a", target: "tag:small", strategy: "tag" },
+            { source: "a", target: "tag:big", strategy: "tag" },
+            { source: "b", target: "tag:big", strategy: "tag" },
+        ],
+    };
+
+    it("puts the hub with the most notes first", () => {
+        expect(hubsOf(data, neighborsOf(data)).map(({ title }) => title)).toEqual(["big", "small"]);
+    });
+
+    it("gives each hub a color, and a note its first hub's", () => {
+        const colors = hubColorsOf(data, neighborsOf(data));
+        expect(Object.fromEntries(colors)).toEqual({ "tag:big": 1, "tag:small": 2, a: 2, b: 1 });
     });
 });

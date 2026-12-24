@@ -16,10 +16,15 @@ export const STRATEGY_LABELS: Record<NetworkStrategyName, string> = {
     tag: "Tags",
 };
 
+/** What a hub can stand for: a tag, topic or subject that notes share. */
+export type NetworkHubKind = "tag" | "topic" | "subject";
+
 export interface NetworkNode {
     /** What the host opens when the note is clicked. Unique in the network. */
     id: string;
     title: string;
+    /** Set on a hub: not a note, but the tag, topic or subject joining the notes linked to it. */
+    kind?: NetworkHubKind;
 }
 
 export interface NetworkLink {
@@ -61,6 +66,8 @@ export function parseZoom(value: string | null): number {
 export const MAX_LABELS = 60;
 /** The height of a highlighted label. A note's dot is 8 across. */
 export const LARGE_LABEL = 6;
+/** The height of a hub's label, large enough to read from the far side of the network. */
+export const HUB_LABEL = 11;
 const SMALL_NETWORK = 10;
 const SMALL_NETWORK_LABEL = 4.5;
 const SMALLEST_LABEL = 2.75;
@@ -144,6 +151,22 @@ export function groupsOf(data: NetworkData, neighbors: Map<string, Set<string>>)
     }
     groups.sort((a, b) => b.size - a.size);
     return new Map(groups.flatMap((group, i) => [...group].map((id) => [id, i + 1] as const)));
+}
+
+/** The hubs, those joining the most notes first. */
+export function hubsOf(data: NetworkData, neighbors: Map<string, Set<string>>): NetworkNode[] {
+    const size = ({ id }: NetworkNode) => neighbors.get(id)?.size ?? 0;
+    return data.nodes.filter((node) => node.kind).sort((a, b) => size(b) - size(a));
+}
+
+/** Each hub has its own color, from 1, and each note has the color of the first hub it's linked to. */
+export function hubColorsOf(data: NetworkData, neighbors: Map<string, Set<string>>): Map<string, number> {
+    const indexes = new Map(hubsOf(data, neighbors).map(({ id }, i) => [id, i + 1] as const));
+    for (const { source, target } of data.links) {
+        const color = indexes.get(target);
+        if (color !== undefined && !indexes.has(source)) indexes.set(source, color);
+    }
+    return indexes;
 }
 
 interface MovingNode {

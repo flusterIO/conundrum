@@ -22,6 +22,8 @@ export {
     type CDRMXSlideChangeDetail,
     CDRMXSlide,
     ConundrumTable,
+    NETWORK_GROUP_CLICK,
+    type NetworkGroupClickDetail,
     defineConundrumWebComponents,
 } from "./web_components";
 import { defineConundrumWebComponents } from "./web_components";
