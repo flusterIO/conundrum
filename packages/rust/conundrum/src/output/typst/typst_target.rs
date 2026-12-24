@@ -56,7 +56,7 @@ use crate::{
 pub const TEMPLATE_PATH: &str = "/conundrum/conundrum.typ";
 
 /// Adds a problem to the note's warnings, which the export lists.
-fn warn(res: &ArcState, message: &str, details: &str) {
+pub(crate) fn warn(res: &ArcState, message: &str, details: &str) {
     let mut warning = ConundrumError::from_msg_and_details(message, details);
     warning.purpose = Some(ConundrumErrorPurpose::Warn);
     ParseState::report_warning(res, warning);
@@ -79,21 +79,7 @@ pub fn compile_typst_element(element: &ParsedElement, res: &ArcState) -> String 
 /// A first-level heading at the very start is the paper's title, not a section. The remaining
 /// headings move up so the highest is a section, whichever level the note starts at.
 pub fn compile_typst_document(elements: &[ParsedElement], res: &ArcState) -> ConundrumModalResult<String> {
-    let first = elements.iter().position(|e| !shows_nothing(e));
-    let title = first.and_then(|i| match &elements[i] {
-                         ParsedElement::Heading(h) if h.depth == 1 => Some((i, h)),
-                         _ => None,
-                     });
-    let (front_matter_title, mut depths) = {
-        let state = res.read_arc();
-        (state.data.front_matter.as_ref().and_then(|f| f.title.clone()),
-         state.data.toc.iter().map(|h| h.depth).collect::<Vec<u16>>())
-    };
-    if title.is_some() && !depths.is_empty() {
-        depths.remove(0);
-    }
-    res.write_arc().typst_top_heading = depths.into_iter().min().unwrap_or(1);
-
+    let (title, front_matter_title) = paper_title(elements, res);
     let title_markup = match title {
         Some((_, heading)) => {
             let mut markup = compile_elements(&heading.children.0, res)?;
@@ -112,7 +98,26 @@ pub fn compile_typst_document(elements: &[ParsedElement], res: &ArcState) -> Con
                compile_elements(body, res)?))
 }
 
-fn shows_nothing(element: &ParsedElement) -> bool {
+/// The heading that's the paper's title, with its place in the note, and the title in the front
+/// matter for a note without one. Also finds which level of heading is a section.
+pub(crate) fn paper_title<'a>(elements: &'a [ParsedElement],
+                              res: &ArcState)
+                              -> (Option<(usize, &'a MarkdownHeadingResult)>, Option<String>) {
+    let first = elements.iter().position(|e| !shows_nothing(e));
+    let title = first.and_then(|i| match &elements[i] {
+                         ParsedElement::Heading(h) if h.depth == 1 => Some((i, h)),
+                         _ => None,
+                     });
+    let mut state = res.write_arc();
+    let mut depths: Vec<u16> = state.data.toc.iter().map(|h| h.depth).collect();
+    if title.is_some() && !depths.is_empty() {
+        depths.remove(0);
+    }
+    state.paper_top_heading = depths.into_iter().min().unwrap_or(1);
+    (title, state.data.front_matter.as_ref().and_then(|f| f.title.clone()))
+}
+
+pub(crate) fn shows_nothing(element: &ParsedElement) -> bool {
     match element {
         ParsedElement::Text(s) | ParsedElement::EscapedStr(s) => s.trim().is_empty(),
         ParsedElement::Comment(_) | ParsedElement::Tag(_) | ParsedElement::FootnoteFooter(_) => true,
@@ -243,7 +248,7 @@ fn inline_math(latex: &str) -> String {
 }
 
 fn heading(heading: &MarkdownHeadingResult, res: ArcState) -> ConundrumModalResult<String> {
-    let top = res.read_arc().typst_top_heading.max(1);
+    let top = res.read_arc().paper_top_heading.max(1);
     let level = heading.depth.saturating_sub(top) + 1;
     let subtitle = match &heading.subtitle {
         Some(s) => Some(s.render(Arc::clone(&res))?),
@@ -343,42 +348,49 @@ fn markdown_table(t: &MarkdownTable, res: ArcState) -> ConundrumModalResult<Stri
                 .iter()
                 .map(|row| row.cells().iter().map(|c| cell(&c.data)).collect::<ConundrumModalResult<Vec<_>>>())
                 .collect::<ConundrumModalResult<Vec<_>>>()?;
-    let align = t.alignment
-                 .cells()
-                 .iter()
-                 .enumerate()
-                 .map(|(i, a)| match a {
-                     MarkdownTableAlignmentCell::Left => "left",
-                     MarkdownTableAlignmentCell::Right => "right",
-                     MarkdownTableAlignmentCell::Center => "center",
-                     MarkdownTableAlignmentCell::Default => {
-                         let numeric = t.rows.iter().all(|r| {
-                                                        r.cells()
-                                                         .get(i)
-                                                         .is_some_and(|c| matches!(c.data, TableCellData::Numeric(_)))
-                                                    });
-                         if numeric && !t.rows.is_empty() { "right" } else { "left" }
-                     }
-                 })
-                 .collect();
-    Ok(table(align, header, rows, None))
+    Ok(table(markdown_alignment(t), header, rows, None))
+}
+
+/// How each column lines up: as the note says, or numbers to the right.
+pub(crate) fn markdown_alignment(t: &MarkdownTable) -> Vec<&'static str> {
+    t.alignment
+     .cells()
+     .iter()
+     .enumerate()
+     .map(|(i, a)| match a {
+         MarkdownTableAlignmentCell::Left => "left",
+         MarkdownTableAlignmentCell::Right => "right",
+         MarkdownTableAlignmentCell::Center => "center",
+         MarkdownTableAlignmentCell::Default => {
+             let numeric = t.rows.iter().all(|r| {
+                                            r.cells()
+                                             .get(i)
+                                             .is_some_and(|c| matches!(c.data, TableCellData::Numeric(_)))
+                                        });
+             if numeric && !t.rows.is_empty() { "right" } else { "left" }
+         }
+     })
+     .collect()
+}
+
+pub(crate) fn data_alignment(header: Option<&Vec<String>>, rows: &[Vec<String>]) -> Vec<&'static str> {
+    let columns = header.map(Vec::len).or_else(|| rows.first().map(Vec::len)).unwrap_or(0);
+    (0..columns).map(|i| {
+                    let numeric = !rows.is_empty()
+                                  && rows.iter().all(|r| {
+                                                    r.get(i).is_some_and(|c| {
+                                                                c.is_empty() || c.parse::<f64>().is_ok()
+                                                            })
+                                                });
+                    if numeric { "right" } else { "left" }
+                })
+                .collect()
 }
 
 fn data_table(t: &TableComponent) -> String {
     let Some((header, rows)) = t.printed_rows() else { return String::new() };
-    let columns = header.as_ref().map(Vec::len).or_else(|| rows.first().map(Vec::len)).unwrap_or(0);
-    let align = (0..columns).map(|i| {
-                                let numeric = !rows.is_empty()
-                                              && rows.iter().all(|r| {
-                                                                r.get(i).is_some_and(|c| {
-                                                                            c.is_empty() || c.parse::<f64>().is_ok()
-                                                                        })
-                                                            });
-                                if numeric { "right" } else { "left" }
-                            })
-                            .collect();
     let escape = |row: Vec<String>| row.iter().map(|c| text(c)).collect::<Vec<String>>();
-    table(align,
+    table(data_alignment(header.as_ref(), &rows),
           header.map(escape).unwrap_or_default(),
           rows.into_iter().map(escape).collect(),
           t.caption.as_deref().map(text).as_deref())
@@ -621,7 +633,7 @@ fn kanban(embed: &crate::lang::lib::ui::components::academic::kanban::kanban_emb
 }
 
 /// The color as `#rrggbb`, when it doesn't depend on the app's theme.
-fn hex(color: &ConundrumColor) -> Option<String> {
+pub(crate) fn hex(color: &ConundrumColor) -> Option<String> {
     let description = match color {
         ConundrumColor::Css(_) => color.describe(),
         ConundrumColor::Emphasis(_) | ConundrumColor::CSSVariable(_) => return None,

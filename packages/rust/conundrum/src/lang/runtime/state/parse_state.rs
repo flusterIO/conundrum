@@ -140,6 +140,10 @@ pub enum ConundrumCompileTarget {
     #[strum(to_string = "typst", serialize = "typ", serialize = "pdf")]
     #[serde(rename = "typst")]
     Typst,
+    /// LaTeX with a few parts left for `output::latex::export` to fill in, such as its pictures.
+    #[strum(to_string = "latex", serialize = "tex")]
+    #[serde(rename = "latex")]
+    Latex,
 }
 
 impl ConundrumCompileTarget {
@@ -154,6 +158,7 @@ impl ConundrumCompileTarget {
             Self::MathModeSvg => "svg".to_string(),
             Self::Terminal => "txt".to_string(),
             Self::Typst => "typ".to_string(),
+            Self::Latex => "tex".to_string(),
         }
     }
 }
@@ -201,10 +206,10 @@ pub struct ParseState {
     /// that wrote it can't recurse forever.
     #[serde(skip)]
     pub terminal_markdown_depth: u8,
-    /// The highest heading level among the note's sections, for the Typst target, which prints it
-    /// as the first level.
+    /// The highest heading level among the note's sections, for the Typst and LaTeX targets, which
+    /// print it as the first level.
     #[serde(skip)]
-    pub typst_top_heading: u16,
+    pub paper_top_heading: u16,
     pub cdrmx: Option<CDRMXParseState>,
 }
 
@@ -230,7 +235,7 @@ impl Default for ParseState {
             terminal_graphics: None,
             terminal_width: None,
             terminal_markdown_depth: 0,
-            typst_top_heading: 1,
+            paper_top_heading: 1,
             highlight_assets: Arc::new(Mutex::new(HighlightingAssets::from_binary())),
             cdrmx: None,
         }
@@ -337,6 +342,7 @@ impl ParseState {
                 | ConundrumCompileTarget::PlainText
                 | ConundrumCompileTarget::Terminal
                 | ConundrumCompileTarget::Typst
+                | ConundrumCompileTarget::Latex
                 | ConundrumCompileTarget::Mdx
                 | ConundrumCompileTarget::Jsx
         )

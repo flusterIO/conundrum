@@ -106,7 +106,7 @@ pub struct PdfResult {
     pub warnings: Vec<String>,
 }
 
-/// A file of a [`TypstProject`].
+/// A file of a [`TypstProject`] or LaTeX project.
 #[derive(Debug, Clone)]
 #[cfg_attr(feature = "uniffi", derive(uniffi::Record))]
 pub struct TypstProjectFile {
@@ -210,6 +210,21 @@ fn typeset_paper(source: &str,
         }
     };
     Ok((paper, document, warnings))
+}
+
+/// A PDF of one drawing, as big as the drawing. `files` are the pictures it shows.
+pub(crate) fn draw(markup: &str, files: Vec<TypstFile>, font_size: f64) -> Result<Vec<u8>, String> {
+    let settings = PdfSettings { font_size,
+                                 ..Default::default() };
+    let source = format!("#import {}: *\n#set page(width: auto, height: auto, margin: 1pt)\n#set text(font: \"New Computer Modern\", size: {font_size}pt)\n{markup}",
+                         string(TEMPLATE_PATH));
+    let document = Paper::new(&source, files, "", None, settings, &mut Vec::new()).typeset(&source)?;
+    typst_pdf::pdf(&document, &Default::default()).map_err(|errors| messages(&errors))
+}
+
+/// Forgets the earlier work Typst no longer uses.
+pub(crate) fn forget_old_work() {
+    typst::comemo::evict(10);
 }
 
 fn messages(errors: &[typst::diag::SourceDiagnostic]) -> String {

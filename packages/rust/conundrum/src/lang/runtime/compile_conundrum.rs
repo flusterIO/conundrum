@@ -7,6 +7,7 @@ use crate::lang::runtime::traits::markdown_component_result::MarkdownComponentRe
 use crate::lang::runtime::traits::mdx_component_result::MdxComponentResult;
 use crate::lang::runtime::traits::plain_text_component_result::PlainTextComponentResult;
 use crate::lang::runtime::traits::terminal_component_result::TerminalComponentResult;
+use crate::output::latex::latex_target::compile_latex_element;
 use crate::output::typst::typst_target::compile_typst_element;
 use rayon::iter::{IntoParallelRefIterator, ParallelIterator};
 use std::sync::Arc;
@@ -23,6 +24,7 @@ pub fn compile_element(em: &ParsedElement, res: &ArcState) -> ConundrumModalResu
         ConundrumCompileTarget::Terminal => em.to_terminal(Arc::clone(res)),
         ConundrumCompileTarget::Mdx | ConundrumCompileTarget::Jsx => em.to_mdx_component(Arc::clone(res)),
         ConundrumCompileTarget::Typst => Ok(compile_typst_element(em, res)),
+        ConundrumCompileTarget::Latex => Ok(compile_latex_element(em, res)),
         // Math mode compiles a single expression elsewhere; for a document, use HTML.
         ConundrumCompileTarget::MathModeSvg => em.to_html_js_component(Arc::clone(res)),
     }
