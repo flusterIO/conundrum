@@ -55,6 +55,20 @@ fn html(content: &str) -> MdxParsingResult {
     compile_as(ConundrumCompileTarget::Html, content)
 }
 
+/// What the reader sees: the page without its tags, which split highlighted code into pieces.
+fn shown_text(result: &MdxParsingResult) -> String {
+    let mut in_tag = false;
+    let text: String = result.content
+                             .chars()
+                             .filter(|c| {
+                                 let shown = !in_tag && *c != '<';
+                                 in_tag = if in_tag { *c != '>' } else { *c == '<' };
+                                 shown
+                             })
+                             .collect();
+    text.replace("&quot;", "\"").replace("&#34;", "\"")
+}
+
 fn details(result: &MdxParsingResult) -> String {
     result.warnings.iter().filter_map(|w| w.details.clone()).collect::<Vec<_>>().join("\n")
 }
@@ -91,16 +105,16 @@ fn every_text_target_has_the_content() {
 #[test]
 fn data_is_json_with_the_notes_variables() {
     let result = html("<Logic>\nlet speeds = [1, 2.5];\n</Logic>\n\n<Template id=\"data\" data={#{ runs: speeds, name: \"cork\" }} />\n");
-    let content = result.content.replace("&quot;", "\"").replace("&#34;", "\"");
+    let content = shown_text(&result);
     assert!(content.contains(r#"{"name":"cork","runs":[1,2.5]}"#), "{}", content);
-    let without = html("<Template id=\"data\" />\n").content;
+    let without = shown_text(&html("<Template id=\"data\" />\n"));
     assert!(without.contains("{}"), "{}", without);
 }
 
 #[test]
 fn a_table_is_a_list_of_its_rows() {
     let result = html("<Logic>\nimport \"table\" as table;\nlet t = table::from_csv(\"name,speed\\nsteel,9.8\\ncork,\");\n</Logic>\n\n<Template id=\"data\" data={#{ rows: t }} />\n");
-    let content = result.content.replace("&quot;", "\"").replace("&#34;", "\"");
+    let content = shown_text(&result);
     assert!(content.contains(r#"{"rows":[{"name":"steel","speed":9.8},{"name":"cork","speed":null}]}"#),
             "{}\n{:?}",
             content,

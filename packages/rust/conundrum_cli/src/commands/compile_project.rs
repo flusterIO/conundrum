@@ -12,23 +12,23 @@ pub async fn compile_directory(config: &ProjectConfig) -> ConundrumCliResult<()>
 
 #[cfg(test)]
 mod tests {
-    use conundrum_config::traits::config_file::ConfigFile;
-
-    use crate::utils::get_workspace_root_duplicate::get_workspace_root;
-
     use super::*;
 
     #[tokio::test]
     async fn compiles_directory() {
-        let root = get_workspace_root();
-        let input_path = std::path::Path::new(&root).join("apps")
-                                                    .join("website")
-                                                    .join("cdrm_config.json")
-                                                    .to_str()
-                                                    .expect("Compiles path properly")
-                                                    .to_string();
-        let config =
-            ProjectConfig::read(&Some(input_path)).expect("Compiles website directory without throwing an error.");
+        let project = tempfile::tempdir().expect("Makes a folder");
+        let (notes, output) = (project.path().join("cdrm"), project.path().join("notes.json"));
+        std::fs::create_dir(&notes).expect("Makes the notes folder");
+        std::fs::write(notes.join("drag.cdrm"), "---\ntitle: Drag on a cork\n---\n\n# Drag\n").expect("Writes a note");
+        // Not `ProjectConfig::read`, which moves the whole process, and every other test, to its folder.
+        let config = serde_json::json!({
+            "name": "Test",
+            "build_target": "next",
+            "source": { "input": notes, "output": { "path": output, "format": "html" } },
+            "blog": { "storage": "json" },
+        });
+        let config: ProjectConfig = serde_json::from_value(config).expect("Reads the config");
         compile_directory(&config).await.expect("Parses directory without throwing an error.");
+        assert!(std::fs::read_to_string(&output).expect("Writes the notes").contains("Drag on a cork"));
     }
 }
