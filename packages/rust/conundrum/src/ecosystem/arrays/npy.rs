@@ -4,7 +4,10 @@
 use nalgebra::Complex;
 use ndarray::{Array, IxDyn, ShapeBuilder};
 
-use crate::ecosystem::arrays::nd_array::{NdArray, Values, check_size, count};
+use crate::{
+    ecosystem::arrays::nd_array::{NdArray, Values, check_size, count},
+    parsers::conundrum::rhai::rhai_value_format::format_float,
+};
 
 const MAGIC: &[u8] = b"\x93NUMPY";
 /// NumPy's own limit.
@@ -188,6 +191,71 @@ pub fn read_npy(bytes: &[u8]) -> Result<NdArray, String> {
         Values::Real(shaped(&header, numbers(data, header.kind, header.size, header.big_endian))?)
     };
     NdArray::new(values)
+}
+
+/// One value as text, exactly: whole numbers aren't rounded.
+fn shown(value: &[u8], header: &NpyHeader) -> String {
+    let float = |bytes: &[u8], size: usize| {
+        let number = numbers(bytes, Kind::Float, size, header.big_endian)[0];
+        // 0.1 in 32 bits is 0.1, not 0.1000000015.
+        let short = if size == 4 { (number as f32).to_string().parse().unwrap_or(number) } else { number };
+        format_float(short)
+    };
+    macro_rules! whole {
+        ($type:ty) => {
+            if header.big_endian { <$type>::from_be_bytes(first(value)) } else { <$type>::from_le_bytes(first(value)) }.to_string()
+        };
+    }
+    match (header.kind, header.size) {
+        (Kind::Bool, _) => (value[0] != 0).to_string(),
+        (Kind::Int, 1) => whole!(i8),
+        (Kind::Int, 2) => whole!(i16),
+        (Kind::Int, 4) => whole!(i32),
+        (Kind::Int, _) => whole!(i64),
+        (Kind::Uint, 1) => whole!(u8),
+        (Kind::Uint, 2) => whole!(u16),
+        (Kind::Uint, 4) => whole!(u32),
+        (Kind::Uint, _) => whole!(u64),
+        (Kind::Float, size) => float(value, size),
+        (Kind::Complex, size) => {
+            let (real, imaginary) = value.split_at(size / 2);
+            let imaginary = float(imaginary, size / 2);
+            match imaginary.strip_prefix('-') {
+                Some(size_only) => format!("{} - {}i", float(real, size / 2), size_only),
+                None => format!("{} + {}i", float(real, size / 2), imaginary),
+            }
+        }
+    }
+}
+
+/// The header, and the corner of the file's first two-dimensional slice as text.
+pub fn read_corner(bytes: &[u8], rows: usize, columns: usize) -> Result<(NpyHeader, Vec<Vec<String>>), String> {
+    let header = read_header(bytes)?;
+    if count(&header.shape) == Some(0) {
+        return Ok((header, Vec::new()));
+    }
+    let sides = header.shape.len();
+    let side = |from_end: usize| if sides >= from_end { header.shape[sides - from_end] } else { 1 };
+    // How far apart, in values, neighbors along an axis are.
+    let step = |from_end: usize| -> usize {
+        if sides < from_end {
+            0
+        } else if header.fortran {
+            header.shape[..sides - from_end].iter().product()
+        } else {
+            header.shape[sides - from_end + 1..].iter().product()
+        }
+    };
+    let (down, across) = (step(2), step(1));
+    let corner = (0..side(2).min(rows)).map(|row| {
+                                           (0..side(1).min(columns)).map(|column| {
+                                                                        let at = header.offset + (row * down + column * across) * header.size;
+                                                                        shown(&bytes[at..at + header.size], &header)
+                                                                    })
+                                                                    .collect()
+                                       })
+                                       .collect();
+    Ok((header, corner))
 }
 
 /// The values in the file's shape, stored row by row whichever way the file has them.

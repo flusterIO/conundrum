@@ -11,6 +11,7 @@ pub mod glue;
 pub mod server;
 pub mod theme;
 pub mod kanban;
+mod library_cache;
 pub mod modules;
 pub mod python_api;
 pub mod templates;

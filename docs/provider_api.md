@@ -19,7 +19,7 @@ Conundrum 0.1.14 plus `Paper` does. Fluster is the only host so far. Undecided p
 | | URL route | Compile-time route |
 | --- | --- | --- |
 | Who asks | The page, when it loads | The compiler, while it compiles |
-| The host implements | A URL handler for its asset URLs | The `DatasetProvider` and `TemplateProvider` traits |
+| The host implements | A URL handler for its asset URLs | The `DatasetProvider`, `ArrayProvider` and `TemplateProvider` traits |
 | Used for | Everything the browser can show or fetch itself | Data the compiler must read to write the HTML |
 | Used by | `Image`, `Audio`, `Video`, `Model`, `Table`, `Paper`, `PDF` | The plots, `Table` in text formats, and `Template` |
 
@@ -51,6 +51,7 @@ except `A–Z a–z 0–9 - . _ ~ /`. A `/` stays as it is, so a reference can b
 | `model` | `Model` | Id | USDZ (`model/vnd.usdz+zip`) |
 | `model-thumbnail` | `Model` | Id | A picture of it |
 | `dataset` | `Table` and the plots | Id | CSV or TSV |
+| `array` | `array("…")` in plots and `Logic` | Id | Nothing: only the compiler asks for it. See [Arrays](#arrays) |
 | `paper` | `Paper` | `<note>/<page>` | An image of the page. See [Paper](#paper) |
 | `pdf-image` | `PDF` | `<pdf>/<page>` | An image of the page, never the PDF. See [PDF pages](#pdf-pages) |
 | `network` | `Network` | `<note>`, or nothing for every note | JSON, the notes related to it. See [Network](#network) |
@@ -283,6 +284,22 @@ The host installs one with `set_dataset_provider`, once, at launch. Setting anot
   host's main thread, which may itself be waiting for the compile.
 - **Caching:** results are cached by name until the host reports a change.
   `DatasetSource::version` must change whenever the contents do.
+
+### Arrays
+
+`ArrayProvider` (`ecosystem/arrays/array_provider.rs`) answers `array("heat-grid")`:
+
+```rust
+pub trait ArrayProvider: Send + Sync {
+    fn array(&self, url: String) -> Result<Option<ArraySource>, ArrayProviderError>;
+}
+```
+
+The host installs one with `set_array_provider`, under the same rules about threads and panics.
+
+- **`ArraySource::bytes`** is a NumPy `.npy` file, of numbers only.
+- **Caching:** arrays are cached by name. Call `invalidate_array` when one is saved, renamed or deleted.
+- **Checking a file:** `inspect_array` gives its type, its shape and a corner of its values.
 
 ### Templates
 

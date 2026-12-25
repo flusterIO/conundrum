@@ -1,11 +1,15 @@
 //! Makes the CSV and TSV files next to a note available to it as datasets, by file name:
-//! `results.csv` is `data="results"`.
+//! `results.csv` is `data="results"`. NumPy's `.npy` files work the same way: `grid.npy` is
+//! `array("grid")`.
 
 use std::path::Path;
 
-use conundrum_lang::ecosystem::datasets::{dataset::Dataset, dataset_registry::register_dataset};
+use conundrum_lang::ecosystem::{
+    arrays::array_registry::register_array,
+    datasets::{dataset::Dataset, dataset_registry::register_dataset},
+};
 
-/// Registers every `.csv` and `.tsv` file in the note's folder. Files that can't be read are
+/// Registers every `.csv`, `.tsv` and `.npy` file in the note's folder. Files that can't be read are
 /// skipped with a warning.
 pub fn register_datasets_near(note: &Path) {
     if let Some(dir) = note.parent() {
@@ -13,7 +17,7 @@ pub fn register_datasets_near(note: &Path) {
     }
 }
 
-/// Registers every `.csv` and `.tsv` file in `dir`, and in its subfolders when `recursive`
+/// Registers every `.csv`, `.tsv` and `.npy` file in `dir`, and in its subfolders when `recursive`
 /// (skipping hidden folders and `node_modules`), for compiling a whole project.
 pub fn register_datasets_in(dir: &Path, recursive: bool) {
     let Ok(entries) = std::fs::read_dir(dir) else { return };
@@ -29,6 +33,10 @@ pub fn register_datasets_in(dir: &Path, recursive: bool) {
         let delimiter = match path.extension().and_then(|e| e.to_str()).map(|e| e.to_lowercase()).as_deref() {
             Some("csv") => b',',
             Some("tsv") => b'\t',
+            Some("npy") => {
+                register_array_file(&path);
+                continue;
+            }
             _ => continue,
         };
         let Some(name) = path.file_stem().and_then(|s| s.to_str()) else { continue };
@@ -39,5 +47,14 @@ pub fn register_datasets_in(dir: &Path, recursive: bool) {
             Ok(dataset) => register_dataset(dataset),
             Err(e) => log::warn!("Skipping {}: {}", path.display(), e),
         }
+    }
+}
+
+fn register_array_file(path: &Path) {
+    let Some(name) = path.file_stem().and_then(|s| s.to_str()) else { return };
+    let registered = std::fs::read(path).map_err(|e| e.to_string())
+                                        .and_then(|bytes| register_array(name.to_string(), bytes).map_err(|e| e.to_string()));
+    if let Err(e) = registered {
+        log::warn!("Skipping {}: {}", path.display(), e);
     }
 }

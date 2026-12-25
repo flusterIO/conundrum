@@ -12,14 +12,17 @@
 //! across a slow call would stall every other render.
 
 use std::{
-    collections::{HashMap, hash_map::DefaultHasher},
-    hash::{Hash, Hasher},
+    hash::{DefaultHasher, Hash, Hasher},
     sync::{Arc, LazyLock},
 };
 
+#[cfg(test)]
 use parking_lot::Mutex;
 
-use crate::ecosystem::datasets::dataset::{Dataset, DatasetError};
+use crate::ecosystem::{
+    datasets::dataset::{Dataset, DatasetError},
+    library_cache::{Found, LibraryCache},
+};
 
 /// How much memory cached datasets may take.
 pub const DATASET_CACHE_BUDGET_BYTES: usize = 64 * 1024 * 1024;
@@ -30,91 +33,8 @@ pub struct RegisteredDataset {
     pub fingerprint: u64,
 }
 
-struct CachedDataset {
-    dataset: Arc<RegisteredDataset>,
-    bytes: usize,
-    last_used: u64,
-}
-
-/// A fetch from the provider that others asking for the same dataset wait on.
-#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
-struct Flight {
-    generation: u64,
-    result: Mutex<Option<Option<Arc<RegisteredDataset>>>>,
-    done: parking_lot::Condvar,
-}
-
-#[cfg_attr(target_arch = "wasm32", allow(dead_code))]
-impl Flight {
-    fn wait(&self) -> Option<Arc<RegisteredDataset>> {
-        let mut result = self.result.lock();
-        while result.is_none() {
-            self.done.wait(&mut result);
-        }
-        result.clone().flatten()
-    }
-
-    fn finish(&self, value: Option<Arc<RegisteredDataset>>) {
-        *self.result.lock() = Some(value);
-        self.done.notify_all();
-    }
-}
-
-struct Registry {
-    pinned: HashMap<String, Arc<RegisteredDataset>>,
-    cached: HashMap<String, CachedDataset>,
-    cached_bytes: usize,
-    budget: usize,
-    clock: u64,
-    generations: HashMap<String, u64>,
-    in_flight: HashMap<String, Arc<Flight>>,
-}
-
-impl Registry {
-    fn generation(&self, key: &str) -> u64 {
-        self.generations.get(key).copied().unwrap_or(0)
-    }
-
-    fn remove_cached(&mut self, key: &str) {
-        if let Some(old) = self.cached.remove(key) {
-            self.cached_bytes -= old.bytes;
-        }
-    }
-
-    #[cfg_attr(target_arch = "wasm32", allow(dead_code))]
-    fn insert_cached(&mut self, key: String, dataset: Arc<RegisteredDataset>) {
-        let bytes = dataset.dataset.estimated_bytes();
-        self.remove_cached(&key);
-        if bytes > self.budget {
-            return;
-        }
-        while self.cached_bytes + bytes > self.budget {
-            let Some(oldest) = self.cached.iter().min_by_key(|(_, c)| c.last_used).map(|(k, _)| k.clone()) else {
-                break;
-            };
-            self.remove_cached(&oldest);
-        }
-        self.clock += 1;
-        self.cached_bytes += bytes;
-        self.cached.insert(key, CachedDataset { dataset,
-                                                bytes,
-                                                last_used: self.clock });
-    }
-}
-
-static REGISTRY: LazyLock<Mutex<Registry>> = LazyLock::new(|| {
-    Mutex::new(Registry { pinned: HashMap::new(),
-                          cached: HashMap::new(),
-                          cached_bytes: 0,
-                          budget: DATASET_CACHE_BUDGET_BYTES,
-                          clock: 0,
-                          generations: HashMap::new(),
-                          in_flight: HashMap::new() })
-});
-
-fn key(name: &str) -> String {
-    name.trim().to_lowercase()
-}
+static REGISTRY: LazyLock<LibraryCache<Arc<RegisteredDataset>>> =
+    LazyLock::new(|| LibraryCache::new(DATASET_CACHE_BUDGET_BYTES, |d| d.dataset.estimated_bytes()));
 
 fn fingerprint_of(dataset: &Dataset) -> u64 {
     let mut hasher = DefaultHasher::new();
@@ -129,9 +49,10 @@ fn fingerprint_of(dataset: &Dataset) -> u64 {
 #[cfg_attr(feature = "uniffi", uniffi::export)]
 pub fn register_dataset(dataset: Dataset) {
     let fingerprint = fingerprint_of(&dataset);
-    REGISTRY.lock().pinned.insert(key(&dataset.name),
-                                  Arc::new(RegisteredDataset { dataset,
-                                                               fingerprint }));
+    let name = dataset.name.clone();
+    REGISTRY.pin(&name,
+                 Arc::new(RegisteredDataset { dataset,
+                                              fingerprint }));
 }
 
 /// Reads CSV text (with a header row) and registers it under `name`.
@@ -145,28 +66,20 @@ pub fn register_dataset_csv(name: String, csv: String) -> Result<(), DatasetErro
 /// render.
 #[cfg_attr(feature = "uniffi", uniffi::export)]
 pub fn remove_dataset(name: String) {
-    REGISTRY.lock().pinned.remove(&key(&name));
+    REGISTRY.unpin(&name);
 }
 
 /// Drops a dataset from the cache because the host changed or removed it, so the next render asks
 /// the provider again. A fetch already under way when this is called isn't cached.
 #[cfg_attr(feature = "uniffi", uniffi::export)]
 pub fn invalidate_dataset(name: String) {
-    let key = key(&name);
-    let mut registry = REGISTRY.lock();
-    registry.remove_cached(&key);
-    *registry.generations.entry(key).or_insert(0) += 1;
+    REGISTRY.invalidate(&name);
 }
 
 /// The names of every registered or cached dataset.
 #[cfg_attr(feature = "uniffi", uniffi::export)]
 pub fn registered_dataset_names() -> Vec<String> {
-    let registry = REGISTRY.lock();
-    let mut names: Vec<String> = registry.pinned
-                                         .values()
-                                         .chain(registry.cached.values().map(|c| &c.dataset))
-                                         .map(|d| d.dataset.name.clone())
-                                         .collect();
+    let mut names: Vec<String> = REGISTRY.values().iter().map(|d| d.dataset.name.clone()).collect();
     names.sort();
     names.dedup();
     names
@@ -175,58 +88,23 @@ pub fn registered_dataset_names() -> Vec<String> {
 /// A dataset by name, ignoring case: a registered one, else a cached one, else (with a `url` and
 /// a provider) the host's, which is then cached.
 pub fn get_dataset(name: &str, url: Option<&str>) -> Option<Arc<RegisteredDataset>> {
-    let key = key(name);
-    #[cfg(not(target_arch = "wasm32"))]
-    let provider = crate::ecosystem::datasets::dataset_provider::current_provider();
-    let (flight, generation): (Arc<Flight>, u64) = {
-        let mut registry = REGISTRY.lock();
-        if let Some(pinned) = registry.pinned.get(&key) {
-            return Some(pinned.clone());
-        }
-        registry.clock += 1;
-        let now = registry.clock;
-        if let Some(cached) = registry.cached.get_mut(&key) {
-            cached.last_used = now;
-            return Some(cached.dataset.clone());
-        }
-        #[cfg(target_arch = "wasm32")]
-        {
-            let _ = url;
-            return None;
-        }
-        #[cfg(not(target_arch = "wasm32"))]
-        {
-            url?;
-            provider.as_ref()?;
-            let generation = registry.generation(&key);
-            if let Some(flight) = registry.in_flight.get(&key).filter(|f| f.generation == generation).cloned() {
-                drop(registry);
-                return flight.wait();
-            }
-            let flight = Arc::new(Flight { generation,
-                                           result: Mutex::new(None),
-                                           done: parking_lot::Condvar::new() });
-            registry.in_flight.insert(key.clone(), flight.clone());
-            (flight, generation)
-        }
-    };
-    #[cfg(not(target_arch = "wasm32"))]
-    {
-        let fetched = fetch_off_the_render_threads(provider?, name, url?);
-        {
-            let mut registry = REGISTRY.lock();
-            if registry.in_flight.get(&key).is_some_and(|f| Arc::ptr_eq(f, &flight)) {
-                registry.in_flight.remove(&key);
-            }
-            if let Some(dataset) = &fetched {
-                if registry.generation(&key) == generation {
-                    registry.insert_cached(key, dataset.clone());
-                }
-            }
-        }
-        flight.finish(fetched.clone());
-        fetched
-    }
+    REGISTRY.get(name, fetching(name, url)).unwrap_or_else(|problem| {
+                                               log::warn!("{}", problem);
+                                               None
+                                           })
+}
+
+#[cfg(target_arch = "wasm32")]
+fn fetching(_: &str, _: Option<&str>) -> Option<fn() -> Found<Arc<RegisteredDataset>>> {
+    None
+}
+
+/// How to get a dataset from the host, when it has a library and a provider.
+#[cfg(not(target_arch = "wasm32"))]
+fn fetching(name: &str, url: Option<&str>) -> Option<impl FnOnce() -> Found<Arc<RegisteredDataset>> + Send + 'static> {
+    let provider = crate::ecosystem::datasets::dataset_provider::current_provider()?;
+    let (name, url) = (name.to_string(), url?.to_string());
+    Some(move || Ok(fetch(provider, &name, &url)))
 }
 
 /// The dataset a component in this note names. With a host asset library
@@ -254,30 +132,6 @@ pub(crate) fn missing_dataset_text(has_library: bool, name: &str) -> String {
         format!("There's no dataset named `{}`. Add `{}.csv` next to the note, or import it in Fluster.", name, name)
     } else {
         format!("There's no dataset named `{}`. Datasets: {}.", name, known.join(", "))
-    }
-}
-
-/// Fetches on a thread of its own and waits for it. Renders run on rayon threads, and a rayon
-/// thread that waits for another pool (Polars parses on its own) runs queued render jobs in the
-/// meantime. One of those can be a plot waiting for this very fetch, nested on this thread's
-/// stack, so the fetch could never finish. A plain thread waiting on a join runs nothing else.
-#[cfg(not(target_arch = "wasm32"))]
-fn fetch_off_the_render_threads(provider: Arc<dyn crate::ecosystem::datasets::dataset_provider::DatasetProvider>,
-                                name: &str,
-                                url: &str)
-                                -> Option<Arc<RegisteredDataset>> {
-    let (name_owned, url_owned) = (name.to_string(), url.to_string());
-    let spawned = std::thread::Builder::new().name("conundrum-dataset-fetch".to_string())
-                                             .spawn(move || fetch(provider, &name_owned, &url_owned));
-    match spawned {
-        Ok(handle) => handle.join().unwrap_or_else(|_| {
-                                       log::warn!("Reading the dataset `{}` failed unexpectedly.", name);
-                                       None
-                                   }),
-        Err(error) => {
-            log::warn!("Couldn't start reading the dataset `{}`: {}", name, error);
-            None
-        }
     }
 }
 
@@ -315,16 +169,12 @@ pub(crate) static DATASET_TEST_LOCK: Mutex<()> = Mutex::new(());
 
 #[cfg(test)]
 pub(crate) fn reset_cache_for_tests() {
-    let mut registry = REGISTRY.lock();
-    registry.cached.clear();
-    registry.cached_bytes = 0;
-    registry.budget = DATASET_CACHE_BUDGET_BYTES;
-    registry.in_flight.clear();
+    REGISTRY.reset(DATASET_CACHE_BUDGET_BYTES);
 }
 
 #[cfg(test)]
 pub(crate) fn set_dataset_cache_budget_for_tests(bytes: usize) {
-    REGISTRY.lock().budget = bytes;
+    REGISTRY.set_budget(bytes);
 }
 
 #[cfg(test)]

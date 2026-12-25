@@ -98,14 +98,17 @@ impl NdArray {
                          })
     }
 
-    /// Roughly how much memory it takes, beyond what the array cache already counts.
+    /// How much memory its values take.
+    pub fn memory(&self) -> usize {
+        match &self.values {
+            Values::Real(v) => v.len() * 8,
+            Values::Complex(v) => v.len() * 16,
+        }
+    }
+
+    /// Roughly how much memory it takes beyond what the array cache already counts.
     pub fn bytes(&self) -> usize {
-        const HANDLE: usize = 64;
-        let each = match &self.values {
-            Values::Real(_) => 8,
-            Values::Complex(_) => 16,
-        };
-        if self.from_library { HANDLE } else { HANDLE + self.len() * each }
+        64 + if self.from_library { 0 } else { self.memory() }
     }
 }
 
