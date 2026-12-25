@@ -150,3 +150,37 @@ pub struct PythonImage {
     pub width: Option<u32>,
     pub height: Option<u32>,
 }
+
+/// `arrays/save`. Replaces the array with this name, if there is one. The reply is a `PythonArrayInfo`.
+#[typeshare]
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct PythonSaveArray {
+    pub name: String,
+    /// A NumPy .npy file, in base64.
+    pub data: String,
+}
+
+/// `arrays/get`. The reply is a `PythonArray`.
+#[typeshare]
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct PythonGetArray {
+    pub name: String,
+}
+
+#[typeshare]
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct PythonArrayInfo {
+    /// What notes use it by.
+    pub name: String,
+    /// NumPy's name for the type of its values, such as `float64`.
+    pub dtype: String,
+    pub shape: Vec<u32>,
+}
+
+#[typeshare]
+#[derive(Debug, Serialize, Deserialize, Clone)]
+pub struct PythonArray {
+    pub name: String,
+    /// A NumPy .npy file, in base64.
+    pub data: String,
+}

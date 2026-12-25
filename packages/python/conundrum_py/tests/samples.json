@@ -101,6 +101,29 @@
       "height": 1
     }
   },
+  "arrays/save": {
+    "request": {
+      "name": "heat-grid",
+      "data": "k05VTVBZAQB2AHsnZGVzY3InOiAnPGY4JywgJ2ZvcnRyYW5fb3JkZXInOiBGYWxzZSwgJ3NoYXBlJzogKDIsIDIpLCB9ICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIAoAAAAAAADwPwAAAAAAAABAAAAAAAAACEAAAAAAAAAQQA=="
+    },
+    "reply": {
+      "name": "heat-grid",
+      "dtype": "float64",
+      "shape": [
+        2,
+        2
+      ]
+    }
+  },
+  "arrays/get": {
+    "request": {
+      "name": "heat-grid"
+    },
+    "reply": {
+      "name": "heat-grid",
+      "data": "k05VTVBZAQB2AHsnZGVzY3InOiAnPGY4JywgJ2ZvcnRyYW5fb3JkZXInOiBGYWxzZSwgJ3NoYXBlJzogKDIsIDIpLCB9ICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgIAoAAAAAAADwPwAAAAAAAABAAAAAAAAACEAAAAAAAAAQQA=="
+    }
+  },
   "flashcards/create": {
     "request": {
       "label": "Entropy",

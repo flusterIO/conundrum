@@ -8,6 +8,24 @@ from pydantic import BaseModel, Field
 from typing import List, Optional
 
 
+class PythonArray(BaseModel):
+    name: str
+    data: str
+    """
+    A NumPy .npy file, in base64.
+    """
+
+class PythonArrayInfo(BaseModel):
+    name: str
+    """
+    What notes use it by.
+    """
+    dtype: str
+    """
+    NumPy's name for the type of its values, such as `float64`.
+    """
+    shape: List[int]
+
 class PythonCreateFlashcard(BaseModel):
     """
     `flashcards/create`. The reply is a `PythonFlashcard`.
@@ -128,6 +146,12 @@ class PythonFlashcard(BaseModel):
 class PythonFlashcards(BaseModel):
     cards: List[PythonFlashcard]
 
+class PythonGetArray(BaseModel):
+    """
+    `arrays/get`. The reply is a `PythonArray`.
+    """
+    name: str
+
 class PythonGetNote(BaseModel):
     """
     `notes/get`. The reply is a `PythonNote`.
@@ -221,6 +245,16 @@ class PythonRenderTemplate(BaseModel):
     data: str
     """
     What to fill it in with: a JSON object, as text.
+    """
+
+class PythonSaveArray(BaseModel):
+    """
+    `arrays/save`. Replaces the array with this name, if there is one. The reply is a `PythonArrayInfo`.
+    """
+    name: str
+    data: str
+    """
+    A NumPy .npy file, in base64.
     """
 
 class PythonSaveImage(BaseModel):
