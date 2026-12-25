@@ -65,7 +65,45 @@ pub fn array_reference() -> &'static [ReferenceItem] {
 
 const ARRAY: &[ReferenceItem] =
     &[function("array(name)", "An array you saved to Fluster, like `array(\"heat-grid\")`. Or make one from lists: `array([[1, 2], [3, 4]])`."),
-      property("NDArray", "shape", "How long each side is, like `[100, 100]`.")];
+      property("NDArray", "shape", "How long each side is, like `[100, 100]`."),
+      property("NDArray", "ndim", "How many dimensions it has."),
+      property("NDArray", "size", "How many values it has."),
+      method("NDArray", "row(index)", "A row of a 2D array, counting from 0."),
+      method("NDArray", "column(index)", "A column of a 2D array, counting from 0."),
+      method("NDArray", "take(axis, index)", "One item along any axis: `a.take(2, 0)` is the first item along the third axis."),
+      method("NDArray", "slice(axis, start, end)", "Part of any axis, up to but not including `end`."),
+      method("NDArray", "reshape(shape)", "The same values in another shape: `a.reshape([20, 50])`. One side can be -1, for whatever fits."),
+      method("NDArray", "transpose()", "The axes in reverse order: rows become columns."),
+      method("NDArray", "flatten()", "One long list of values, still an array."),
+      method("NDArray", "to_list()", "Ordinary nested lists."),
+      method("NDArray", "real()", "The real part of complex numbers."),
+      method("NDArray", "imag()", "The imaginary part of complex numbers."),
+      method("NDArray", "conj()", "Complex numbers with the sign of their imaginary part changed."),
+      function("sum(values, axis)", "Everything added up. For an array, `a.sum(0)` adds along one axis."),
+      function("mean(values, axis)", "The average. For an array, `a.mean(0)` averages along one axis."),
+      function("min(values, axis)", "The smallest value. For an array, `a.min(0)` looks along one axis."),
+      function("max(values, axis)", "The largest value. For an array, `a.max(0)` looks along one axis."),
+      function("std(values, axis)", "The standard deviation, which says how spread out the values are. For an array, `a.std(0)` works along one axis."),
+      function("cumsum(values)", "The running total of a list, or of an array with one dimension."),
+      function("sin(x)", "The sine of an angle in radians, or of every value in a list or array."),
+      function("cos(x)", "The cosine of an angle in radians, or of every value in a list or array."),
+      function("tan(x)", "The tangent of an angle in radians, or of every value in a list or array."),
+      function("asin(x)", "The angle, in radians, whose sine is `x`. Also works on every value in a list or array."),
+      function("acos(x)", "The angle, in radians, whose cosine is `x`. Also works on every value in a list or array."),
+      function("atan(x)", "The angle, in radians, whose tangent is `x`. Also works on every value in a list or array."),
+      function("atan2(y, x)", "The angle, in radians, from the x axis to the point `(x, y)`. Also works on lists and arrays."),
+      function("sinh(x)", "The hyperbolic sine of a number, or of every value in a list or array."),
+      function("cosh(x)", "The hyperbolic cosine of a number, or of every value in a list or array."),
+      function("tanh(x)", "The hyperbolic tangent of a number, or of every value in a list or array."),
+      function("exp(x)", "e to the power `x`, for a number or every value in a list or array."),
+      function("ln(x)", "The natural logarithm of a number, or of every value in a list or array."),
+      function("log(x)", "The base 10 logarithm of a number, or of every value in a list or array."),
+      function("sqrt(x)", "The square root of a number, or of every value in a list or array."),
+      function("abs(x)", "The size of a number without its sign, or of every value in a list or array."),
+      function("sign(x)", "1 for a number above zero and -1 for one below, or the same for every value in a list or array."),
+      function("floor(x)", "The whole number at or below `x`, or the same for every value in a list or array."),
+      function("ceiling(x)", "The whole number at or above `x`, or the same for every value in a list or array."),
+      function("round(x, places)", "The nearest whole number, or rounded to some decimal places: `round(3.14159, 2)` is 3.14. Also works on lists and arrays.")];
 
 const SYMBOLIC: &[ReferenceItem] =
     &[function("rational(numerator, denominator)", "An exact fraction: `rational(1, 3)` is 1/3, not 0.333. Also reads text, like `rational(\"0.1\")`."),
@@ -218,7 +256,7 @@ const RELATIVISTIC_PHYSICS: &[ReferenceItem] =
       function("orbit_precession(mass, semi_major_axis, eccentricity)", "How far an orbit turns each time around, in radians.")];
 
 const LINEAR_ALGEBRA: &[ReferenceItem] =
-    &[function("matrix(rows)", "A matrix from a list of rows: `matrix([[1, 2], [3, 4]])`."),
+    &[function("matrix(rows)", "A matrix from a list of rows, like `matrix([[1, 2], [3, 4]])`, or from a 2D array."),
       function("vector(values)", "A vector, which is a matrix with one column."),
       function("identity(n)", "The identity matrix with `n` rows."),
       function("zeros(rows, columns)", "A matrix of zeros."),

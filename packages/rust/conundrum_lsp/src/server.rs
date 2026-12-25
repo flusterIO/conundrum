@@ -511,7 +511,7 @@ mod tests {
         let names = offered("a.cdrm", "<Logic>\nlet a = arr|\n</Logic>\n", None).await;
         assert!(has(&names, "array"), "{names:?}");
         let names = offered("a.cdrm", "<Logic>\nlet a = array(\"x\");\na.sh|\n</Logic>\n", None).await;
-        assert!(has(&names, "shape"), "{names:?}");
+        assert!(has(&names, "shape") && has(&names, "reshape"), "{names:?}");
     }
 
     /// Everything described is registered, so nothing described is a mistake.
@@ -526,6 +526,20 @@ mod tests {
                 _ => registered.iter().any(|f| f.name == item.name()),
             };
             assert!(found, "{}", item.name());
+        }
+    }
+
+    /// And everything that works on an array is described.
+    #[test]
+    fn every_array_function_is_described() {
+        let described: Vec<&str> = array_reference().iter().map(|item| item.name()).collect();
+        let signatures = rhai_engine().gen_fn_signatures(false);
+        let on_arrays: Vec<&String> = signatures.iter().filter(|s| s.contains("NDArray") || s.contains("NdArray")).collect();
+        assert!(on_arrays.len() > 30, "{on_arrays:?}");
+        for signature in on_arrays {
+            let name = signature.split('(').next().unwrap_or_default().trim_start_matches("fn ").trim_start_matches("get$").trim();
+            let named = name.chars().all(|c| c.is_ascii_alphanumeric() || c == '_') && !["to_string", "to_debug"].contains(&name);
+            assert!(!named || described.contains(&name), "`{name}` isn't in the reference: {signature}");
         }
     }
 

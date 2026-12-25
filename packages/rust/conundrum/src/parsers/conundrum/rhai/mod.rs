@@ -3,6 +3,7 @@
 //! share and value formatting. See `docs/ai_notes/rhai_logic_and_plots.md` and
 //! `docs/ai_notes/plotting.md`.
 mod array_functions;
+mod array_math;
 #[cfg(test)]
 mod array_tests;
 pub mod logic_cell;

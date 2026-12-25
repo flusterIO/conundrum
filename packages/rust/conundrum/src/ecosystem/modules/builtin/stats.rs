@@ -26,6 +26,9 @@ fn number(value: &Dynamic) -> Option<f64> {
 
 /// The numbers given, with gaps where they're missing.
 fn with_gaps(value: &Dynamic) -> Outcome<Vec<Option<f64>>> {
+    if let Some(array) = value.read_lock::<crate::ecosystem::arrays::nd_array::NdArray>() {
+        return Ok(array.list().or_else(fail)?.into_iter().map(|v| (!v.is_nan()).then_some(v)).collect());
+    }
     #[cfg(not(target_arch = "wasm32"))]
     if let Some(column) = value.read_lock::<super::table::TableColumn>() {
         return column.numbers().or_else(fail);

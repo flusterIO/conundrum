@@ -1,13 +1,16 @@
 //! `array(…)`: the n-dimensional arrays of the host's library, and ones made from lists.
 
+use std::ops::{Range, RangeInclusive};
+
 use nalgebra::Complex;
-use ndarray::{Array as Grid, ArcArray, Axis, IxDyn};
+use ndarray::{Array as Grid, ArcArray, Axis, IxDyn, Slice};
 use rhai::{Array, Dynamic, Engine, EvalAltResult, FuncRegistration, INT, Map, NativeCallContext};
 
+use super::array_math::{self, axis_of, in_shape, reshape};
 use crate::{
     ecosystem::{
         arrays::nd_array::{NdArray, Values},
-        modules::module_session::array_in,
+        modules::{builtin::linear_algebra::Matrix, module_session::array_in},
     },
     parsers::conundrum::rhai::rhai_value_format::{format_dynamic, format_float},
 };
@@ -35,9 +38,95 @@ pub(super) fn register(engine: &mut Engine) {
                                   .register_into_engine(engine, |context: NativeCallContext, name: &str| array_in(&context, name).or_else(fail));
     engine.register_fn("array", |list: Array| from_list(&list));
     engine.register_get("shape", |a: &mut NdArray| -> Array { a.shape().iter().map(|side| Dynamic::from_int(*side as INT)).collect() });
-    engine.register_indexer_get(|a: &mut NdArray, index: INT| item(a, 0, index));
+    engine.register_get("ndim", |a: &mut NdArray| a.shape().len() as INT);
+    engine.register_get("size", |a: &mut NdArray| a.len() as INT);
+    conversions(engine);
+    picking(engine);
+    array_math::register(engine);
     engine.register_fn("to_string", |a: &mut NdArray| a.to_string());
     engine.register_fn("to_debug", |a: &mut NdArray| a.to_string());
+}
+
+fn conversions(engine: &mut Engine) {
+    engine.register_fn("array", |a: NdArray| a);
+    // A vector is a matrix with one column, and a list of numbers here.
+    engine.register_fn("array", |m: Matrix| {
+              let shape = if m.0.ncols() == 1 { vec![m.0.nrows()] } else { vec![m.0.nrows(), m.0.ncols()] };
+              let values = m.0.row_iter().flat_map(|row| row.iter().copied().collect::<Vec<_>>()).collect();
+              NdArray::new(Values::Real(shaped(&shape, values)?)).or_else(fail)
+          });
+    #[cfg(not(target_arch = "wasm32"))]
+    engine.register_fn("array", |column: crate::ecosystem::modules::builtin::table::TableColumn| {
+              let values: Vec<f64> = column.numbers().or_else(fail)?.into_iter().map(|v| v.unwrap_or(f64::NAN)).collect();
+              NdArray::new(Values::Real(shaped(&[values.len()], values)?)).or_else(fail)
+          });
+    engine.register_fn("to_list", |a: NdArray| to_list(&a));
+}
+
+/// Taking parts of an array. All of them share its memory.
+fn picking(engine: &mut Engine) {
+    engine.register_indexer_get(|a: &mut NdArray, index: INT| item(a, 0, index));
+    engine.register_indexer_get(|a: &mut NdArray, range: Range<INT>| part(a, 0, range.start, range.end));
+    engine.register_indexer_get(|a: &mut NdArray, range: RangeInclusive<INT>| {
+              // Up to and including -1 is everything.
+              let end = if *range.end() == -1 { INT::MAX } else { range.end().saturating_add(1) };
+              part(a, 0, *range.start(), end)
+          });
+    engine.register_indexer_set(|_: &mut NdArray, _: INT, _: Dynamic| -> Outcome<()> {
+              fail("An array's values can't be changed one at a time. Use a list for that, or calculate a new array from this one.")
+          });
+    engine.register_fn("take", |a: NdArray, axis: INT, index: INT| item(&a, axis_of(&a, axis)?, index));
+    engine.register_fn("slice", |a: NdArray, axis: INT, start: INT, end: INT| part(&a, axis_of(&a, axis)?, start, end));
+    engine.register_fn("row", |a: NdArray, index: INT| item(grid(&a, "row")?, 0, index));
+    engine.register_fn("column", |a: NdArray, index: INT| item(grid(&a, "column")?, 1, index));
+    engine.register_fn("reshape", |a: NdArray, sides: Array| reshape(&a, &sides));
+    engine.register_fn("flatten", |a: NdArray| in_shape(&a, &[a.len()]));
+    engine.register_fn("transpose", |a: NdArray| a.sharing(either!(a.values(), v => v.clone().reversed_axes())));
+}
+
+fn grid<'a>(a: &'a NdArray, work: &str) -> Outcome<&'a NdArray> {
+    match a.shape().len() {
+        2 => Ok(a),
+        _ => fail(format!("`{work}` needs 2 dimensions, and this is a {a}.")),
+    }
+}
+
+/// Part of an axis, up to but not including `end`. As in NumPy, ends past the edge stop there.
+fn part(a: &NdArray, axis: usize, start: INT, end: INT) -> Outcome<NdArray> {
+    let Some(length) = a.shape().get(axis).map(|length| *length as INT) else {
+        return fail(format!("This is a {a}, so it has no axis {axis}."));
+    };
+    let place = |at: INT| if at < 0 { (at + length).max(0) } else { at.min(length) } as isize;
+    let (start, end) = (place(start), place(end));
+    let slice = Slice::new(start, Some(end.max(start)), 1);
+    Ok(a.sharing(either!(a.values(), v => {
+                     let mut part = v.clone();
+                     part.slice_axis_inplace(Axis(axis), slice);
+                     part
+                 })))
+}
+
+/// Ordinary nested lists.
+fn to_list(a: &NdArray) -> Outcome<Dynamic> {
+    /// Rhai's limit, which counts the lists inside a list too.
+    const MOST: usize = 100_000;
+    let items = a.shape().iter().scan(1usize, |items, side| {
+                                    *items = items.saturating_mul(*side);
+                                    Some(*items)
+                                });
+    if items.fold(0usize, |all, items| all.saturating_add(items)) > MOST {
+        return fail(format!("This is a {a}, and lists can have 100,000 items. Take a part of it first, like `a[0..10]`."));
+    }
+    fn nested(shape: &[usize], values: &mut impl Iterator<Item = Dynamic>) -> Dynamic {
+        match shape {
+            [] => values.next().unwrap_or(Dynamic::UNIT),
+            [side, rest @ ..] => (0..*side).map(|_| nested(rest, values)).collect::<Array>().into(),
+        }
+    }
+    Ok(match a.values() {
+           Values::Real(v) => nested(a.shape(), &mut v.iter().map(|v| Dynamic::from_float(*v))),
+           Values::Complex(v) => nested(a.shape(), &mut v.iter().map(|v| complex(*v))),
+       })
 }
 
 /// A complex number, as `eigen` gives them.

@@ -83,6 +83,15 @@ impl NdArray {
         }
     }
 
+    /// The values of an array with one dimension.
+    pub fn list(&self) -> Result<Vec<f64>, String> {
+        let values = self.real()?;
+        match self.shape().len() {
+            1 => Ok(values.iter().copied().collect()),
+            _ => Err(format!("This needs a list of numbers, not a {self}. Pick a row or column, or add `.flatten()`.")),
+        }
+    }
+
     /// Changes whenever the shape or any value does. Worked out once.
     pub fn fingerprint(&self) -> u64 {
         *self.fingerprint.get_or_init(|| {

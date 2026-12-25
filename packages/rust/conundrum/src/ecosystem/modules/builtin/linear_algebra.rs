@@ -6,7 +6,7 @@
 use nalgebra::{DMatrix, linalg::{Cholesky, SVD, SymmetricEigen}};
 use rhai::{Array, Dynamic, EvalAltResult, FLOAT, FnNamespace, FuncRegistration, INT, Map, Module, Position, Shared};
 
-use crate::parsers::conundrum::rhai::rhai_value_format::format_float;
+use crate::{ecosystem::arrays::nd_array::NdArray, parsers::conundrum::rhai::rhai_value_format::format_float};
 
 type Outcome<T> = Result<T, Box<EvalAltResult>>;
 
@@ -47,6 +47,9 @@ fn numbers(value: &Dynamic) -> Outcome<Vec<f64>> {
     #[cfg(not(target_arch = "wasm32"))]
     if let Some(column) = value.read_lock::<super::table::TableColumn>() {
         return column.complete_numbers().or_else(fail);
+    }
+    if let Some(array) = value.read_lock::<NdArray>() {
+        return array.list().or_else(fail);
     }
     let Some(list) = value.read_lock::<Array>() else {
         return fail(format!("This needs a list of numbers, not {}.", value.type_name()));
@@ -308,6 +311,17 @@ pub(crate) fn module() -> Shared<Module> {
     m.set_id("linear_algebra");
     m.set_custom_type::<Matrix>("Matrix");
     m.set_native_fn("matrix", |rows: Array| matrix(&rows));
+    m.set_native_fn("matrix", |a: NdArray| {
+         let values = a.real().or_else(fail)?;
+         match *a.shape() {
+             [rows, columns] => {
+                 size(rows as INT, columns as INT)?;
+                 Ok(Matrix(DMatrix::from_row_iterator(rows, columns, values.iter().copied())))
+             }
+             [_] => fail("A matrix needs 2 dimensions, and this array has one. Use `vector`, or `.reshape([rows, columns])`."),
+             _ => fail(format!("A matrix needs 2 dimensions, and this is a {a}. Pick part of it, like `a[0]`.")),
+         }
+     });
     m.set_native_fn("vector", |values: Dynamic| vector(&values));
     m.set_native_fn("identity", |n: INT| size(n, n).map(|(r, c)| Matrix(DMatrix::identity(r, c))));
     m.set_native_fn("zeros", |r: INT, c: INT| size(r, c).map(|(r, c)| Matrix(DMatrix::zeros(r, c))));
