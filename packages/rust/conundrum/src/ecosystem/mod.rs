@@ -1,3 +1,4 @@
+pub mod arrays;
 pub mod dataframe;
 pub mod datasets;
 pub mod db;
