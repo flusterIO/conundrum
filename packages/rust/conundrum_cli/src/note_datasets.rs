@@ -12,9 +12,12 @@ use conundrum_lang::ecosystem::{
 /// Registers every `.csv`, `.tsv` and `.npy` file in the note's folder. Files that can't be read are
 /// skipped with a warning.
 pub fn register_datasets_near(note: &Path) {
-    if let Some(dir) = note.parent() {
-        register_datasets_in(dir, false);
-    }
+    register_datasets_in(folder_of(note), false);
+}
+
+/// A bare file name's parent is an empty path, which can't be read as a folder.
+fn folder_of(note: &Path) -> &Path {
+    note.parent().filter(|dir| !dir.as_os_str().is_empty()).unwrap_or(Path::new("."))
 }
 
 /// Registers every `.csv`, `.tsv` and `.npy` file in `dir`, and in its subfolders when `recursive`
@@ -56,5 +59,16 @@ fn register_array_file(path: &Path) {
                                         .and_then(|bytes| register_array(name.to_string(), bytes).map_err(|e| e.to_string()));
     if let Err(e) = registered {
         log::warn!("Skipping {}: {}", path.display(), e);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_bare_file_name_is_in_the_current_folder() {
+        assert_eq!(folder_of(Path::new("note.cdrm")), Path::new("."));
+        assert_eq!(folder_of(Path::new("notes/note.cdrm")), Path::new("notes"));
     }
 }
