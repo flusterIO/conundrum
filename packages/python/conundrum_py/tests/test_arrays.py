@@ -12,6 +12,7 @@ import polars as pl
 import pytest
 
 import conundrum_py as fluster
+from conundrum_py import _npy
 from conundrum_py import _connection, _convert, _npy
 from conftest import SAMPLES
 
@@ -197,3 +198,10 @@ def test_result_can_be_changed(app):
     array = fluster.get_array("heat-grid")
     array[0] = 1
     assert array.tolist() == [[1, 1], [3, 4]]
+
+
+def test_a_huge_empty_shape_is_refused_without_numpy():
+    header = "{'descr': '<f8', 'fortran_order': False, 'shape': (1000000000000, 0), }"
+    damaged = b"\x93NUMPY\x01\x00" + len(header).to_bytes(2, "little") + header.encode()
+    with pytest.raises(ValueError):
+        _npy.load(damaged)

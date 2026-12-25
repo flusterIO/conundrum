@@ -8,7 +8,7 @@ use rhai::Dynamic;
 use crate::{
     ecosystem::arrays::{
         nd_array::{NdArray, Values},
-        array_registry::{invalidate_array, test_support::with_arrays},
+        array_registry::{ARRAY_CACHE_BUDGET_BYTES, invalidate_array, test_support::{set_budget, with_arrays}},
         npy::tests::made,
     },
     lang::runtime::state::ui_params::UIParams,
@@ -135,6 +135,25 @@ fn a_saved_array_doesnt_fill_the_cache() {
         let runs = cache.runs.load(Ordering::Relaxed);
         note(&cache, &blocks);
         assert_eq!(cache.runs.load(Ordering::Relaxed), runs);
+    });
+}
+
+/// Otherwise each version of an array that's saved again and again stays in memory.
+#[test]
+fn a_changed_or_dropped_array_isnt_held_by_old_results() {
+    with_arrays(&["cube", "float64"], |_| {
+        let cache = StateCache::shared();
+        let keep = |name: &str| note(&cache, &[&format!("let held = array(\"{name}\"); 1")]);
+        keep("cube");
+        assert!(cache.reads_array("cube"));
+        invalidate_array("Cube".to_string());
+        assert!(!cache.reads_array("cube"));
+
+        keep("cube");
+        set_budget(200); // Its 192 bytes fit, but nothing beside it.
+        keep("float64");
+        assert!(cache.reads_array("float64") && !cache.reads_array("cube"));
+        set_budget(ARRAY_CACHE_BUDGET_BYTES);
     });
 }
 

@@ -68,28 +68,33 @@ impl<V> Entries<V> {
         }
     }
 
-    fn insert_cached(&mut self, key: String, value: V, bytes: usize) {
+    /// Gives the names of what was dropped to make room.
+    fn insert_cached(&mut self, key: String, value: V, bytes: usize) -> Vec<String> {
+        let mut dropped = Vec::new();
         self.remove_cached(&key);
         if bytes > self.budget {
-            return;
+            return dropped;
         }
         while self.cached_bytes + bytes > self.budget {
             let Some(oldest) = self.cached.iter().min_by_key(|(_, c)| c.last_used).map(|(k, _)| k.clone()) else {
                 break;
             };
             self.remove_cached(&oldest);
+            dropped.push(oldest);
         }
         self.clock += 1;
         self.cached_bytes += bytes;
         self.cached.insert(key, Cached { value,
                                          bytes,
                                          last_used: self.clock });
+        dropped
     }
 }
 
 pub(crate) struct LibraryCache<V> {
     entries: Mutex<Entries<V>>,
     size: fn(&V) -> usize,
+    on_drop: fn(&str),
 }
 
 fn key(name: &str) -> String {
@@ -97,8 +102,9 @@ fn key(name: &str) -> String {
 }
 
 impl<V: Clone + Send + 'static> LibraryCache<V> {
-    /// `size` says roughly how much memory something takes.
-    pub fn new(budget: usize, size: fn(&V) -> usize) -> LibraryCache<V> {
+    /// `size` says roughly how much memory something takes. `on_drop` is called with the name, in
+    /// lowercase, of anything that was changed or dropped, while no lock is held.
+    pub fn new(budget: usize, size: fn(&V) -> usize, on_drop: fn(&str)) -> LibraryCache<V> {
         LibraryCache { entries: Mutex::new(Entries { pinned: HashMap::new(),
                                                      cached: HashMap::new(),
                                                      cached_bytes: 0,
@@ -106,11 +112,13 @@ impl<V: Clone + Send + 'static> LibraryCache<V> {
                                                      clock: 0,
                                                      generations: HashMap::new(),
                                                      in_flight: HashMap::new() }),
-                       size }
+                       size,
+                       on_drop }
     }
 
     pub fn pin(&self, name: &str, value: V) {
         self.entries.lock().pinned.insert(key(name), value);
+        (self.on_drop)(&key(name));
     }
 
     pub fn unpin(&self, name: &str) {
@@ -121,9 +129,12 @@ impl<V: Clone + Send + 'static> LibraryCache<V> {
     /// this is called isn't kept.
     pub fn invalidate(&self, name: &str) {
         let key = key(name);
-        let mut entries = self.entries.lock();
-        entries.remove_cached(&key);
-        *entries.generations.entry(key).or_insert(0) += 1;
+        {
+            let mut entries = self.entries.lock();
+            entries.remove_cached(&key);
+            *entries.generations.entry(key.clone()).or_insert(0) += 1;
+        }
+        (self.on_drop)(&key);
     }
 
     /// Everything pinned or cached.
@@ -160,6 +171,7 @@ impl<V: Clone + Send + 'static> LibraryCache<V> {
             (flight, generation, fetch)
         };
         let found = off_the_render_threads(name, fetch);
+        let mut dropped = Vec::new();
         {
             let mut entries = self.entries.lock();
             if entries.in_flight.get(&key).is_some_and(|f| Arc::ptr_eq(f, &flight)) {
@@ -168,11 +180,12 @@ impl<V: Clone + Send + 'static> LibraryCache<V> {
             if let Ok(Some(value)) = &found {
                 if entries.generation(&key) == generation {
                     let bytes = (self.size)(value);
-                    entries.insert_cached(key, value.clone(), bytes);
+                    dropped = entries.insert_cached(key, value.clone(), bytes);
                 }
             }
         }
         flight.finish(found.clone());
+        dropped.iter().for_each(|name| (self.on_drop)(name));
         found
     }
 

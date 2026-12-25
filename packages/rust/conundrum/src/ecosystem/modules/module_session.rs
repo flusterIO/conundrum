@@ -40,6 +40,11 @@ impl Reads {
     pub fn iter(&self) -> impl Iterator<Item = (&String, &Version)> {
         self.0.iter()
     }
+
+    /// Whether an array was read, ignoring case.
+    pub fn has_array(&self, name: &str) -> bool {
+        self.0.keys().filter_map(|read| read.strip_prefix(ARRAY)).any(|read| read.to_lowercase() == name.to_lowercase())
+    }
 }
 
 /// How an import turned out.

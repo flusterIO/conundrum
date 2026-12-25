@@ -104,6 +104,12 @@ pub fn clear_logic_cache() {
     *SHARED.entries.lock() = Entries::default();
 }
 
+/// Forgets the results that read an array the array cache no longer holds. They'd keep it in memory,
+/// where nothing counts it.
+pub(crate) fn forget_array(name: &str) {
+    SHARED.forget_array(name);
+}
+
 impl StateCache {
     pub fn new(budget: usize) -> StateCache {
         StateCache { entries: Mutex::new(Entries::default()),
@@ -114,6 +120,23 @@ impl StateCache {
     /// The cache every note uses.
     pub fn shared() -> Arc<StateCache> {
         Arc::clone(&SHARED)
+    }
+
+    fn forget_array(&self, name: &str) {
+        let mut entries = self.entries.lock();
+        let Entries { by_key, bytes, .. } = &mut *entries;
+        by_key.retain(|_, entry| {
+                  let keeps = !entry.result.reads.has_array(name);
+                  if !keeps {
+                      *bytes -= entry.bytes;
+                  }
+                  keeps
+              });
+    }
+
+    #[cfg(test)]
+    pub(super) fn reads_array(&self, name: &str) -> bool {
+        self.entries.lock().by_key.values().any(|entry| entry.result.reads.has_array(name))
     }
 
     pub(super) fn count_run(&self) {

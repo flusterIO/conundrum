@@ -6,16 +6,20 @@ use std::sync::LazyLock;
 use serde::{Deserialize, Serialize};
 use thiserror::Error;
 
-use crate::ecosystem::{
-    arrays::{nd_array::NdArray, npy::read_npy},
-    library_cache::{Found, LibraryCache},
+use crate::{
+    ecosystem::{
+        arrays::{nd_array::NdArray, npy::read_npy},
+        library_cache::{Found, LibraryCache},
+    },
+    parsers::conundrum::rhai::logic_state::forget_array,
 };
 
-/// How much memory cached arrays may take. One array of the largest size a note can use fits.
+/// How much memory cached arrays may take. The largest array of ordinary numbers a
+/// note can use fits. Complex ones take twice as much, so the largest of those are read each time.
 pub const ARRAY_CACHE_BUDGET_BYTES: usize = 256 * 1024 * 1024;
 
 static ARRAYS: LazyLock<LibraryCache<NdArray>> =
-    LazyLock::new(|| LibraryCache::new(ARRAY_CACHE_BUDGET_BYTES, |a| a.memory()));
+    LazyLock::new(|| LibraryCache::new(ARRAY_CACHE_BUDGET_BYTES, |a| a.memory(), forget_array));
 
 #[derive(Debug, Error, Serialize, Deserialize, Clone, PartialEq)]
 #[cfg_attr(feature = "uniffi", derive(uniffi::Error))]
@@ -59,8 +63,16 @@ fn fetching(name: &str, url: Option<&str>) -> Option<impl FnOnce() -> Found<NdAr
     let (name, url) = (name.to_string(), url?.to_string());
     Some(move || {
         let source = provider.array(url).map_err(|error| format!("The array `{name}` couldn't be read: {error}"))?;
-        source.map(|source| read_npy(&source.bytes).map(NdArray::in_library)).transpose()
+        source.map(|source| kept(&source.bytes, ARRAY_CACHE_BUDGET_BYTES)).transpose()
     })
+}
+
+/// Reads an array for a cache with this budget. One that's too large for it isn't kept there, so
+/// whatever else keeps it has to count it.
+#[cfg(not(target_arch = "wasm32"))]
+fn kept(bytes: &[u8], budget: usize) -> Result<NdArray, String> {
+    let array = read_npy(bytes)?;
+    Ok(if array.memory() <= budget { array.in_library() } else { array })
 }
 
 /// What a note shows when the array it names isn't there.
@@ -125,6 +137,10 @@ pub(crate) mod test_support {
 
     static ONE_AT_A_TIME: Mutex<()> = Mutex::new(());
 
+    pub(crate) fn set_budget(bytes: usize) {
+        ARRAYS.set_budget(bytes);
+    }
+
     /// Runs `body` with a host that has these fixtures, under their own names, and an empty cache.
     pub(crate) fn with_arrays(fixtures: &[&str], body: impl FnOnce(&FakeArrays)) {
         let _guard = ONE_AT_A_TIME.lock();
@@ -153,6 +169,7 @@ mod tests {
         with_arrays(&["cube"], |host| {
             assert_eq!(get("cube").unwrap().shape(), [2, 3, 4]);
             assert_eq!(get("cube").unwrap().bytes(), 64);
+            assert_eq!(kept(&fixture("cube"), 100).unwrap().bytes(), 64 + 192);
             assert_eq!(host.calls(), 1);
             assert!(get("nothing").is_none());
             assert!(get_array("cube-2", None).unwrap().is_none());

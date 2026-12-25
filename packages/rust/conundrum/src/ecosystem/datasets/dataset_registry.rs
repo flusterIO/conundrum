@@ -34,7 +34,7 @@ pub struct RegisteredDataset {
 }
 
 static REGISTRY: LazyLock<LibraryCache<Arc<RegisteredDataset>>> =
-    LazyLock::new(|| LibraryCache::new(DATASET_CACHE_BUDGET_BYTES, |d| d.dataset.estimated_bytes()));
+    LazyLock::new(|| LibraryCache::new(DATASET_CACHE_BUDGET_BYTES, |d| d.dataset.estimated_bytes(), |_| {}));
 
 fn fingerprint_of(dataset: &Dataset) -> u64 {
     let mut hasher = DefaultHasher::new();

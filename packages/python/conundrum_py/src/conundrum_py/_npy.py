@@ -93,6 +93,9 @@ def _load(data: bytes) -> Any:
     if not isinstance(descr, str) or descr[1:] not in _CODES:
         raise ValueError(f"This file holds something other than numbers ({descr}).")
     code, count = _CODES[descr[1:]], math.prod(shape)
+    # An array without values can still have a side of a trillion.
+    if not count and math.prod(filter(None, shape)) > 32_000_000:
+        raise ValueError("This isn't a .npy file that can be read.")
     order = ">" if descr[0] == ">" else "<"
     numbers: Any = struct.unpack(f"{order}{count * len(code)}{code[0]}", data[start + length :])
     if len(code) == 2:

@@ -54,7 +54,7 @@ grid = fluster.get_array("heat-grid")  # the same shape, type and values, in any
 Use it by name in your notes. Plots draw it, and Logic blocks calculate with it:
 
 ```mdx
-<ContourPlot z={array("heat-grid")} />
+<SurfacePlot z={array("heat-grid")} />
 ```
 
 Arrays can have any number of dimensions, and hold whole numbers, decimals, complex numbers or true

@@ -136,15 +136,22 @@ impl std::fmt::Display for NdArray {
 
 /// How many values a shape holds, or `None` if that's too many to count.
 pub fn count(shape: &[usize]) -> Option<usize> {
-    if shape.contains(&0) {
-        return Some(0);
-    }
-    shape.iter().try_fold(1usize, |total, side| total.checked_mul(*side))
+    let extent = extent(shape)?;
+    Some(if shape.contains(&0) { 0 } else { extent })
+}
+
+/// Its sides multiplied, leaving out the empty ones. An array without values can still have a side of
+/// a trillion, and working along that side would take as long as if it had them.
+pub fn extent(shape: &[usize]) -> Option<usize> {
+    shape.iter()
+         .filter(|side| **side > 0)
+         .try_fold(1usize, |total, side| total.checked_mul(*side))
+         .filter(|extent| isize::try_from(*extent).is_ok())
 }
 
 /// Refuses a shape with more values than a note can use.
 pub fn check_size(shape: &[usize]) -> Result<(), String> {
-    match count(shape) {
+    match extent(shape) {
         Some(n) if n <= MAX_VALUES => Ok(()),
         _ => Err(format!("A {} array is too large to use in a note, which can take 32 million values. Save a smaller part of it.",
                          shown_shape(shape))),

@@ -339,7 +339,8 @@ pub(crate) mod tests {
     #[test]
     fn refuses_damaged_files() {
         let good = fixture("float64");
-        let too_large = ["(1000000000000,)", "(4294967296, 4294967296, 16)", "(99999999999999999999999,)"]
+        let too_large = ["(1000000000000,)", "(4294967296, 4294967296, 16)", "(99999999999999999999999,)",
+                         "(18446744073709551615, 0)", "(1099511627776, 1099511627776, 0)", "(1000000000000, 0)"]
             .map(|shape| file(&format!("{{'descr': '<f8', 'fortran_order': False, 'shape': {shape}, }}"), &[0; 64]));
         let odd = ["", "{}", "{'descr': '<f8'}", "{'descr': [('a', '<f8')], 'fortran_order': False, 'shape': (1,), }",
                    "{'descr': '<U4', 'fortran_order': False, 'shape': (1,), }", "{'descr': '<f8', 'fortran_order': False, 'shape': (-1,), }"]

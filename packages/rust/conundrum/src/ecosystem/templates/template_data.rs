@@ -6,7 +6,7 @@ use rhai::Dynamic;
 use serde_json::{Map, Number, Value};
 
 use crate::{
-    ecosystem::arrays::nd_array::NdArray,
+    ecosystem::arrays::nd_array::{NdArray, extent},
     lang::elements::parsed_elements::ParsedElement,
     parsers::conundrum::{
         logic::{
@@ -106,7 +106,7 @@ fn from_array(array: &NdArray) -> Value {
         }
     }
     match array.real() {
-        Ok(numbers) if array.len() <= MOST => nested(array.shape(), &mut numbers.iter().copied()),
+        Ok(numbers) if extent(array.shape()).is_some_and(|n| n <= MOST) => nested(array.shape(), &mut numbers.iter().copied()),
         _ => Value::String(array.to_string()),
     }
 }
