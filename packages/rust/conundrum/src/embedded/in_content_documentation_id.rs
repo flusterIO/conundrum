@@ -85,6 +85,11 @@ pub enum InContentDocumentationId {
     #[serde(rename = "Math")]
     #[strum(to_string = "Math")]
     Math,
+    /// Arrays saved from Python or a `.npy` file, in plots and `Logic` blocks. Written in
+    /// `conundrum_docgen/templates/docs/embedded/in_content/n-dimensional-array.cdrm`.
+    #[serde(rename = "NDimensionalArray")]
+    #[strum(to_string = "NDimensionalArray")]
+    NDimensionalArray,
     /// Recording audio into a note in the Fluster apps: marked moments, playback and transcripts.
     /// Written in `conundrum_docgen/templates/docs/embedded/in_content/audio.cdrm`.
     #[serde(rename = "AudioIntegration")]
@@ -126,6 +131,9 @@ impl InContentDocumentationId {
             InContentDocumentationId::Math => {
                 "Inline and display math, equation numbering, and symbolic math from `Logic` blocks."
             }
+            InContentDocumentationId::NDimensionalArray => {
+                "Bring NumPy arrays into your notes: save them from Python, plot them, and calculate with them."
+            }
             InContentDocumentationId::AudioIntegration => {
                 "Recording audio into your notes: marking moments, playback and transcripts."
             }
@@ -158,6 +166,7 @@ impl InContentDocumentationId {
             InContentDocumentationId::Code => "code-docs",
             InContentDocumentationId::Mermaid => "mermaid",
             InContentDocumentationId::Math => "math",
+            InContentDocumentationId::NDimensionalArray => "n-dimensional-array",
             InContentDocumentationId::AudioIntegration => "audio",
         };
         format!("{}-{}.mdx", base_file_name, format)

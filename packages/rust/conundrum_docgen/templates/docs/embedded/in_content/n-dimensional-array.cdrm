@@ -1,0 +1,139 @@
+# N-dimensional arrays
+
+Spend an hour computing something in Python, and use it in your notes a second later. Save a NumPy array to Fluster under a name you choose, then plot it, slice it and calculate with it in any note.
+
+Save it from Python:
+
+````python
+import conundrum_py as fluster
+import numpy as np
+
+x, y = np.meshgrid(np.linspace(-3, 3, 100), np.linspace(-3, 3, 100))
+fluster.save_array(np.exp(-(x**2 + y**2)), "heat-grid")
+````
+
+Then use it in a note:
+
+````md
+<SurfacePlot z={array("heat-grid")} caption="Heat spreading from the center." />
+````
+
+Run your script again, and every plot that uses the array updates.
+
+- **In Python:** `save_array` saves an array, and `get_array` reads it back.
+- **In notes:** `array("heat-grid")` works in plots and in `Logic` blocks.
+- **In Fluster:** your arrays are on the **Assets** page, under Arrays.
+
+```long-docs
+### Save and read arrays in Python
+
+````python
+fluster.save_array([[1, 2], [3, 4]], "small-grid")
+
+grid = fluster.get_array("heat-grid")
+grid.shape  # (100, 100)
+````
+
+`save_array` takes a NumPy array or nested lists, with any number of dimensions. It can hold true and false, whole numbers, decimals and complex numbers. `get_array` gives you the same shape, type and values back, so one script can pick up where another left off. Without NumPy installed, you get nested lists.
+
+Saving to a name you've already used replaces that array. Names use letters, digits, `-` and `_`, so `"Heat grid"` is tidied up for you, and `save_array` returns the name to use.
+
+To connect Python to Fluster, open **Settings ▸ Python** in Fluster for Mac.
+
+### Plot an array
+
+Give `array(…)` to a plot wherever it takes numbers:
+
+| Dimensions | Use it for |
+| --- | --- |
+| 1 | Any list of numbers, such as `x` and `y` in a `LinePlot` |
+| 2 | `z` in a `SurfacePlot`, or `u` and `v` in a `QuiverPlot` |
+| 3 | `value` in a `VolumePlot`, or `u`, `v` and `w` in a `VectorFieldPlot` |
+
+In a 2D array, rows run along y and columns along x, as in Matplotlib. In a 3D array, the order is x, y, z.
+
+When an array has more dimensions than the plot, pick the part you want. This shows step 10 of a simulation saved as time, y, x:
+
+````md
+<SurfacePlot z={array("simulation")[10]} />
+````
+
+And this plots one column against another:
+
+````md
+<LinePlot x={array("run").column(0)} y={array("run").column(1)} />
+````
+
+Axes count from 0. Give a grid its real size with `xMin`, `xMax` and the rest:
+
+````md
+<VolumePlot value={array("density")} xMin={-1} xMax={1} yMin={-1} yMax={1} zMin={-1} zMax={1} />
+````
+
+Big arrays are drawn with evenly spaced samples, so your note stays quick. The saved array keeps every value.
+
+### Calculate with an array
+
+In a `Logic` block, arrays work the way they do in NumPy:
+
+````md
+<Logic>
+let grid = array("heat-grid");
+let warmer = grid - grid.mean();
+let profile = grid.mean(0);
+</Logic>
+
+<SurfacePlot z={warmer} />
+
+The hottest point is <Logic inline>grid.max().round(2)</Logic>.
+````
+
+You can also write one yourself: `array([[1, 2], [3, 4]])`.
+
+| Write | To get |
+| --- | --- |
+| `a.shape`, `a.ndim`, `a.size` | Its shape, how many dimensions it has, and how many values |
+| `a[3]`, `a[-1]` | One item along the first axis, counting from 0, or from the end |
+| `a[0..10]` | The first ten items along the first axis |
+| `a.row(2)`, `a.column(0)` | A row or column of a 2D array |
+| `a.take(axis, index)` | One item along any axis |
+| `a.slice(axis, start, end)` | Part of any axis, up to but not including `end` |
+| `a.reshape([20, 50])` | The same values in another shape |
+| `a.transpose()` | The axes in reverse order: rows become columns |
+| `a.flatten()` | One long list of values, still an array |
+| `a + b`, `a * 2`, `a ** 2` | Math on every value |
+| `sin(a)`, `exp(a)`, `sqrt(a)` | A function of every value |
+| `a.sum()`, `a.mean()`, `a.min()`, `a.max()`, `a.std()` | One number for the whole array |
+| `a.mean(0)`, `a.sum(1)` | The same along one axis |
+| `a.cumsum()` | The running total of a 1D array |
+| `a.real()`, `a.imag()`, `a.abs()`, `a.conj()` | The parts of complex numbers |
+| `a.to_list()` | Ordinary nested lists |
+
+Two arrays don't need the same shape to work together. As in NumPy, a smaller one is stretched to fit when it can be: `grid - grid.mean(0)` takes each column's average away from that column.
+
+Calculations in a note never change the saved array, so try anything.
+
+### Matrices and tables
+
+Solve, invert or factor a 2D array by turning it into a matrix, and turn the result back with `array`:
+
+````md
+<Logic>
+import "linear_algebra" as la;
+let m = la::matrix(array("stiffness"));
+array(m.inverse())
+</Logic>
+````
+
+A table's column becomes an array the same way: `array(t["speed"])`.
+
+### The Assets page
+
+Every array is listed on the **Assets** page, with its shape, type, size and a preview. Rename it, copy the line that shows it in a note, or import and export NumPy's `.npy` files.
+
+Arrays sync to your other devices, so a plot made from your Mac's results is on your iPad too. They're also in your backups, and they go along when you share a note that uses them.
+
+### Outside Fluster
+
+With `cdrm`, put `heat-grid.npy` next to the note, and `array("heat-grid")` finds it.
+```
