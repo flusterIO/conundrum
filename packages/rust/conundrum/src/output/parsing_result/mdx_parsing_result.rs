@@ -6,7 +6,8 @@ use typeshare::typeshare;
 use crate::{
     cdrmx::presentation_result::CDRMXPresentationResult,
     lang::runtime::state::{
-        conundrum_error::ConundrumError, conundrum_error_variant::ConundrumErrorVariant,
+        conundrum_error::ConundrumError,
+        conundrum_error_variant::{ConundrumErrorVariant, ConundrumResult},
     },
     output::{
         html::glue::component_glue_manager::AnyComponentKey,
@@ -130,29 +131,23 @@ impl MdxParsingResult {
     /// This will not return a parsed item, but rather an empty template that
     /// can be passed to a series of MdxParsers to apply the necessary
     /// properties and changes.
+    ///
+    /// Front matter that can't be read is ignored. [`Self::from_note`] says so instead.
     pub fn from_initial_mdx_content(content: &str) -> MdxParsingResult {
-        let matter = Matter::<YAML>::new();
-        let data = matter
-            .parse(content)
-            .map_err(|e| {
-                println!("Front Matter Error: {}", e);
-                ConundrumErrorVariant::FrontMatterError
-            })
-            .ok();
-        let front_matter = match &data {
-            Some(front_matter_data) => front_matter_data
-                .data
-                .as_ref()
-                .cloned()
-                .map(FrontMatterResult::from_gray_matter),
-            None => None,
-        };
+        Self::from_note(content).unwrap_or_else(|_| Self::new(content.to_string(), None))
+    }
+
+    /// The note's text without its front matter, and what the front matter says.
+    pub fn from_note(content: &str) -> ConundrumResult<MdxParsingResult> {
+        let note = Matter::<YAML>::new().parse(content).map_err(|_| ConundrumErrorVariant::FrontMatterError)?;
+        let front_matter = note.data.map(|data| FrontMatterResult::from_gray_matter(data, &note.matter));
+        Ok(Self::new(note.content, front_matter))
+    }
+
+    fn new(content: String, front_matter: Option<FrontMatterResult>) -> MdxParsingResult {
         MdxParsingResult {
             note_id: None,
-            content: match &data {
-                Some(d) => d.content.clone(),
-                None => "".to_string(),
-            },
+            content,
             tags: Vec::new(),
             outgoing_links: Vec::new(),
             assets: Vec::new(),
@@ -161,7 +156,7 @@ impl MdxParsingResult {
             dictionary_entries: Vec::new(),
             footnotes: HashMap::new(),
             presentation: None,
-            front_matter: front_matter.clone(),
+            front_matter,
             ignore_all_parsers: false,
             eq_ref_map: HashMap::new(),
             fig_ref_map: HashMap::new(),

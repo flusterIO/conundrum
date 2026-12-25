@@ -1,6 +1,9 @@
 use conundrum_lang::{
     embedded::in_content_documentation_id::InContentDocumentationId,
-    lang::runtime::run_conundrum::{ParseConundrumOptions, run_conundrum},
+    lang::runtime::{
+        run_conundrum::{ParseConundrumOptions, run_conundrum},
+        state::{conundrum_error_variant::ConundrumErrorVariant, parse_state::ConundrumCompileTarget},
+    },
     output::general::component_constants::{
         auto_inserted_component_name::AutoInsertedComponentName, component_names::EmbeddableComponentName,
     },
@@ -65,4 +68,35 @@ async fn conundrum_parses_documentation_requests() {
                  });
         }
     });
+}
+
+fn options(content: &str, target: ConundrumCompileTarget) -> ParseConundrumOptions {
+    ParseConundrumOptions { content: content.to_string(),
+                            trusted: true,
+                            target,
+                            ..Default::default() }
+}
+
+/// The app links a note to its sources by these.
+#[test]
+fn cited_sources_are_listed_once_in_order() {
+    let note = "As shown [[cite:noether_1918]].\n\n- A list, [[cite:einstein_1905]]\n\n> And again [[cite:noether_1918]]\n";
+    for target in [ConundrumCompileTarget::Html, ConundrumCompileTarget::Markdown] {
+        let result = run_conundrum(options(note, target)).expect("Compiles");
+        assert_eq!(result.ordered_citation_keys, ["noether_1918", "einstein_1905"]);
+    }
+}
+
+#[test]
+fn broken_front_matter_is_an_error() {
+    let result = run_conundrum(options("---\ntitle: [unclosed\n---\n\n# Broken\n", ConundrumCompileTarget::Html));
+    assert!(matches!(result, Err(ConundrumErrorVariant::FrontMatterError)), "{:?}", result.map(|r| r.content));
+}
+
+#[test]
+fn code_keeps_its_blank_lines() {
+    let note = "Text\n\n```python\nimport numpy\n\n\ndef g(x):\n    return x\n```\n\n\n\nMore\n";
+    let content = run_conundrum(options(note, ConundrumCompileTarget::Markdown)).expect("Compiles").content;
+    assert!(content.contains("import numpy\n\n\ndef g(x):"), "{content}");
+    assert!(!content.contains("\n\n\nMore"), "{content}");
 }

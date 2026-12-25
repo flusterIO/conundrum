@@ -117,8 +117,18 @@ impl FrontMatterResult {
     }
 
     /// A whole or decimal number. Anything else counts as unset.
-    fn get_optional_number_by_key(data: &mut Pod, k: FrontMatterKey) -> Option<f64> {
-        match data.remove(k.to_string()) {
+    fn get_optional_number_by_key(data: &mut Pod, yaml: &str, k: FrontMatterKey) -> Option<f64> {
+        let key = k.to_string();
+        // `.nan` and `.inf` are numbers in YAML, and `gray_matter` turns them into 0.
+        let written = yaml.lines().find_map(|line| line.strip_prefix(key.as_str())?.trim_start().strip_prefix(':'));
+        if written.is_some_and(|value| {
+                      let value = value.trim().trim_start_matches(['+', '-']).to_lowercase();
+                      value.starts_with(".nan") || value.starts_with(".inf")
+                  })
+        {
+            return None;
+        }
+        match data.remove(key) {
             Pod::Integer(n) => Some(n as f64),
             Pod::Float(n) if n.is_finite() => Some(n),
             _ => None,
@@ -127,11 +137,12 @@ impl FrontMatterResult {
 }
 
 pub trait FrontMatterParser {
-    fn from_gray_matter(data: Pod) -> FrontMatterResult;
+    /// `yaml` is the text `data` was read from.
+    fn from_gray_matter(data: Pod, yaml: &str) -> FrontMatterResult;
 }
 
 impl FrontMatterParser for FrontMatterResult {
-    fn from_gray_matter(data: Pod) -> FrontMatterResult {
+    fn from_gray_matter(data: Pod, yaml: &str) -> FrontMatterResult {
         let mut p = data.clone();
 
         FrontMatterResult {
@@ -157,6 +168,7 @@ impl FrontMatterParser for FrontMatterResult {
             ),
             blog_priority: FrontMatterResult::get_optional_number_by_key(
                 &mut p,
+                yaml,
                 FrontMatterKey::BlogPriority,
             ),
         }
@@ -179,11 +191,12 @@ mod tests {
         assert_eq!(front_matter("blog_priority: 10\n").blog_priority, Some(10.0));
         assert_eq!(front_matter("blog_priority: 2.5\n").blog_priority, Some(2.5));
         assert_eq!(front_matter("blog_priority: -1\n").blog_priority, Some(-1.0));
+        assert_eq!(front_matter("blog_priority: 0.0\n").blog_priority, Some(0.0));
     }
 
     #[test]
     fn a_blog_priority_that_isnt_a_number_is_unset() {
-        for yaml in ["blog_priority: high\n", "blog_priority:\n", "blog_priority: .nan\n", "blog_priority: [1]\n"] {
+        for yaml in ["blog_priority: high\n", "blog_priority:\n", "blog_priority: .nan\n", "blog_priority: -.inf\n", "blog_priority: [1]\n"] {
             let fm = front_matter(yaml);
             assert_eq!(fm.blog_priority, None, "{}", yaml);
             assert_eq!(fm.title.as_deref(), Some("A note"), "{}", yaml);

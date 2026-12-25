@@ -10,6 +10,7 @@ use crate::lifted_models::primitives::db_id::DatabaseId;
 use crate::{
     cdrmx::{presentation_result::CDRMXPresentationResult, presentation_source::slide_start_lines},
     lang::constants::file_types::ParsableFileType,
+    lang::runtime::apply_parsed_conundrum_result::apply_parsed_conundrum_input_state,
     lang::runtime::state::{
         citation_list::CitationList,
         conundrum_error_variant::{ConundrumErrorVariant, ConundrumResult},
@@ -129,7 +130,7 @@ pub fn run_conundrum(opts: ParseConundrumOptions) -> ConundrumResult<MdxParsingR
 pub fn run_conundrum_with(opts: ParseConundrumOptions,
                           configure: impl FnOnce(&mut ParseState))
                           -> ConundrumResult<MdxParsingResult> {
-    let response_data = MdxParsingResult::from_initial_mdx_content(&opts.content);
+    let response_data = MdxParsingResult::from_note(&opts.content)?;
     let state = Arc::new(RwLock::new(ParseState { note_id: opts.note_id.clone(),
                                                   data: response_data.clone(),
                                                   bib: CitationList::default(),
@@ -187,6 +188,8 @@ pub fn run_conundrum_with(opts: ParseConundrumOptions,
             (presentation_mode || !slide_lines.is_empty()).then_some(CDRMXPresentationResult { presentation_mode,
                                                                                                slide_lines });
     }
+    // After rendering: templates are only read then, and can cite sources too.
+    apply_parsed_conundrum_input_state(&mut stateful_input);
 
     let x = stateful_input.state.read_arc();
     Ok(x.data.clone())
