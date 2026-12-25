@@ -125,6 +125,8 @@ The Taylor series of $\cos(x)$ is <Logic inline>let x = sym("x"); cos(x).taylor(
 | `e.subs(x, value)`, `e.subs(#{ x: 2, y: t ** 2 })` | The expression with numbers or other expressions substituted. |
 | `e.value()`, `e.value(#{ x: 2.0 })` | The value as a number. |
 | `e.free_symbols()` | The symbols in the expression. |
+| `rational(1, 3)`, `rational("0.1")` | An exact fraction, like SymPy's `Rational`. Decimals are read as they're written, so 0.1 is exactly 1/10. |
+| `e.numerator()`, `e.denominator()` | The top and bottom of `e`, written as one fraction. |
 | `e.latex()` | The LaTeX for the expression, as text. |
 | `e.lambdify()`, `e.lambdify([x, y])` | A fast numeric function of the expression's symbols. |
 
@@ -141,6 +143,28 @@ slope.at(linspace(-2.0, 2.0, 5))
 ````
 
 When an operation can't be done, the error says what was being attempted, what went wrong and, for common mistakes like unbalanced parentheses or using `=` in an expression, how to fix it.
+
+### Take it to Python
+
+Work a problem out in your note, then take the answer with you. Any expression can write itself as Python, and the code appears in your note highlighted and ready to copy:
+
+````tsx -- title="logic-python.cdrm"
+<Logic>
+let x = sym("x");
+let t = sym("t");
+let wave = exp(-t / 4) * sin(x - t);
+wave.diff(x).to_numpy_fn("slope", [x, t])
+</Logic>
+````
+
+| | |
+|---|---|
+| `e.to_numpy_fn("name")` | A Python function that works on whole NumPy arrays, with its import. |
+| `e.to_python_fn("name")` | The same with Python's own `math` module, for one number at a time. |
+| `e.to_numpy()`, `e.to_python()` | The expression alone, like `numpy.sin(x)`. |
+| `e.to_rust_fn("name")` | A Rust function. |
+
+Arguments are in alphabetical order unless you list them after the name. NumPy has no `gamma` or `erf`, so expressions with those are written with `math` instead.
 
 ### LaTeX
 
@@ -248,6 +272,15 @@ square(4)
 ```md
 <Logic private>
 1 + 1
+</Logic>
+```
+
+`logic-numpy`: A NumPy function from symbolic math
+
+```md
+<Logic>
+let x = sym("x");
+(1:x ** 2 * sin(x)).to_numpy_fn("2:f")
 </Logic>
 ```
 

@@ -1,0 +1,207 @@
+## PolarPlot
+
+The `PolarPlot` component draws around a center: `r` is the distance at each angle `theta`. Roses, cardioids and spirals are one line each, and so are antenna patterns and wind roses.
+
+Plots are interactive: drag to zoom in, double-click to zoom out, and hover for values.
+
+### Examples
+
+````tsx -- title="polar-plot.cdrm"
+<PolarPlot r={(theta) => 1 + cos(theta)} />
+````
+
+A three-petaled rose, filled in:
+
+````tsx -- title="polar-plot-rose.cdrm"
+<PolarPlot r={(theta) => cos(3 * theta)} kind="area" />
+````
+
+Compare curves with `r2` to `r9`:
+
+````tsx -- title="polar-plot-compare.cdrm"
+<PolarPlot r={(theta) => 1 + cos(theta)} label="cardioid" r2={(theta) => 1 + 0.5 * cos(theta)} label2="limaçon" />
+````
+
+A wind rose, with directions in place of angles:
+
+````tsx -- title="polar-plot-wind.cdrm"
+<PolarPlot theta={["N", "NE", "E", "SE", "S", "SW", "W", "NW"]} r={[4, 6, 3, 1, 2, 5, 8, 7]} kind="bars" />
+````
+
+### Figures
+
+A plot with an `id` is a numbered figure: its caption starts with **Figure n**, counting the images and plots with an `id` in order. Reference it in the text with `FigRef`, which stays right as figures move:
+
+````tsx -- title="polar-plot-figure.cdrm"
+<PolarPlot id="rose" caption="A rose with three petals." r={(theta) => cos(3 * theta)} />
+
+The rose in Figure <FigRef id="rose" /> is traced twice in one turn.
+````
+
+### Themes
+
+Plots match the app's theme and switch with light and dark mode. Set `theme` to change both modes, or `lightTheme` and `darkTheme` to set each one:
+
+- **App themes**: `conundrum` (the default), `zinc`, `slate`, `stone`, `gray`, `neutral`, `red`, `rose`, `orange`, `yellow`, `green`, `blue`, `violet`.
+- **Editor themes**: `dracula`, `nord`, `gruvbox`.
+- **Palettes**: `category10`, `tableau10`, `set1`, `set2`, `set3`, `pastel1`, `pastel2`, `dark2`, `paired`, `accent`.
+- **Color maps**, for surfaces and colored points: `viridis`, `inferno`, `magma`, `plasma`, `cividis`, `turbo`, `warm`, `cool`, `cubehelix`, `rainbow`, `sinebow`, `spectral`, `red-blue`, `red-yellow-blue`, `blues`, `greens`, `greys`, `oranges`, `purples`, `reds`.
+- **Templates**, which build a palette from `color`: `monochrome`, `analogous`, `complementary`, `split-complementary`, `triad`, `tetrad`.
+
+A color works as a theme too: `theme="#e11d48"` builds a palette around it. `colors` sets the exact colors instead, in order.
+
+### In other formats
+
+Exported to Markdown or plain text, a plot becomes a description of what it shows, with its caption. When a note is sent to an AI model, it also gets a sample of the plotted values.
+
+### Properties
+
+#### r, r2 … r9
+
+The distance from the center: a function of theta, an array, or a dataset column. A negative distance goes the opposite way, as in the usual convention. It can use functions from `Logic` blocks, and its result is cached until the function, the ranges or the `Logic` blocks change.
+
+**Arrow function, array or string**
+
+#### label, label2 … label9
+
+The name of each series in the legend.
+
+**String (optional)**
+
+#### theta
+
+The angles, for arrays and columns. They can be labels, like compass directions.
+
+**Array or string (optional)**
+
+#### degrees
+
+Angles are in degrees. By default they're in radians, like the functions `sin` and `cos`.
+
+**Boolean (optional)**
+
+#### thetaMin, thetaMax
+
+The angles a function is drawn over.
+
+**Number (optional)**
+
+**Default:**: one full turn
+
+#### samples
+
+The number of points a function is drawn with, up to 5000.
+
+**Number (optional)**
+
+**Default:**: 400
+
+#### kind
+
+How the values are drawn: `line`, `points`, `area` or `bars`.
+
+**String (optional)**
+
+**Default:**: line
+
+#### id
+
+Makes the plot a numbered figure, with `Figure n` before its caption, that `FigRef` can reference.
+
+**String (optional)**
+
+#### caption
+
+Text under the plot. Markdown works here.
+
+**String (optional)**
+
+#### title
+
+A title above the plot. Off by default.
+
+**String (optional)**
+
+#### hideButtons
+
+Hides the buttons that appear over the plot. Zooming, panning and rotating still work.
+
+**Boolean (optional)**
+
+#### height
+
+The plot's height in pixels.
+
+**Number (optional)**
+
+**Default:**: 420
+
+#### legend
+
+Shows the legend. By default it's shown when there's more than one series.
+
+**Boolean (optional)**
+
+#### grid
+
+Draws grid lines.
+
+**Boolean (optional)**
+
+**Default:**: true
+
+#### logX, logY
+
+Use a logarithmic scale for the distance.
+
+**Boolean (optional)**
+
+#### theme, lightTheme, darkTheme
+
+The colors: a theme name or a color. `lightTheme` and `darkTheme` override `theme` in their mode.
+
+**String (optional)**
+
+**Default:**: conundrum, the app's theme
+
+#### color
+
+A base color for the theme's template (`theme="triad" color="#e11d48"`).
+
+**Color (optional)**
+
+#### colors
+
+The exact colors, in order: `colors={["#e11d48", "#0ea5e9"]}` or `colors="#e11d48, #0ea5e9"`.
+
+**Array or string (optional)**
+
+#### data
+
+The dataset that column names refer to.
+
+**String (optional)**
+
+
+### Reference
+
+| | |
+| --- | --- |
+| Names | `PolarPlot` |
+| Categories | Computation, Media |
+| Placement | Block |
+
+### Snippets
+
+`polar-plot`
+
+```md
+<PolarPlot r={(theta) => 1 + cos(theta)} />
+```
+
+`polar-plot-bars`: A wind rose
+
+```md
+<PolarPlot theta={[1:"N", "E", "S", "W"]} r={[2:4, 2, 1, 3]} kind="bars" />
+```
+

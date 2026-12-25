@@ -58,6 +58,17 @@ The series for $\cos(x)$ starts <Logic inline>let x = sym("x"); cos(x).taylor(x,
 
 When a block's result is an expression, it's typeset like any other equation: display math for a block, inline math for `<Logic inline>`. See `Conundrum??` for derivatives, integrals, limits, solving, and turning results into functions for plots.
 
+Then take it to Python. This shows a NumPy function you can copy straight into a script:
+
+````md
+<Logic>
+let x = sym("x");
+(x ** 2 * sin(x)).diff(x).to_numpy_fn("slope")
+</Logic>
+````
+
+Fractions stay exact with `rational`: `rational(1, 3) + rational(1, 6)` is $\frac{1}{2}$, not 0.5.
+
 ### In the terminal
 
 `cdrm print` and the `cdrm` TUI draw math as images in Ghostty, Rex, kitty, iTerm2, WezTerm and other terminals that show images, sized to match the text. Elsewhere math is printed as its LaTeX source. Set `CDRM_IMAGES=kitty` or `CDRM_IMAGES=iterm2` to force images on in a terminal `cdrm print` doesn't recognize, or `CDRM_IMAGES=off` to always print the source.

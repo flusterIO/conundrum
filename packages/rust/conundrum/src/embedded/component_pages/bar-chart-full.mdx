@@ -93,6 +93,18 @@ Series stack on each other instead of standing side by side.
 
 **Boolean (optional)**
 
+#### yError
+
+Error bars: one number for every point (`yError={0.5}`), an array with one for each, or a dataset column. Use `yError2` for `y2`, and so on.
+
+**Number, array or string (optional)**
+
+#### yErrorMinus
+
+How far the lower side goes, when it's different from the upper one. For `y2`, write `yErrorMinus2`.
+
+**Number, array or string (optional)**
+
 #### id
 
 Makes the plot a numbered figure, with `Figure n` before its caption, that `FigRef` can reference.
@@ -116,6 +128,12 @@ A title above the plot. Off by default.
 Labels for the axes.
 
 **String (optional)**
+
+#### hideButtons
+
+Hides the buttons that appear over the plot. Zooming, panning and rotating still work.
+
+**Boolean (optional)**
 
 #### height
 
@@ -204,5 +222,11 @@ The dataset that column names refer to.
 
 ```md
 <BarChart data="dataset" labels="column" values="column" />
+```
+
+`bar-chart-errors`: Bars with error bars
+
+```md
+<BarChart labels={[1:"A", "B", "C"]} values={[2:3, 7, 5]} yError={[3:0.4, 0.6, 0.3]} />
 ```
 

@@ -1,0 +1,89 @@
+## Template
+
+Write something once and show it in every note that needs it. The `<Template />{:tsx}` component puts one of your templates in your note, filled in with your data. Change the template, and every note that shows it changes too.
+
+````tsx
+<Template id="safety-rules" />
+````
+
+### Properties
+
+- `id`: which template to show. It's under the template's name on the Templates page.
+- `data`: a map of the values to fill the template in with, for templates written with [Handlebars](https://handlebarsjs.com/guide/).
+
+### Fill it in
+
+In a Handlebars template, a name in double braces becomes its value, and `#each` goes through a list. Here's a template with the id `trial`:
+
+````md
+### {{title}}
+
+{{#each runs}}
+- **{{name}}:** {{speed}} m/s
+{{/each}}
+{{#if comment}}
+
+> {{comment}}
+{{/if}}
+````
+
+And a note that shows it:
+
+````tsx
+<Template
+    id="trial"
+    data={#{
+        title: "Free fall",
+        runs: [
+            #{ name: "Steel", speed: 9.8 },
+            #{ name: "Cork", speed: 7.1 }
+        ]
+    }}
+/>
+````
+
+### Use what your note worked out
+
+`data` is [Rhai](https://rhai.rs), so it can use the variables and functions of the `Logic` blocks above it. A table becomes a list of its rows, ready for `#each`:
+
+````tsx
+<Logic>
+import "table" as table;
+let runs = table::read("runs").sort("speed");
+</Logic>
+
+<Template id="trial" data={#{ title: "All runs", runs: runs }} />
+````
+
+### Good to know
+
+- A template can hold anything a note can: equations, plots, `Logic` blocks, even other templates. Its equations and headings count along with the note's own.
+- A template of a few words stays in the line it's in, so it works for a phrase you repeat.
+- A name that isn't in `data` is shown as a problem, with its line, so a typo never leaves a hole in your note. Inside `{{#if}}`, it just counts as no.
+- Leave a space where a LaTeX brace meets a value: `$x^{ {{n}} }$`.
+
+`Template` needs an app with templates, like Fluster.
+
+
+### Reference
+
+| | |
+| --- | --- |
+| Names | `Template` |
+| Categories | Computation, Layout |
+| Placement | Block |
+
+### Snippets
+
+`template`: One of your templates
+
+```md
+<Template id="lab-report" />
+```
+
+`template-data`: Filled in with a map of values
+
+```md
+<Template id="lab-report" data={values} />
+```
+

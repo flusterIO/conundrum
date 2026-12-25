@@ -1,0 +1,15 @@
+## VolumePlot
+
+Interactive 3D volumes of a density or any function of x, y and z.
+
+### Examples
+
+````tsx -- title="volume-plot.cdrm"
+<VolumePlot value={(x, y, z) => exp(-(x ** 2 + y ** 2 + z ** 2))} xMin={-2} xMax={2} yMin={-2} yMax={2} zMin={-2} zMax={2} />
+````
+
+````tsx -- title="volume-plot-range.cdrm"
+<VolumePlot value={(x, y, z) => sin(x) * cos(y) * sin(z)} valueMin={0.3} valueMax={1} theme="inferno" />
+````
+
+

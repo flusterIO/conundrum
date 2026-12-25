@@ -1,0 +1,229 @@
+## CarpetContourPlot
+
+The `CarpetContourPlot` component draws contours over a curved grid. `a` and `b` are the grid's own coordinates, `x` and `y` say where each point lands on the page, and `z` is the value there. It's made for polar and other curved coordinates, flow around a shape, and thermodynamic charts.
+
+Plots are interactive: drag to zoom in, double-click to zoom out.
+
+### Examples
+
+````tsx -- title="carpet-contour-plot.cdrm"
+<CarpetContourPlot x={(a, b) => a * cos(b)} y={(a, b) => a * sin(b)} z={(a, b) => a ** 2} aMin={1} aMax={3} bMax={3.14} />
+````
+
+Choose exactly which contours are drawn, and draw them as lines:
+
+````tsx -- title="carpet-contour-plot-lines.cdrm"
+<CarpetContourPlot x={(a, b) => a * cos(b)} y={(a, b) => a * sin(b)} z={(a, b) => a * sin(b)} aMin={1} aMax={3} bMax={3.14} contourStart={0} contourEnd={3} contourSize={0.25} fill={false} />
+````
+
+### Figures
+
+A plot with an `id` is a numbered figure: its caption starts with **Figure n**, counting the images and plots with an `id` in order. Reference it in the text with `FigRef`, which stays right as figures move:
+
+````tsx -- title="carpet-contour-plot-figure.cdrm"
+<CarpetContourPlot id="ring" caption="Potential around a cylinder." x={(a, b) => a * cos(b)} y={(a, b) => a * sin(b)} z={(a, b) => (a + 1 / a) * cos(b)} aMin={1} aMax={3} bMax={6.28} />
+
+The contours in Figure <FigRef id="ring" /> bend around the cylinder.
+````
+
+### Themes
+
+Plots match the app's theme and switch with light and dark mode. Set `theme` to change both modes, or `lightTheme` and `darkTheme` to set each one:
+
+- **App themes**: `conundrum` (the default), `zinc`, `slate`, `stone`, `gray`, `neutral`, `red`, `rose`, `orange`, `yellow`, `green`, `blue`, `violet`.
+- **Editor themes**: `dracula`, `nord`, `gruvbox`.
+- **Palettes**: `category10`, `tableau10`, `set1`, `set2`, `set3`, `pastel1`, `pastel2`, `dark2`, `paired`, `accent`.
+- **Color maps**, for surfaces and colored points: `viridis`, `inferno`, `magma`, `plasma`, `cividis`, `turbo`, `warm`, `cool`, `cubehelix`, `rainbow`, `sinebow`, `spectral`, `red-blue`, `red-yellow-blue`, `blues`, `greens`, `greys`, `oranges`, `purples`, `reds`.
+- **Templates**, which build a palette from `color`: `monochrome`, `analogous`, `complementary`, `split-complementary`, `triad`, `tetrad`.
+
+A color works as a theme too: `theme="#e11d48"` builds a palette around it. `colors` sets the exact colors instead, in order.
+
+### In other formats
+
+Exported to Markdown or plain text, a plot becomes a description of what it shows, with its caption. When a note is sent to an AI model, it also gets a sample of the plotted values.
+
+### Properties
+
+#### z
+
+The value at each point: a function of a and b, an array, or a dataset column. It can use functions from `Logic` blocks, and its result is cached until the function, the ranges or the `Logic` blocks change.
+
+**Arrow function, array or string**
+
+#### y
+
+The height on the page of each point: a function of a and b, an array, or a dataset column.
+
+**Arrow function, array or string**
+
+#### x
+
+The distance across the page of each point. Leave it out, and the grid is spread out so its lines don't cross.
+
+**Arrow function, array or string (optional)**
+
+#### a, b
+
+The grid's own coordinates, for arrays and columns.
+
+**Array or string (optional)**
+
+#### aMin, aMax, bMin, bMax
+
+The ranges functions are drawn over.
+
+**Number (optional)**
+
+**Default:**: 0 and 1
+
+#### samples
+
+The steps along each of a and b, from 2 to 100.
+
+**Number (optional)**
+
+**Default:**: 20
+
+#### contourStart, contourEnd, contourSize
+
+The first and last contours, and the step between them. Set all three together.
+
+**Number (optional)**
+
+#### fill
+
+Colors the space between contours. `fill={false}` draws only the lines.
+
+**Boolean (optional)**
+
+**Default:**: true
+
+#### showGrid
+
+Draws the curved grid itself.
+
+**Boolean (optional)**
+
+**Default:**: true
+
+#### aLabel, bLabel
+
+Labels for the grid's own axes.
+
+**String (optional)**
+
+#### colorbar
+
+Shows the color scale beside the plot.
+
+**Boolean (optional)**
+
+**Default:**: true
+
+#### id
+
+Makes the plot a numbered figure, with `Figure n` before its caption, that `FigRef` can reference.
+
+**String (optional)**
+
+#### caption
+
+Text under the plot. Markdown works here.
+
+**String (optional)**
+
+#### title
+
+A title above the plot. Off by default.
+
+**String (optional)**
+
+#### xLabel, yLabel
+
+Labels for the axes.
+
+**String (optional)**
+
+#### hideButtons
+
+Hides the buttons that appear over the plot. Zooming, panning and rotating still work.
+
+**Boolean (optional)**
+
+#### height
+
+The plot's height in pixels.
+
+**Number (optional)**
+
+**Default:**: 420
+
+#### grid
+
+Draws grid lines.
+
+**Boolean (optional)**
+
+**Default:**: true
+
+#### logX, logY
+
+Use a logarithmic scale for the axis.
+
+**Boolean (optional)**
+
+#### equalAxes
+
+Draws one unit the same length on both axes, so circles come out round and slopes are true. The plot keeps its size and widens whichever range it needs to.
+
+**Boolean (optional)**
+
+#### yScale
+
+How many times as long one y unit is as one x unit: `yScale={2}` stretches the plot vertically. Setting it fixes the ratio, so `equalAxes` isn't needed.
+
+**Number (optional)**
+
+#### theme, lightTheme, darkTheme
+
+The colors: a theme name or a color. `lightTheme` and `darkTheme` override `theme` in their mode.
+
+**String (optional)**
+
+**Default:**: conundrum, the app's theme
+
+#### color
+
+A base color for the theme's template (`theme="triad" color="#e11d48"`).
+
+**Color (optional)**
+
+#### colors
+
+The exact colors, in order: `colors={["#e11d48", "#0ea5e9"]}` or `colors="#e11d48, #0ea5e9"`.
+
+**Array or string (optional)**
+
+#### data
+
+The dataset that column names refer to.
+
+**String (optional)**
+
+
+### Reference
+
+| | |
+| --- | --- |
+| Names | `CarpetContourPlot` |
+| Categories | Computation, Media |
+| Placement | Block |
+
+### Snippets
+
+`carpet-contour-plot`
+
+```md
+<CarpetContourPlot x={(a, b) => 1:a * cos(b)} y={(a, b) => 2:a * sin(b)} z={(a, b) => 3:a ** 2} aMin={4:1} aMax={5:3} bMax={6:3.14} />
+```
+

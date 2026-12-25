@@ -1,0 +1,185 @@
+## DistributionPlot
+
+The `DistributionPlot` component shows how values are spread: a histogram, with a violin plot of the same values above it. One line shows the shape, the middle and the outliers of your data.
+
+Plots are interactive: drag to zoom in, double-click to zoom out, and hover for values.
+
+### Examples
+
+````tsx -- title="distribution-plot.cdrm"
+<DistributionPlot x={[2.1, 2.4, 2.4, 2.8, 3.0, 3.1, 3.3, 3.9, 4.6]} />
+````
+
+Compare groups by naming the column that holds them. Each group has its own color in both parts, and clicking it in the legend hides it:
+
+````tsx -- title="distribution-plot-groups.cdrm"
+<DistributionPlot data="tips" x="total_bill" groupBy="sex" />
+````
+
+Show a box plot above the bars instead, or a rug with a line for every value:
+
+````tsx -- title="distribution-plot-rug.cdrm"
+<DistributionPlot data="tips" x="total_bill" marginal="rug" bins={30} />
+````
+
+### Figures
+
+A plot with an `id` is a numbered figure: its caption starts with **Figure n**, counting the images and plots with an `id` in order. Reference it in the text with `FigRef`, which stays right as figures move:
+
+````tsx -- title="distribution-plot-figure.cdrm"
+<DistributionPlot id="bills" caption="Most bills are under 20." data="tips" x="total_bill" />
+
+Figure <FigRef id="bills" /> has a long tail.
+````
+
+### Themes
+
+Plots match the app's theme and switch with light and dark mode. Set `theme` to change both modes, or `lightTheme` and `darkTheme` to set each one:
+
+- **App themes**: `conundrum` (the default), `zinc`, `slate`, `stone`, `gray`, `neutral`, `red`, `rose`, `orange`, `yellow`, `green`, `blue`, `violet`.
+- **Editor themes**: `dracula`, `nord`, `gruvbox`.
+- **Palettes**: `category10`, `tableau10`, `set1`, `set2`, `set3`, `pastel1`, `pastel2`, `dark2`, `paired`, `accent`.
+- **Color maps**, for surfaces and colored points: `viridis`, `inferno`, `magma`, `plasma`, `cividis`, `turbo`, `warm`, `cool`, `cubehelix`, `rainbow`, `sinebow`, `spectral`, `red-blue`, `red-yellow-blue`, `blues`, `greens`, `greys`, `oranges`, `purples`, `reds`.
+- **Templates**, which build a palette from `color`: `monochrome`, `analogous`, `complementary`, `split-complementary`, `triad`, `tetrad`.
+
+A color works as a theme too: `theme="#e11d48"` builds a palette around it. `colors` sets the exact colors instead, in order.
+
+### In other formats
+
+Exported to Markdown or plain text, a plot becomes a description of what it shows, with its caption. When a note is sent to an AI model, it also gets a sample of the plotted values.
+
+### Properties
+
+#### x
+
+The values: an array or a dataset column.
+
+**Array or string**
+
+#### groupBy
+
+A label for each value, which splits them into groups: an array or a dataset column.
+
+**Array or string (optional)**
+
+#### marginal
+
+The plot above the bars: `violin`, `box` or `rug`.
+
+**String (optional)**
+
+**Default:**: violin
+
+#### bins
+
+About how many bars to draw. By default it's chosen from the data.
+
+**Number (optional)**
+
+#### y
+
+What each bar adds up, instead of counting values: an array or a dataset column with a number for each `x`.
+
+**Array or string (optional)**
+
+#### id
+
+Makes the plot a numbered figure, with `Figure n` before its caption, that `FigRef` can reference.
+
+**String (optional)**
+
+#### caption
+
+Text under the plot. Markdown works here.
+
+**String (optional)**
+
+#### title
+
+A title above the plot. Off by default.
+
+**String (optional)**
+
+#### xLabel, yLabel
+
+Labels for the axes.
+
+**String (optional)**
+
+#### hideButtons
+
+Hides the buttons that appear over the plot. Zooming, panning and rotating still work.
+
+**Boolean (optional)**
+
+#### height
+
+The plot's height in pixels.
+
+**Number (optional)**
+
+**Default:**: 420
+
+#### legend
+
+Shows the legend. By default it's shown when there's more than one series.
+
+**Boolean (optional)**
+
+#### grid
+
+Draws grid lines.
+
+**Boolean (optional)**
+
+**Default:**: true
+
+#### theme, lightTheme, darkTheme
+
+The colors: a theme name or a color. `lightTheme` and `darkTheme` override `theme` in their mode.
+
+**String (optional)**
+
+**Default:**: conundrum, the app's theme
+
+#### color
+
+A base color for the theme's template (`theme="triad" color="#e11d48"`).
+
+**Color (optional)**
+
+#### colors
+
+The exact colors, in order: `colors={["#e11d48", "#0ea5e9"]}` or `colors="#e11d48, #0ea5e9"`.
+
+**Array or string (optional)**
+
+#### data
+
+The dataset that column names refer to.
+
+**String (optional)**
+
+
+### Reference
+
+| | |
+| --- | --- |
+| Names | `DistributionPlot` |
+| Categories | Computation, Media |
+| Placement | Block |
+
+### Snippets
+
+`distribution-plot`
+
+```md
+<DistributionPlot x={[1, 2, 2, 3, 3, 3, 4]} />
+```
+
+`distribution-plot-dataset`: A column of a dataset, split into groups
+
+```md
+<DistributionPlot data="1:dataset" x="2:column" groupBy="3:column" marginal="4:violin" />
+```
+

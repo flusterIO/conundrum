@@ -106,6 +106,18 @@ Colors the line along its height with the theme's color scale.
 
 **Boolean (optional)**
 
+#### zError, yError, xError
+
+Error bars: one number for every point (`yError={0.5}`), an array with one for each, or a dataset column.
+
+**Number, array or string (optional)**
+
+#### zErrorMinus, yErrorMinus, xErrorMinus
+
+How far the lower side goes, when it's different from the upper one.
+
+**Number, array or string (optional)**
+
 #### id
 
 Makes the plot a numbered figure, with `Figure n` before its caption, that `FigRef` can reference.
@@ -129,6 +141,18 @@ A title above the plot. Off by default.
 Labels for the axes.
 
 **String (optional)**
+
+#### camera
+
+Where the plot is seen from when it opens: degrees around, then degrees up (`camera={[45, 30]}`). Add a third number to zoom, where 2 is twice as close. Or name a side: `top`, `bottom`, `front`, `back`, `left`, `right` or `isometric`. Readers can still turn the plot.
+
+**Array or string (optional)**
+
+#### hideButtons
+
+Hides the buttons that appear over the plot. Zooming, panning and rotating still work.
+
+**Boolean (optional)**
 
 #### height
 

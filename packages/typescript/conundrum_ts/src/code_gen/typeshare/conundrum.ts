@@ -1608,6 +1608,29 @@ export interface Image {
 	uses_default_height?: boolean;
 }
 
+export interface ImageCarouselSlide {
+	src: ConundrumString;
+	alt?: ConundrumString;
+}
+
+/** Always has at least two slides: a list of one is an [`Image`]. */
+export interface ImageCarousel {
+	sizable?: SizablePropsGroup;
+	slides: ImageCarouselSlide[];
+	/**
+	 * Empty without a caption, one item for a caption that every picture shares, and otherwise one
+	 * for each slide.
+	 */
+	captions: Children[];
+	caption_left?: ConundrumBoolean;
+	caption_right?: ConundrumBoolean;
+	cover?: ConundrumBoolean;
+	/** The user's `id`, which makes the whole carousel one numbered figure. */
+	figure_id?: ConundrumString;
+	/** The figure's zero based index, when it has a `figure_id`. */
+	figure_index?: number;
+}
+
 export interface InlineCodeResult {
 	content: string;
 	lang: SupportedCodeBlockSyntax;
@@ -2769,6 +2792,7 @@ export enum EmbeddableComponentName {
 	KanbanCard = "KanbanCard",
 	Logic = "Logic",
 	Table = "Table",
+	Template = "Template",
 	/** The original name of `LinePlot`. */
 	Plot = "Plot",
 	FigRef = "FigRef",
@@ -2844,6 +2868,8 @@ export enum ConundrumCompileTarget {
 	Terminal = "terminal",
 	/** [Typst](https://typst.app) source, for making a PDF (`output::typst`). */
 	Typst = "typst",
+	/** LaTeX with a few parts left for `output::latex::export` to fill in, such as its pictures. */
+	Latex = "latex",
 }
 
 /** This is the core 'input' for Conundrum. */
@@ -3211,6 +3237,14 @@ export interface PythonPreviewNote {
 	dark: boolean;
 }
 
+/** `templates/render`, which saves nothing. The reply is a `PythonText`. */
+export interface PythonRenderTemplate {
+	/** Handlebars. */
+	template: string;
+	/** What to fill it in with: a JSON object, as text. */
+	data: string;
+}
+
 /** `images/save`. Replaces the image with this name, if there is one. The reply is a `PythonImage`. */
 export interface PythonSaveImage {
 	name: string;
@@ -3240,6 +3274,10 @@ export interface PythonTable {
 	name: string;
 	rows: number;
 	columns: string[];
+}
+
+export interface PythonText {
+	text: string;
 }
 
 /** `flashcards/update`. The reply is a `PythonFlashcard`. */
@@ -3391,6 +3429,7 @@ export type ConundrumComponentType =
 	| { tag: "EmojiDocsDemo", content: EmojiDocsDemo }
 	| { tag: "IconDocsDemo", content: IconDocsDemo }
 	| { tag: "Image", content: Image }
+	| { tag: "ImageCarousel", content: ImageCarousel }
 	| { tag: "Color", content: ColorComponent }
 	| { tag: "Youtube", content: YoutubeComponent }
 	| { tag: "LocalVideo", content: LocalVideoComponent }
@@ -3405,6 +3444,7 @@ export type ConundrumComponentType =
 	| { tag: "KanbanCard", content: KanbanCardComponent }
 	| { tag: "Logic", content: LogicComponent }
 	| { tag: "Table", content: TableComponent }
+	| { tag: "Template", content: TemplateComponent }
 	| { tag: "LinePlot", content: LinePlot }
 	| { tag: "ScatterPlot", content: ScatterPlot }
 	| { tag: "BarChart", content: BarChart }
@@ -3695,6 +3735,28 @@ export interface TabsGroup {
 	sizable?: SizablePropsGroup;
 	children: Children;
 	id: DOMId;
+}
+
+/**
+ * ## Template
+ * 
+ * Puts one of the user's templates in the note. The host fills it in
+ * (`ecosystem::templates::template_provider`), and the result is read as if it were written in the
+ * note: its `<Logic>` blocks see the ones above it, and its equations are numbered with the rest.
+ * 
+ * ### Properties
+ * 
+ * - `id`: which template.
+ * - `data` (optional): a Rhai map to fill it in with, like `data={#{ name: "steel", runs: t }}`.
+ */
+export interface TemplateComponent {
+	id: string;
+	/** The template's content, filled in. Empty when there's a `problem`. */
+	children: Children;
+	/** Why the template can't be shown. */
+	problem?: string;
+	/** Something to tell the note's author, though the template shows. */
+	warning?: string;
 }
 
 export interface TitleGroup {
@@ -4217,6 +4279,7 @@ export enum EmbeddableComponentId {
 	KanbanCard = "kanban-card",
 	Logic = "logic",
 	Table = "table",
+	Template = "template",
 	FigRef = "figure-reference",
 	LinePlot = "line-plot",
 	ScatterPlot = "scatter-plot",

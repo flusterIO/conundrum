@@ -104,12 +104,32 @@ With numbers it's a number: <Logic inline>kinetic_energy(2.0, 3.0)</Logic> J.
 | `e.subs(x, y + 1)` | The expression with `x` replaced by a number or another expression. |
 | `e.value()`, `e.value(#{ x: 2.0 })` | The value as a number. |
 | `e.free_symbols()` | The symbols in the expression. |
+| `rational(1, 3)`, `rational("0.1")` | An exact fraction. |
+| `e.numerator()`, `e.denominator()` | The top and bottom of the expression, written as one fraction. |
 | `e.latex()` | The LaTeX, as text. |
+| `e.to_numpy_fn("name")`, `e.to_python_fn("name")`, `e.to_rust_fn("name")` | A function in Python or Rust, shown as a code block to copy. |
+| `e.to_numpy()`, `e.to_python()` | The expression alone, as Python code. |
 | `e.lambdify()`, `e.lambdify([x, y])` | A fast numeric function: `f.at(1.5)`, or `f.at(linspace(0.0, 1.0, 50))` for many points. |
 
 To write an expression as text instead, use `expr("x^2 + 2x")`. It accepts implicit multiplication (`2x`), `pi` and `e`.
 
 This symbolic math comes from `cdrm_math`, an open-source crate that works in any Rhai program.
+
+### LaTeX
+
+Anything mathematical has a `latex()` method, so you can write your results into your own equations with `cdrm`:
+
+````md
+<Logic>
+import "linear_algebra" as la;
+let m = la::matrix([[1, 2], [3, 4]]);
+cdrm(`$$
+\mathbf{A}^{-1} = ${m.inverse().latex()}
+$$`)
+</Logic>
+````
+
+It works on numbers, expressions, numeric functions, matrices and vectors, regressions, distributions, and lists of them. It gives only the value, without `$` or a name, so you choose what comes before it: `X \sim ${d.latex()}` for a distribution, or `\hat{y} = ${line.latex()}` for a regression.
 
 ### Limits
 

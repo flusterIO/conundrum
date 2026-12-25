@@ -6,6 +6,14 @@
 <Image src="https://markdown-here.com/img/icon256.png" />
 ````
 
+Give `src` a list to show several images in a carousel:
+
+````tsx -- title="carousel.cdrm"
+<Image
+src={["setup", "first-run", "results"]}
+caption={["The apparatus", "The first run", "What we **measured**"]} />
+````
+
 
 Or a more realistic, stylized example that slides off to the right on wide screens, and centers itself on narrow screens (taken from my article on [Flusterapp.com](https://flusterapp.com/blog/by_path/on_the_gravitational_nature_of_time)):
 
@@ -17,4 +25,24 @@ right // <- paired with sidebar
 sidebar // <- Slide off to the side on wide screens
 src="https://flusterapp.com/assets/diagrams/peculiarVelocity_probabilityCurve.png"
 caption="Plot taken from **Determining the motion of the Solar system relative to the cosmic microwave background using Type Ia supernovae** by C. Gordon et. al." />
+```
+
+### Several images
+
+When `src` is a list, readers move through the images with the arrows, the dots, a swipe or the arrow keys, and click one to enlarge it. Each item is a URL or an image from your library, like a single `src`.
+
+`caption` can be either:
+
+- **A string**, shown with every image.
+- **A list of the same length as `src`**, where each caption goes with the image in the same position.
+
+`alt` works the same way. With an `id`, the whole carousel is one numbered figure for `FigRef`. `height` or `maxHeight` sets the height of the carousel, and each image is fitted inside it, or fills it with `cover`.
+
+```tsx
+<Image
+id="diffraction"
+maxHeight="medium"
+src={["single-slit", "double-slit"]}
+alt={["One wide band of light", "Many narrow bands of light"]}
+caption="Diffraction through one slit and through two." />
 ```

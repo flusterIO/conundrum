@@ -1,6 +1,6 @@
 {
     "name": "@conundrum/main",
-    "version": "0.0.9",
+    "version": "0.0.10",
     "description": "Don't use this directly, use the packages that depend on this like @conundrum/ts & @conundrum/wasm to setup your environment for Conundrum content.",
     "license": "SEE LICENSE IN LICENSE.md",
     "homepage": "https://github.com/flusterIO/conundrum",
