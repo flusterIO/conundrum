@@ -36,6 +36,7 @@ use crate::{
             cdrmx::{cdrmx_presentation_component::CDRMXPresentationComponent, cdrmx_slide_component::CDRMXSlideComponent},
             component_trait::ConundrumComponent,
             computation::logic::logic_component::LogicComponent,
+            computation::template::template_component::TemplateComponent,
             layout::table::table_component::TableComponent,
             documentation::{emoji::emoji_docs_demo::EmojiDocsDemo, icon::icon_docs_demo::IconDocsDemo},
             layout::{
@@ -207,6 +208,10 @@ lazy_static! {
         m.insert(EmbeddableComponentId::KanbanCard.to_string(),
                  Box::new(|props, children, state| {
                      KanbanCardComponent::from_props(props, children, state).map(ConundrumComponentType::KanbanCard)
+                 }));
+        m.insert(EmbeddableComponentId::Template.to_string(),
+                 Box::new(|props, children, state| {
+                     TemplateComponent::from_props(props, children, state).map(ConundrumComponentType::Template)
                  }));
         m.insert(EmbeddableComponentId::Table.to_string(),
                  Box::new(|props, children, state| {

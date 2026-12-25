@@ -1,0 +1,7 @@
+## Template
+
+Show one of your templates in a note with the `<Template />{:tsx}` component. If the template is written with [Handlebars](https://handlebarsjs.com/guide/), `data` fills it in: a map of your own values, or anything your `Logic` blocks worked out.
+
+````tsx
+<Template id="lab-report" data={#{ title: "Free fall", runs: runs }} />
+````

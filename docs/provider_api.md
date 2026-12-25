@@ -19,9 +19,9 @@ Conundrum 0.1.14 plus `Paper` does. Fluster is the only host so far. Undecided p
 | | URL route | Compile-time route |
 | --- | --- | --- |
 | Who asks | The page, when it loads | The compiler, while it compiles |
-| The host implements | A URL handler for its asset URLs | The `DatasetProvider` trait |
+| The host implements | A URL handler for its asset URLs | The `DatasetProvider` and `TemplateProvider` traits |
 | Used for | Everything the browser can show or fetch itself | Data the compiler must read to write the HTML |
-| Used by | `Image`, `Audio`, `Video`, `Model`, `Table`, `Paper`, `PDF` | The plots, and `Table` in text formats |
+| Used by | `Image`, `Audio`, `Video`, `Model`, `Table`, `Paper`, `PDF` | The plots, `Table` in text formats, and `Template` |
 
 Prefer the URL route for anything new. Compiling stays fast, the HTML stays small, and the page
 shows the asset as it is when it's viewed. Use the compile-time route only when the output depends
@@ -265,7 +265,7 @@ element knows when to stop showing its own.
 
 ## The compile-time route
 
-`DatasetProvider` (`ecosystem/datasets/dataset_provider.rs`) is the only one so far:
+`DatasetProvider` (`ecosystem/datasets/dataset_provider.rs`):
 
 ```rust
 pub trait DatasetProvider: Send + Sync {
@@ -283,6 +283,28 @@ The host installs one with `set_dataset_provider`, once, at launch. Setting anot
   host's main thread, which may itself be waiting for the compile.
 - **Caching:** results are cached by name until the host reports a change.
   `DatasetSource::version` must change whenever the contents do.
+
+### Templates
+
+`TemplateProvider` (`ecosystem/templates/template_provider.rs`) answers `<Template id="…" data={…} />`:
+
+```rust
+pub trait TemplateProvider: Send + Sync {
+    fn fill(&self, id: String, data: String) -> Result<Option<FilledTemplate>, TemplateProviderError>;
+}
+```
+
+The host installs one with `set_template_provider`, under the same rules about threads and panics.
+
+- **`data`** is always a JSON object, `{}` when the note gives none.
+- **`FilledTemplate::text`** is Conundrum, without front matter. It's read in place of the component,
+  so it shares the note's `Logic` variables and numbering. The host chooses how templates are filled
+  in. Fluster uses `handlebars.js`, for templates that ask for it.
+- **`FilledTemplate::warning`** is for something the note's author should know, though the template
+  still shows.
+- **`Ok(None)`** means there's no such template. **`Err`** has the reason, as a sentence. Either is
+  shown in the template's place, with a warning on the note.
+- **Nothing is cached.** When a template changes, the host compiles the notes that show it again.
 
 ## Finding the assets a note uses
 

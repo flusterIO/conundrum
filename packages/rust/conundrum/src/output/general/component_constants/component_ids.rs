@@ -117,6 +117,9 @@ pub enum EmbeddableComponentId {
     #[serde(rename = "table")]
     #[strum(to_string = "table")]
     Table,
+    #[serde(rename = "template")]
+    #[strum(to_string = "template")]
+    Template,
     #[serde(rename = "figure-reference")]
     #[strum(to_string = "figure-reference")]
     FigRef,

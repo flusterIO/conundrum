@@ -73,6 +73,7 @@ pub fn embeddable_component_configs() -> Vec<EmbeddableComponentConfig> {
         configs::kanban::card_config(),
         configs::logic::config(),
         configs::table::config(),
+        configs::template::config(),
         configs::line_plot::config(),
         configs::scatter_plot::config(),
         configs::bar_chart::config(),

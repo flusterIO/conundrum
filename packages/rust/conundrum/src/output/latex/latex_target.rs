@@ -434,6 +434,10 @@ impl LatexComponentResult for ConundrumComponentType {
 
             // Computation
             ConundrumComponentType::Logic(l) => logic(l, res)?,
+            ConundrumComponentType::Template(t) => match t.report(&res) {
+                Some(problem) => placeholder(&problem),
+                None => t.children.render(res)?,
+            },
             ConundrumComponentType::Table(t) => {
                 if let Some(problem) = &t.prop_error {
                     warn(&res, "A table couldn't be shown", problem);

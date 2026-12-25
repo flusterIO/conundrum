@@ -12,3 +12,4 @@ pub mod theme;
 pub mod kanban;
 pub mod modules;
 pub mod python_api;
+pub mod templates;

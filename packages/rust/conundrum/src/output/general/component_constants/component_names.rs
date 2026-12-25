@@ -127,6 +127,9 @@ pub enum EmbeddableComponentName {
     #[serde(rename = "Table")]
     #[strum(to_string = "Table")]
     Table,
+    #[serde(rename = "Template")]
+    #[strum(to_string = "Template")]
+    Template,
     #[serde(rename = "Plot")]
     #[strum(to_string = "Plot")]
     /// The original name of `LinePlot`.
@@ -226,6 +229,7 @@ impl EmbeddableComponentName {
             EmbeddableComponentName::KanbanCard => EmbeddableComponentId::KanbanCard,
             EmbeddableComponentName::Logic => EmbeddableComponentId::Logic,
             EmbeddableComponentName::Table => EmbeddableComponentId::Table,
+            EmbeddableComponentName::Template => EmbeddableComponentId::Template,
             EmbeddableComponentName::Plot => EmbeddableComponentId::LinePlot,
             EmbeddableComponentName::FigRef => EmbeddableComponentId::FigRef,
             EmbeddableComponentName::LinePlot => EmbeddableComponentId::LinePlot,

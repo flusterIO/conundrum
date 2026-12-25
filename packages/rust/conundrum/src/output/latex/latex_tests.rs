@@ -125,6 +125,7 @@ fn every_kind_of_element_can_be_written() {
                  "<LinePlot y={(x) => x} caption=\"L\" />",
                  "<VolumePlot value={(x, y, z) => x * y * z} samples={3} />\n\n<PolarPlot r={(theta) => 1 + cos(theta)} />",
                  "<KanbanBoard id=\"thesis\" />\n\n<Network />",
+                 "<Template id=\"nowhere_#1\" />",
                  "<QRCode value=\"https://flusterapp.com\" />",
                  "<Youtube url=\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\" />\n\n<Audio id=\"a\" />"]
     {

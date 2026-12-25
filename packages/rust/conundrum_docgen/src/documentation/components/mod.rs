@@ -202,6 +202,7 @@ component_pages! {
     KanbanList => KanbanListPage, "components/kanban-list.md";
     KanbanCard => KanbanCardPage, "components/kanban-card.md";
     Table => TablePage, "components/table.md";
+    Template => TemplatePage, "components/template.md";
     Logic => LogicPage, "components/logic.md";
     FigRef => FigRefPage, "components/fig-ref.md";
     LinePlot => LinePlotPage, "components/line-plot.md";

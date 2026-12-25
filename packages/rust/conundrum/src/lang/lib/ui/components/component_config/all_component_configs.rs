@@ -41,6 +41,7 @@ pub fn get_all_component_configs() -> Vec<ComponentConfig> {
                                            pdf_component_config(),
                                            qr_code_component_config(),
                                            crate::lang::lib::ui::components::academic::network::network_config::network_component_config(),
+                                           crate::lang::lib::ui::components::computation::template::template_config::template_component_config(),
                                            crate::lang::lib::ui::components::academic::kanban::kanban_config::kanban_board_component_config(),
                                            crate::lang::lib::ui::components::academic::kanban::kanban_config::kanban_list_component_config(),
                                            crate::lang::lib::ui::components::academic::kanban::kanban_config::kanban_card_component_config(),

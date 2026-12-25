@@ -211,6 +211,9 @@ pub struct ParseState {
     #[serde(skip)]
     pub paper_top_heading: u16,
     pub cdrmx: Option<CDRMXParseState>,
+    /// The templates being read, outermost first, so one that shows itself doesn't go on forever.
+    #[serde(skip)]
+    pub template_stack: Vec<String>,
 }
 
 impl Default for ParseState {
@@ -238,6 +241,7 @@ impl Default for ParseState {
             paper_top_heading: 1,
             highlight_assets: Arc::new(Mutex::new(HighlightingAssets::from_binary())),
             cdrmx: None,
+            template_stack: Vec::new(),
         }
     }
 }

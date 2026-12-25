@@ -72,6 +72,7 @@ fn every_kind_of_element_can_be_typeset() {
                  "<VectorFieldPlot u={(x, y, z) => -y} v={(x, y, z) => x} w={1} normalize />\n\n<VolumePlot value={(x, y, z) => x * y * z} samples={3} />",
                  "<DistributionPlot x={[1, 2, 2, 3]} />\n\n<PolarPlot r={(theta) => 1 + cos(theta)} />\n\n<CarpetContourPlot y={(a, b) => a + b} z={(a, b) => a * b} />",
                  "<KanbanBoard id=\"thesis\" />\n\n<Network />",
+                 "<Template id=\"nowhere_#1\" />",
                  "<Youtube url=\"https://www.youtube.com/watch?v=dQw4w9WgXcQ\" />\n\n<Audio id=\"a\" />"]
     {
         let pdf = pdf_with(note, vec![], None);

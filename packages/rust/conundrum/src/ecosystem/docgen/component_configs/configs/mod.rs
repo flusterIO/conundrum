@@ -20,6 +20,7 @@ pub mod line_plot;
 pub mod line_plot_3d;
 pub mod logic;
 pub mod table;
+pub mod template;
 pub mod model;
 pub mod paper;
 pub mod pdf;

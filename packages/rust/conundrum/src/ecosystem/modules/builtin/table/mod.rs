@@ -49,6 +49,15 @@ impl Table {
         self.0.columns().iter().map(|c| c.as_materialized_series().clone()).collect()
     }
 
+    /// Each row as a map from column to value, with `()` where one is missing.
+    pub(crate) fn rows(&self) -> Vec<rhai::Map> {
+        let columns = self.series();
+        (0..self.0.height()).map(|row| {
+                                columns.iter().map(|c| (c.name().as_str().into(), values::cell(c, row))).collect()
+                            })
+                            .collect()
+    }
+
     /// Roughly how much memory it takes, for the budget saved results have.
     pub(crate) fn bytes(&self) -> usize {
         self.0.estimated_size()
