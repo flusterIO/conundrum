@@ -25,6 +25,7 @@ note = fluster.get_note("Entropy")           # by title or id
 fluster.preview("# Just a draft")            # opens in your browser, saves nothing
 
 fluster.save_table(df, "trial-4")            # a pandas or polars dataframe
+fluster.save_array(grid, "heat-grid")        # a NumPy array or nested lists
 fluster.save_image(plt.gcf(), "decay-plot")  # a plot, an image file or a Pillow image
 
 card = fluster.create_flashcard("Entropy", "What does it measure?", "Disorder", tags=["physics"])
@@ -38,6 +39,26 @@ for card in fluster.kanban_cards(board="Thesis", done=False):
 card.update(done=True)
 card.move("Finished")
 ```
+
+## Plot and calculate with arrays
+
+```python
+import numpy as np
+
+x, y = np.meshgrid(np.linspace(-3, 3, 100), np.linspace(-3, 3, 100))
+fluster.save_array(np.exp(-(x**2 + y**2)), "heat-grid")
+
+grid = fluster.get_array("heat-grid")  # the same shape, type and values, in any script
+```
+
+Use it by name in your notes. Plots draw it, and Logic blocks calculate with it:
+
+```mdx
+<ContourPlot z={array("heat-grid")} />
+```
+
+Arrays can have any number of dimensions, and hold whole numbers, decimals, complex numbers or true
+and false. Without NumPy, nested lists work both ways.
 
 ## Fill in a template
 
@@ -68,5 +89,5 @@ To write `{{` itself, put a backslash before it, and leave a space where LaTeX b
 
 ## Run it again
 
-Saving a table or an image with a name you've used before replaces the old one, so you can run a
+Saving a table, an array or an image with a name you've used before replaces the old one, so you can run a
 notebook again without making copies.

@@ -100,7 +100,7 @@ def preview(text: str, *, dark: bool = False) -> Path:
     return path
 
 
-# Tables and images
+# Tables, arrays and images
 
 
 def save_table(table: Any, name: str) -> api.PythonTable:
@@ -109,6 +109,20 @@ def save_table(table: Any, name: str) -> api.PythonTable:
     Replaces the table that has this name, if there is one.
     """
     return send("tables/save", api.PythonSaveTable(name=name, csv=_convert.table_csv(table)), api.PythonTable)
+
+
+def save_array(array: Any, name: str) -> api.PythonArrayInfo:
+    """Saves a NumPy array or nested lists of numbers, with any number of dimensions, so notes can
+    plot it and calculate with it: `array("heat-grid")`.
+
+    Replaces the array that has this name, if there is one. The reply has the name notes use it by.
+    """
+    return send("arrays/save", api.PythonSaveArray(name=name, data=_convert.array_file(array)), api.PythonArrayInfo)
+
+
+def get_array(name: str) -> Any:
+    """Gets a saved array by its name: a NumPy array, or nested lists if NumPy isn't installed."""
+    return _convert.array_from(send("arrays/get", api.PythonGetArray(name=name), api.PythonArray).data)
 
 
 def save_image(image: Any, name: str, *, alt_text: str | None = None) -> api.PythonImage:

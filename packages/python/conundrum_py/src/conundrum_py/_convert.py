@@ -1,4 +1,4 @@
-"""Turns dataframes, plots, images, dates and template data into what Fluster takes."""
+"""Turns dataframes, arrays, plots, images, dates and template data into what Fluster takes."""
 
 from __future__ import annotations
 
@@ -13,6 +13,9 @@ from pathlib import Path
 from typing import Any
 
 from pydantic import BaseModel
+
+from . import _npy
+from .errors import FlusterError
 
 
 def table_csv(table: Any) -> str:
@@ -30,6 +33,64 @@ def table_csv(table: Any) -> str:
         f"save_table needs a pandas or polars dataframe, not {type(table).__name__}. "
         "Try pandas.DataFrame(your_data)."
     )
+
+
+def _numpy() -> Any:
+    """NumPy, if the user has it."""
+    try:
+        import numpy
+    except ImportError:
+        return None
+    return numpy
+
+
+def array_file(array: Any) -> str:
+    """An array or nested lists as a .npy file, in base64."""
+    if hasattr(array, "to_csv") and hasattr(array, "columns") or hasattr(array, "write_csv") or hasattr(array, "collect_schema"):
+        raise TypeError("This is a dataframe. Save it with save_table, or pass its .to_numpy() to save its values as an array.")
+    np = _numpy()
+    data = _npy.dump(array) if np is None else _numpy_file(np, array)
+    return base64.b64encode(data).decode()
+
+
+def _numpy_file(np: Any, array: Any) -> bytes:
+    if isinstance(array, np.ma.MaskedArray):
+        raise TypeError("Fluster can't keep a masked array's mask. Pass array.filled(value) instead. Nothing was saved.")
+    try:
+        given, array = array, np.asarray(array)
+    except ValueError as problem:
+        raise ValueError(f"This can't be made into an array: {problem} Nothing was saved.") from problem
+    if isinstance(given, (list, tuple)) and array.dtype.kind == "f" and (abs(array) >= 2**63).any():
+        # NumPy makes whole numbers this large into decimals when they're beside small ones.
+        exact = np.asarray(given, dtype=object)
+        if all(isinstance(number, int) for number in exact.flat):
+            try:
+                array = exact.astype("u8")
+            except OverflowError:
+                raise ValueError("Whole numbers in an array can have 64 bits at most. Nothing was saved.") from None
+    kind, size = array.dtype.kind, array.dtype.itemsize
+    if kind not in "biufc":
+        raise TypeError(
+            f"An array holds numbers of 64 bits at most, or true and false, not {array.dtype}. Nothing was saved."
+        )
+    if size > (16 if kind == "c" else 8):
+        name = "complex128" if kind == "c" else "float64"
+        raise TypeError(f'{array.dtype} is too precise to keep. Pass array.astype("{name}") instead. Nothing was saved.')
+    out = io.BytesIO()
+    array = array.astype(array.dtype.newbyteorder("<"), order="C", copy=False)
+    np.lib.format.write_array(out, array, allow_pickle=False)
+    return out.getvalue()
+
+
+def array_from(data: str) -> Any:
+    """The array in a .npy file: NumPy's if the user has it, or nested lists."""
+    np = _numpy()
+    try:
+        file = base64.b64decode(data)
+        # Reading a pickle can run what's in it, so neither of these ever does.
+        return _npy.load(file) if np is None else np.lib.format.read_array(io.BytesIO(file), allow_pickle=False)
+    except ValueError as problem:
+        raise FlusterError(f"The array couldn't be read. {problem}") from problem
 
 
 def image_file(image: Any) -> tuple[str, str]:
