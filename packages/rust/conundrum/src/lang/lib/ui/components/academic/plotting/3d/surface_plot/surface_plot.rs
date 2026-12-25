@@ -6,11 +6,13 @@ use crate::{
         elements::parsed_elements::ParsedElement,
         lib::ui::components::{
             academic::plotting::plot_core::{
+                plot_array::{axis_lengths, spread, steps},
                 plot_common_props::PlotCommonProps,
                 plot_data::{PlotContext, PlotInput, get_bool, get_number},
                 plot_render::{render_plot_html, render_plot_markdown, render_plot_plain_text, render_plot_terminal},
                 
                 plotly_plot::{PlotFigure, PlotlyPlot},
+                prop_reader::{PlotRange, PropReader},
                 xyz_points::surface_axes,
             },
             component_trait::ConundrumComponent,
@@ -126,7 +128,28 @@ impl PlotlyPlot for SurfacePlot {
             }
             _ => (axis("x", &p.x, default_x)?, axis("y", &p.y, default_y)?),
         };
-        let z = ctx.grid("z", z_input, &x, &y)?;
+        let (x, y, z) = match z_input {
+            PlotInput::Array(array) => {
+                let numbers = array.numbers("z", 2)?;
+                let (rows, columns) = (numbers.shape()[0], numbers.shape()[1]);
+                let most = MAX_SURFACE_SAMPLES as usize;
+                let (drawn_rows, drawn_columns) = (steps(rows, most), steps(columns, most));
+                // A list of positions with one for each row or column is thinned with them.
+                let place = |given: bool, all: Vec<f64>, range: (f64, f64), length: usize, drawn: &[usize]| match given {
+                    true if all.len() == length => drawn.iter().map(|i| all[*i]).collect(),
+                    true => all,
+                    false => spread(PlotRange { min: range.0, max: range.1 }, length, drawn),
+                };
+                let z = drawn_rows.iter().map(|row| drawn_columns.iter().map(|column| numbers[[*row, *column]]).collect()).collect();
+                (place(p.x.is_some(), x, (p.x_min, p.x_max), columns, &drawn_columns),
+                 place(p.y.is_some(), y, (p.y_min, p.y_max), rows, &drawn_rows),
+                 z)
+            }
+            _ => {
+                let z = ctx.grid("z", z_input, &x, &y)?;
+                (x, y, z)
+            }
+        };
         let mut trace = json!({
             "type": "surface",
             "x": x,
@@ -225,15 +248,22 @@ impl ConundrumComponent for SurfacePlot {
             Some(PlotInput::Function(f)) if f.params.len() != 2 => {
                 prop_error.get_or_insert("`z` should take two parameters, like z={(x, y) => x * y}.".to_string());
             }
-            Some(PlotInput::Function(_)) | Some(PlotInput::Rows(_)) => {}
+            Some(PlotInput::Function(_)) | Some(PlotInput::Rows(_)) | Some(PlotInput::Array(_)) => {}
             Some(_) => {
                 prop_error.get_or_insert("`z` should be a function of x and y, or rows of heights like z={[[1, 2], [3, 4]]}.".to_string());
             }
         }
-        let range = |min: &str, max: &str| (get_number(&props, min).unwrap_or(-5.0), get_number(&props, max).unwrap_or(5.0));
-        let ((x_min, x_max), (y_min, y_max)) = (range("xMin", "xMax"), range("yMin", "yMax"));
-        if x_max <= x_min || y_max <= y_min {
-            prop_error.get_or_insert("Each axis's max must be greater than its min.".to_string());
+        let mut read = PropReader::new(&props);
+        let lengths = axis_lengths(&z, 2);
+        let [(x_min, x_max), (y_min, y_max)] = [(0, "x"), (1, "y")].map(|(i, axis)| {
+                                                   let range = match &lengths {
+                                                       Some(lengths) => read.range_of(axis, lengths[i]),
+                                                       None => read.range(axis, -5.0, 5.0),
+                                                   };
+                                                   (range.min, range.max)
+                                               });
+        if let Some(problem) = read.finish() {
+            prop_error.get_or_insert(problem);
         }
         Ok(SurfacePlot { props: SurfacePlotProps { z,
                                                    x,

@@ -107,8 +107,10 @@ impl XyzData {
     }
 
     pub fn inputs(&self) -> Vec<(&str, &PlotInput)> {
+        let errors = [&self.x_error, &self.y_error, &self.z_error].into_iter().flatten().flat_map(ErrorInput::inputs);
         [("x", &self.x), ("y", &self.y), ("z", &self.z), ("xt", &self.xt), ("yt", &self.yt), ("zt", &self.zt)].into_iter()
                                                                                                            .filter_map(|(k, i)| i.as_ref().map(|i| (k, i)))
+                                                                                                           .chain(errors.map(|input| ("error", input)))
                                                                                                            .collect()
     }
 

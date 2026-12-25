@@ -125,7 +125,9 @@ impl PlotlyPlot for PolarPlot {
 
     fn build_figure(&self, res: &ArcState) -> Result<PlotFigure, String> {
         let p = &self.props;
-        let inputs: Vec<(&str, &PlotInput)> = p.series.iter().map(|s| (s.key.as_str(), &s.input)).collect();
+        let mut inputs: Vec<(&str, &PlotInput)> = p.series.iter().map(|s| (s.key.as_str(), &s.input)).collect();
+        // A function in `theta` is refused below.
+        inputs.extend(p.theta.iter().filter(|input| input.as_function().is_none()).map(|input| ("theta", input)));
         let ctx = PlotContext::new(res, p.dataset.as_deref(), &inputs)?;
         let angles = match &p.theta {
             None if p.series.iter().any(|s| s.input.as_function().is_none()) => {

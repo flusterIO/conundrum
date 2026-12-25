@@ -46,7 +46,7 @@ impl ErrorInput {
             let key = error_key(axis, series, minus);
             match PlotInput::from_props(props, &key) {
                 None => Ok(None),
-                Some(Ok(input @ (PlotInput::Numbers(_) | PlotInput::Column(_)))) => Ok(Some(input)),
+                Some(Ok(input @ (PlotInput::Numbers(_) | PlotInput::Array(_) | PlotInput::Column(_)))) => Ok(Some(input)),
                 Some(Ok(_)) => Err(format!("`{key}` should be a number, like {key}={{0.5}}, an array with one for each point, or the name of a dataset column.")),
                 Some(Err(problem)) => Err(problem),
             }
@@ -58,6 +58,10 @@ impl ErrorInput {
                                            error_key(axis, series, true),
                                            error_key(axis, series, false))),
         }
+    }
+
+    pub fn inputs(&self) -> impl Iterator<Item = &PlotInput> {
+        [Some(&self.plus), self.minus.as_ref()].into_iter().flatten()
     }
 
     /// Plotly's `error_x`, `error_y` or `error_z` for a series of `points` points. `key` is the

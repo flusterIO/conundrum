@@ -6,6 +6,7 @@ use crate::{
         elements::parsed_elements::ParsedElement,
         lib::ui::components::{
             academic::plotting::plot_core::{
+                plot_array::{ArrayGrid, axis_lengths},
                 plot_common_props::PlotCommonProps,
                 plot_data::{PlotContext, PlotInput},
                 plot_render::{render_plot_html, render_plot_markdown, render_plot_plain_text, render_plot_terminal},
@@ -114,9 +115,18 @@ impl PlotlyPlot for VolumePlot {
         let Some(value) = &p.value else {
             return Err(format!("Give the plot `value`, like {EXAMPLE}."));
         };
-        let ctx = PlotContext::new(res, p.dataset.as_deref(), &[("value", value)])?;
-        let at = ctx.positions(&AXES, &p.positions, &p.ranges, p.samples)?;
-        let values = ctx.numbers_at("value", value, &[("x", &at[0]), ("y", &at[1]), ("z", &at[2])])?;
+        let mut inputs = vec![("value", value)];
+        let grid = ArrayGrid::of(&inputs, &p.positions, 3, MAX_SAMPLES)?;
+        inputs.extend(AXES.into_iter().zip(&p.positions));
+        let ctx = PlotContext::new(res, p.dataset.as_deref(), &inputs)?;
+        let at = match &grid {
+            Some(grid) => grid.positions(&p.ranges),
+            None => ctx.positions(&AXES, &p.positions, &p.ranges, p.samples)?,
+        };
+        let values = match (&grid, value) {
+            (Some(grid), PlotInput::Array(array)) => grid.numbers("value", array)?,
+            _ => ctx.numbers_at("value", value, &[("x", &at[0]), ("y", &at[1]), ("z", &at[2])])?,
+        };
         let mut trace = json!({
             "type": "volume",
             "x": at[0],
@@ -198,9 +208,18 @@ impl ConundrumComponent for VolumePlot {
         if !(0.0..=1.0).contains(&opacity) {
             read.fail("`opacity` goes from 0 to 1. Each layer is see-through, so try opacity={0.1}.");
         }
-        let own = VolumePlotProps { value: read.required("value", EXAMPLE),
+        let value = read.required("value", EXAMPLE);
+        let lengths = axis_lengths(&value, 3);
+        let ranges = AXES.iter()
+                         .enumerate()
+                         .map(|(i, axis)| match &lengths {
+                             Some(lengths) => read.range_of(axis, lengths[i]),
+                             None => read.range(axis, -5.0, 5.0),
+                         })
+                         .collect();
+        let own = VolumePlotProps { value,
                                     positions: read.positions(&AXES),
-                                    ranges: AXES.iter().map(|axis| read.range(axis, -5.0, 5.0)).collect(),
+                                    ranges,
                                     samples: read.samples(DEFAULT_SAMPLES, MAX_SAMPLES),
                                     value_min,
                                     value_max,

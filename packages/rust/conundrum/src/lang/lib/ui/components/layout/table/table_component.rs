@@ -140,6 +140,7 @@ fn not_a_table(value: &ParsedElement) -> Option<&'static str> {
         ParsedElement::Logic(ConundrumLogicToken::Number(_)) => Some("a number"),
         ParsedElement::Logic(ConundrumLogicToken::Bool(_)) => Some("true or false"),
         ParsedElement::Logic(ConundrumLogicToken::Array(_)) => Some("a list"),
+        ParsedElement::Logic(ConundrumLogicToken::NdArray(_)) => Some("an array"),
         ParsedElement::Logic(ConundrumLogicToken::Object(_)) => Some("a map"),
         ParsedElement::Logic(ConundrumLogicToken::Lambda(_)) => Some("a function"),
         _ => None,

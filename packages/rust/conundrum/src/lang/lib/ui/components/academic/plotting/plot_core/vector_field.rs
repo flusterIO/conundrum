@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 use crate::{
     lang::{
         lib::ui::components::academic::plotting::plot_core::{
+            plot_array::{ArrayGrid, axis_lengths},
             plot_data::{PlotContext, PlotInput},
             prop_reader::{PlotRange, PropReader},
         },
@@ -176,7 +177,7 @@ impl VectorFieldData {
                       dataset: Option<String>)
                       -> VectorFieldData {
         let params = AXES[..dimensions].join(", ");
-        let components =
+        let components: Vec<PlotInput> =
             COMPONENTS[..dimensions].iter()
                                     .filter_map(|key| read.required(key, &format!("{key}={{({params}) => x - y}}")))
                                     .collect();
@@ -197,9 +198,17 @@ impl VectorFieldData {
                                            PlotInput::Column(name) => ConundrumColor::try_from(name.clone()).is_err(),
                                            _ => true,
                                        });
+        let lengths = axis_lengths(components.iter().chain(&color), dimensions);
+        let ranges = AXES[..dimensions].iter()
+                                       .enumerate()
+                                       .map(|(i, axis)| match &lengths {
+                                           Some(lengths) => read.range_of(axis, lengths[i]),
+                                           None => read.range(axis, -5.0, 5.0),
+                                       })
+                                       .collect();
         VectorFieldData { components,
                           positions: read.positions(&AXES[..dimensions]),
-                          ranges: AXES[..dimensions].iter().map(|axis| read.range(axis, -5.0, 5.0)).collect(),
+                          ranges,
                           samples: read.samples(samples, max_samples),
                           normalize,
                           color,
@@ -208,19 +217,34 @@ impl VectorFieldData {
                           dataset }
     }
 
-    pub fn resolve(&self, res: &ArcState) -> Result<Field, String> {
+    /// Draws at most `max_samples` steps of an array along each axis.
+    pub fn resolve(&self, res: &ArcState, max_samples: u32) -> Result<Field, String> {
         let dimensions = self.components.len();
         let axes = &AXES[..dimensions];
         let mut inputs: Vec<(&str, &PlotInput)> = COMPONENTS.into_iter().zip(&self.components).collect();
         inputs.extend(self.color.iter().map(|color| ("color", color)));
+        let grid = ArrayGrid::of(&inputs, &self.positions, dimensions, max_samples)?;
+        inputs.extend(axes.iter().copied().zip(&self.positions));
         let ctx = PlotContext::new(res, self.dataset.as_deref(), &inputs)?;
-        let positions = ctx.positions(axes, &self.positions, &self.ranges, self.samples)?;
+        let positions = match &grid {
+            Some(grid) => grid.positions(&self.ranges),
+            None => ctx.positions(axes, &self.positions, &self.ranges, self.samples)?,
+        };
         let args: Vec<(&str, &[f64])> = axes.iter().copied().zip(positions.iter().map(Vec::as_slice)).collect();
         let components = COMPONENTS.into_iter()
                                    .zip(&self.components)
-                                   .map(|(key, input)| ctx.numbers_at(key, input, &args))
+                                   .map(|(key, input)| match (&grid, input) {
+                                       (Some(grid), PlotInput::Array(array)) => grid.numbers(key, array),
+                                       _ => ctx.numbers_at(key, input, &args),
+                                   })
                                    .collect::<Result<Vec<_>, _>>()?;
-        let color = self.color.as_ref().map(|input| ctx.numbers("color", input, &args)).transpose()?;
+        let color = self.color
+                        .as_ref()
+                        .map(|input| match (&grid, input) {
+                            (Some(grid), PlotInput::Array(array)) => grid.numbers("color", array),
+                            _ => ctx.numbers("color", input, &args),
+                        })
+                        .transpose()?;
 
         let points = positions.first().map_or(0, Vec::len);
         let rows = |columns: &[Vec<f64>]| -> Vec<[f64; 3]> {
@@ -231,9 +255,11 @@ impl VectorFieldData {
             return Err("Every vector is zero or missing, so there's nothing to draw.".to_string());
         }
         let spacing = if self.positions.is_empty() {
+            let sides = grid.as_ref().map_or_else(|| vec![self.samples as usize; dimensions], ArrayGrid::sides);
             self.ranges
                 .iter()
-                .map(|range| (range.max - range.min) / (self.samples.max(2) - 1) as f64)
+                .zip(sides)
+                .map(|(range, side)| (range.max - range.min) / (side.max(2) - 1) as f64)
                 .fold(f64::INFINITY, f64::min)
         } else {
             spacing_of(&positions)

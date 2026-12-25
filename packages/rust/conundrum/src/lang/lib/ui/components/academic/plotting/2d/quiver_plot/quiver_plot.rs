@@ -106,7 +106,7 @@ impl PlotlyPlot for QuiverPlot {
     }
 
     fn build_figure(&self, res: &ArcState) -> Result<PlotFigure, String> {
-        let field = self.props.resolve(res)?;
+        let field = self.props.resolve(res, MAX_SAMPLES)?;
         let mut traces: Vec<Value> = color_bands(&field.vectors).into_iter()
                                                                 .map(|(place, band)| {
                                                                     let mut trace = arrows(&band, field.scale);

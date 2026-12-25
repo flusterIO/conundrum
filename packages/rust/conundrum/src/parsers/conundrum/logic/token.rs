@@ -3,7 +3,8 @@ use rhai::Dynamic;
 use serde::{Deserialize, Serialize};
 
 use crate::{
-    lang::{elements::parsed_elements::ParsedElement, runtime::{
+    ecosystem::arrays::nd_array::NdArray,
+    lang::{elements::parsed_elements::ParsedElement, lib::ui::components::academic::plotting::plot_core::plot_array::PlotArray, runtime::{
         state::conundrum_error_variant::ConundrumModalResult,
         traits::{conundrum_input::ArcState, fluster_component_result::ConundrumComponentResult},
     }},
@@ -30,6 +31,8 @@ pub enum ConundrumLogicToken {
     Lambda(LogicLambda),
     /// An array literal, e.g. `{[1, 2, 3]}`.
     Array(ConundrumArray),
+    /// An n-dimensional array, from `array("heat-grid")` or a calculation with one.
+    NdArray(PlotArray),
     /// A Rhai expression, e.g. `{x}` or `{linspace(0.0, 1.0, 50)}`, evaluated with the note's
     /// `<Logic>` variables in scope.
     Expression(LogicExpression),
@@ -60,6 +63,14 @@ impl ConundrumLogicToken {
                 data.insert(key.to_string(), ParsedElement::Logic(ConundrumLogicToken::from_dynamic(item)?));
             }
             Some(ConundrumLogicToken::Object(ConundrumObject { data }))
+        } else if let Some(array) = value.read_lock::<NdArray>() {
+            Some(match array.real() {
+                     // One without dimensions is a number.
+                     Ok(numbers) if array.shape().is_empty() => {
+                         ConundrumLogicToken::Number(ConundrumNumber::Float(ConundrumFloat(*numbers.first()?)))
+                     }
+                     _ => ConundrumLogicToken::NdArray(PlotArray::new(array.clone())),
+                 })
         } else {
             Self::from_column(value)
         }
@@ -92,6 +103,7 @@ impl ConundrumComponentResult for ConundrumLogicToken {
             ConundrumLogicToken::Function(f) => f.to_conundrum_component(res),
             ConundrumLogicToken::Lambda(l) => l.to_conundrum_component(res),
             ConundrumLogicToken::Array(a) => a.to_conundrum_component(res),
+            ConundrumLogicToken::NdArray(a) => Ok(a.to_string()),
             ConundrumLogicToken::Expression(e) => e.to_conundrum_component(res),
         }
     }

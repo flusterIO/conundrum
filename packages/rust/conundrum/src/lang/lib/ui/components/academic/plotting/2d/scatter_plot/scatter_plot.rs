@@ -74,11 +74,10 @@ impl ScatterPlot {
     }
 
     /// The `colorBy` values for one series.
-    fn colors(&self, res: &ArcState, x: &XValues, y: &[f64]) -> Result<Option<Vec<f64>>, String> {
+    fn colors(&self, ctx: &PlotContext, x: &XValues, y: &[f64]) -> Result<Option<Vec<f64>>, String> {
         let Some(input) = &self.props.color_by else {
             return Ok(None);
         };
-        let ctx = PlotContext::new(res, self.props.data.dataset.as_deref(), &[("colorBy", input)])?;
         if input.as_function().is_some() {
             let XValues::Numbers(x) = x else {
                 return Err("`colorBy` is a function of x and y, so `x` needs to hold numbers.".to_string());
@@ -111,12 +110,13 @@ impl PlotlyPlot for ScatterPlot {
         let p = &self.props;
         let mode = if p.lines { "lines+markers" } else { "markers" };
         let mut traces: Vec<Value> = Vec::new();
-        for s in p.data.resolve(res)? {
+        let ctx = p.data.context(res, p.color_by.as_ref().map(|input| ("colorBy", input)))?;
+        for s in p.data.resolve_in(&ctx)? {
             let mut marker = json!({ "size": p.size });
             if let Some(opacity) = p.opacity {
                 marker["opacity"] = json!(opacity);
             }
-            if let Some(colors) = self.colors(res, &s.x, &s.y)? {
+            if let Some(colors) = self.colors(&ctx, &s.x, &s.y)? {
                 marker["color"] = json!(colors);
                 marker["showscale"] = json!(true);
             }

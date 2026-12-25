@@ -6,6 +6,7 @@ use rhai::Dynamic;
 use serde_json::{Map, Number, Value};
 
 use crate::{
+    ecosystem::arrays::nd_array::NdArray,
     lang::elements::parsed_elements::ParsedElement,
     parsers::conundrum::{
         logic::{
@@ -51,6 +52,7 @@ fn from_token(token: &ConundrumLogicToken) -> Value {
         ConundrumLogicToken::Bool(b) => Value::Bool(b.0),
         ConundrumLogicToken::Array(a) => Value::Array(a.0.iter().map(from_token).collect()),
         ConundrumLogicToken::Object(o) => object_to_json(o),
+        ConundrumLogicToken::NdArray(a) => a.array().map_or(Value::Null, from_array),
         ConundrumLogicToken::Function(_) | ConundrumLogicToken::Lambda(_) | ConundrumLogicToken::Expression(_) => {
             Value::Null
         }
@@ -78,6 +80,9 @@ fn from_dynamic(value: &Dynamic) -> Value {
     if let Some(map) = value.read_lock::<rhai::Map>() {
         return from_map(&map);
     }
+    if let Some(array) = value.read_lock::<NdArray>() {
+        return from_array(&array);
+    }
     #[cfg(not(target_arch = "wasm32"))]
     {
         use crate::ecosystem::modules::builtin::table::{Table, TableColumn};
@@ -89,6 +94,21 @@ fn from_dynamic(value: &Dynamic) -> Value {
         }
     }
     Value::String(format_dynamic(value).unwrap_or_default())
+}
+
+/// An array as nested lists, or just its shape when it's too large to write out.
+fn from_array(array: &NdArray) -> Value {
+    const MOST: usize = 100_000;
+    fn nested(shape: &[usize], values: &mut impl Iterator<Item = f64>) -> Value {
+        match shape {
+            [] => values.next().map_or(Value::Null, float),
+            [side, rest @ ..] => Value::Array((0..*side).map(|_| nested(rest, values)).collect()),
+        }
+    }
+    match array.real() {
+        Ok(numbers) if array.len() <= MOST => nested(array.shape(), &mut numbers.iter().copied()),
+        _ => Value::String(array.to_string()),
+    }
 }
 
 fn from_map(map: &rhai::Map) -> Value {

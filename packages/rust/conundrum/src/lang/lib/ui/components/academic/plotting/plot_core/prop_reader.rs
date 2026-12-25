@@ -102,11 +102,31 @@ impl<'a> PropReader<'a> {
 
     /// `xMin` and `xMax`, for the axis `x`.
     pub fn range(&mut self, axis: &str, min: f64, max: f64) -> PlotRange {
-        let (min_key, max_key) = (format!("{axis}Min"), format!("{axis}Max"));
-        let range = PlotRange { min: self.number(&min_key).unwrap_or(min),
-                                max: self.number(&max_key).unwrap_or(max) };
+        let (given_min, given_max) = self.given_range(axis);
+        self.checked_range(axis, given_min.unwrap_or(min), given_max.unwrap_or(max))
+    }
+
+    /// The same for an axis with `length` values from an array, which counts from 0 when neither
+    /// is given.
+    pub fn range_of(&mut self, axis: &str, length: usize) -> PlotRange {
+        let last = length.max(2) as f64 - 1.0;
+        let (min, max) = match self.given_range(axis) {
+            (None, None) => (0.0, last),
+            (Some(min), None) => (min, min + last),
+            (None, Some(max)) => (max - last, max),
+            (Some(min), Some(max)) => (min, max),
+        };
+        self.checked_range(axis, min, max)
+    }
+
+    fn given_range(&self, axis: &str) -> (Option<f64>, Option<f64>) {
+        (self.number(&format!("{axis}Min")), self.number(&format!("{axis}Max")))
+    }
+
+    fn checked_range(&mut self, axis: &str, min: f64, max: f64) -> PlotRange {
+        let range = PlotRange { min, max };
         if range.max <= range.min || !range.min.is_finite() || !range.max.is_finite() {
-            self.fail(format!("`{max_key}` must be greater than `{min_key}`."));
+            self.fail(format!("`{axis}Max` must be greater than `{axis}Min`."));
         }
         range
     }

@@ -15,13 +15,13 @@ pub type RealValues = ArcArray<f64, IxDyn>;
 pub type ComplexValues = ArcArray<Complex<f64>, IxDyn>;
 
 /// Every type of number is worked with in 64 bits. The host's file keeps its own type.
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 pub enum Values {
     Real(RealValues),
     Complex(ComplexValues),
 }
 
-#[derive(Debug, Clone)]
+#[derive(Clone)]
 pub struct NdArray {
     values: Values,
     /// Its values are the ones the array cache holds, so they're counted there.
@@ -109,6 +109,13 @@ impl NdArray {
     /// Roughly how much memory it takes beyond what the array cache already counts.
     pub fn bytes(&self) -> usize {
         64 + if self.from_library { 0 } else { self.memory() }
+    }
+}
+
+/// Without its values, which can be millions.
+impl std::fmt::Debug for NdArray {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "NdArray({self})")
     }
 }
 

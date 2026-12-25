@@ -183,6 +183,8 @@ impl XySeriesData {
 
     fn inputs(&self) -> Vec<(&str, &PlotInput)> {
         let mut inputs: Vec<(&str, &PlotInput)> = self.series.iter().map(|s| (s.key.as_str(), &s.input)).collect();
+        let errors = self.series.iter().flat_map(|s| [&s.x_error, &s.y_error]).flatten();
+        inputs.extend(errors.flat_map(ErrorInput::inputs).map(|input| ("error", input)));
         for (key, input) in [("x", &self.x), ("xt", &self.xt), ("yt", &self.yt)] {
             if let Some(input) = input {
                 inputs.push((key, input));
@@ -201,6 +203,9 @@ impl XySeriesData {
         if input.as_function().is_some() {
             return Err("`x` should be an array or a column. Write functions of x in `y`.".to_string());
         }
+        if let PlotInput::Array(_) = input {
+            return Ok(Some(XValues::Numbers(ctx.numbers("x", input, &[])?)));
+        }
         let labels = ctx.labels("x", input)?;
         let is_numbers = match input {
             PlotInput::Numbers(_) => true,
@@ -216,13 +221,23 @@ impl XySeriesData {
 
     /// Runs the functions and reads the data: one series per `y`, plus the parametric curve.
     pub fn resolve(&self, res: &ArcState) -> Result<Vec<XySeries>, String> {
-        let ctx = PlotContext::new(res, self.dataset.as_deref(), &self.inputs())?;
-        let given_x = self.given_x(&ctx)?;
+        self.resolve_in(&self.context(res, None)?)
+    }
+
+    /// What the series are read from. `beside` is another property with a value for each point.
+    pub fn context(&self, res: &ArcState, beside: Option<(&str, &PlotInput)>) -> Result<PlotContext, String> {
+        let mut inputs = self.inputs();
+        inputs.extend(beside);
+        PlotContext::new(res, self.dataset.as_deref(), &inputs)
+    }
+
+    pub fn resolve_in(&self, ctx: &PlotContext) -> Result<Vec<XySeries>, String> {
+        let given_x = self.given_x(ctx)?;
         let n = self.samples as usize;
         let mut out = Vec::new();
         for s in &self.series {
             let error = |axis: char, input: &Option<ErrorInput>, points: usize| {
-                input.as_ref().map(|e| e.resolve(&ctx, &error_key(axis, s.number(), false), points)).transpose()
+                input.as_ref().map(|e| e.resolve(ctx, &error_key(axis, s.number(), false), points)).transpose()
             };
             let label = s.label.clone().or_else(|| match &s.input {
                                            PlotInput::Column(c) => Some(c.clone()),
@@ -248,7 +263,7 @@ impl XySeriesData {
                 let x = match &given_x {
                     Some(XValues::Numbers(x)) => XValues::Numbers(x.clone()),
                     Some(XValues::Labels(l)) => XValues::Labels(l.clone()),
-                    None => XValues::Numbers((0..y.len()).map(|i| i as f64).collect()),
+                    None => XValues::Numbers(ctx.places(&s.input, y.len())),
                 };
                 out.push(XySeries { label,
                                     x,

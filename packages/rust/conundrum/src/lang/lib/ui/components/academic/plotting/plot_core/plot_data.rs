@@ -1,4 +1,4 @@
-use std::sync::Arc;
+use std::{collections::HashMap, sync::Arc};
 
 use serde::{Deserialize, Serialize};
 
@@ -6,7 +6,10 @@ use crate::{
     ecosystem::datasets::dataset_registry::{RegisteredDataset, dataset_for, missing_dataset_message},
     lang::{
         elements::parsed_elements::ParsedElement,
-        lib::ui::components::academic::plotting::plot_core::prop_reader::PlotRange,
+        lib::ui::components::academic::plotting::plot_core::{
+            plot_array::{PlotArray, steps},
+            prop_reader::PlotRange,
+        },
         runtime::traits::conundrum_input::ArcState,
     },
     parsers::conundrum::{
@@ -27,6 +30,7 @@ use crate::{
 ///   called once with whole arrays, numpy style, and once per point if it only handles numbers.
 /// - `Numbers` / `Text`: an array written inline (`y={[1, 4, 9]}`, `labels={["a", "b"]}`).
 /// - `Rows`: an array of number arrays, for grids (`z={[[1, 2], [3, 4]]}`).
+/// - `Array`: an n-dimensional array (`z={array("heat-grid")}`).
 /// - `Column`: a string naming a column of the plot's dataset (`data="trial" y="speed"`).
 #[typeshare::typeshare]
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
@@ -37,7 +41,13 @@ pub enum PlotInput {
     Text(Vec<String>),
     Rows(Vec<Vec<f64>>),
     Column(String),
+    Array(PlotArray),
 }
+
+/// The most points drawn from a one-dimensional array.
+const MOST_POINTS: usize = 50_000;
+/// The most values of an array in a plot that needs every one of them, such as a histogram.
+const MOST_VALUES: usize = 200_000;
 
 impl PlotInput {
     /// The input in property `key`: `None` if it's absent, an error if it can't be plot data.
@@ -58,6 +68,7 @@ impl PlotInput {
                     Err(format!("`{}` should hold only numbers or only strings, like {}={{[1, 2, 3]}}.", key, key))
                 }
             }
+            ParsedElement::Logic(ConundrumLogicToken::NdArray(a)) => Ok(PlotInput::Array(a.clone())),
             ParsedElement::Logic(ConundrumLogicToken::Number(n)) => Ok(PlotInput::Numbers(vec![n.as_float()])),
             ParsedElement::Logic(ConundrumLogicToken::Expression(e)) => {
                 Err(e.error.clone().unwrap_or_else(|| format!("`{}={{{}}}` wasn't evaluated.", key, e.source)))
@@ -85,6 +96,7 @@ impl PlotInput {
             PlotInput::Text(t) => format!("{} labels", t.len()),
             PlotInput::Rows(r) => format!("a {}×{} grid", r.len(), r.first().map(|row| row.len()).unwrap_or(0)),
             PlotInput::Column(c) => format!("column `{}`", c),
+            PlotInput::Array(a) => format!("a {}", a),
         }
     }
 }
@@ -157,11 +169,14 @@ pub struct PlotContext {
     compiled: Option<CompiledFunctions>,
     dataset: Option<Arc<RegisteredDataset>>,
     dataset_name: Option<String>,
+    /// What's drawn of lists with these lengths: arrays too long to draw whole, and anything that
+    /// goes with one.
+    thinned: HashMap<usize, Vec<usize>>,
 }
 
 impl PlotContext {
     /// Compiles every function among `inputs` (`(property, input)`) against the note's `Logic`
-    /// blocks, and looks up `dataset`.
+    /// blocks, and looks up `dataset`. Long arrays among them are thinned.
     pub fn new(res: &ArcState, dataset: Option<&str>, inputs: &[(&str, &PlotInput)]) -> Result<PlotContext, String> {
         let functions: Vec<String> = inputs.iter()
                                            .filter_map(|(key, input)| input.as_function().map(|l| l.to_rhai_fn(&plot_fn_name(key))))
@@ -176,7 +191,18 @@ impl PlotContext {
             Some(name) => Some(dataset_for(res, name).ok_or_else(|| missing_dataset_message(res, name))?),
             None => None,
         };
+        let thinned = inputs.iter()
+                            .filter_map(|(_, input)| match input {
+                                PlotInput::Array(array) => match array.shape.as_slice() {
+                                    [length] if *length as usize > MOST_POINTS => Some(*length as usize),
+                                    _ => None,
+                                },
+                                _ => None,
+                            })
+                            .map(|length| (length, steps(length, MOST_POINTS)))
+                            .collect();
         Ok(PlotContext { compiled,
+                         thinned,
                          dataset: registered,
                          dataset_name: dataset.map(str::to_string) })
     }
@@ -196,14 +222,43 @@ impl PlotContext {
                   })
     }
 
+    /// The part of a list that's drawn.
+    fn thin<T: Clone>(&self, values: Vec<T>) -> Vec<T> {
+        match self.thinned.get(&values.len()) {
+            Some(places) => places.iter().map(|place| values[*place].clone()).collect(),
+            None => values,
+        }
+    }
+
+    /// The place of each number that [`PlotContext::numbers`] gives, counting from 0.
+    pub fn places(&self, input: &PlotInput, drawn: usize) -> Vec<f64> {
+        let length = match input {
+            PlotInput::Array(array) => array.shape.first().map_or(0, |length| *length as usize),
+            PlotInput::Numbers(numbers) => numbers.len(),
+            PlotInput::Column(name) => self.column("", name).map_or(drawn, |values| values.len()),
+            _ => drawn,
+        };
+        self.thin((0..length).map(|i| i as f64).collect())
+    }
+
     /// Numbers from an input. Functions are called with `args`, one array per parameter.
     pub fn numbers(&self, key: &str, input: &PlotInput, args: &[(&str, &[f64])]) -> Result<Vec<f64>, String> {
         match input {
-            PlotInput::Numbers(n) => Ok(n.clone()),
-            PlotInput::Column(name) => Ok(self.column(key, name)?
-                                              .iter()
-                                              .map(|v| v.trim().parse::<f64>().unwrap_or(f64::NAN))
-                                              .collect()),
+            PlotInput::Numbers(n) => Ok(self.thin(n.clone())),
+            PlotInput::Column(name) => Ok(self.thin(self.column(key, name)?
+                                                        .iter()
+                                                        .map(|v| v.trim().parse::<f64>().unwrap_or(f64::NAN))
+                                                        .collect())),
+            PlotInput::Array(array) => {
+                let values = array.numbers(key, 1)?;
+                match self.thinned.get(&values.len()) {
+                    Some(places) => Ok(places.iter().map(|place| values[[*place]]).collect()),
+                    None if values.len() > MOST_VALUES => {
+                        Err(format!("`{key}` is a {array}, and this plot uses every value it's given, up to 200,000. Pick part of it, like `a[0..200000]`."))
+                    }
+                    None => Ok(values.iter().copied().collect()),
+                }
+            }
             PlotInput::Text(_) => Err(format!("`{}` should hold numbers.", key)),
             PlotInput::Rows(_) => Err(format!("`{}` should be a flat list of numbers, not a grid.", key)),
             PlotInput::Function(lambda) => {
@@ -272,10 +327,10 @@ impl PlotContext {
     /// Labels from an input: text, a column, or numbers written as text.
     pub fn labels(&self, key: &str, input: &PlotInput) -> Result<Vec<String>, String> {
         match input {
-            PlotInput::Text(t) => Ok(t.clone()),
-            PlotInput::Column(name) => self.column(key, name),
-            PlotInput::Numbers(n) => {
-                Ok(n.iter().map(|v| crate::parsers::conundrum::rhai::rhai_value_format::format_float(*v)).collect())
+            PlotInput::Text(t) => Ok(self.thin(t.clone())),
+            PlotInput::Column(name) => Ok(self.thin(self.column(key, name)?)),
+            PlotInput::Numbers(_) | PlotInput::Array(_) => {
+                Ok(self.numbers(key, input, &[])?.iter().map(|v| crate::parsers::conundrum::rhai::rhai_value_format::format_float(*v)).collect())
             }
             _ => Err(format!("`{}` should be a list of labels, like {}={{[\"a\", \"b\"]}}, or a column name.", key, key)),
         }
