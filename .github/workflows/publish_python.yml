@@ -21,6 +21,8 @@ jobs:
   publish:
     runs-on: ubuntu-latest
     name: Publish conundrum-py
+    # Must match the environment name in the publisher settings on PyPI.
+    environment: release-python
     steps:
       - uses: actions/checkout@v4
         name: Checkout versioned commit
