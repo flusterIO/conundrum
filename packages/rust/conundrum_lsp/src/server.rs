@@ -12,7 +12,7 @@ use tower_lsp::jsonrpc::Result;
 use tower_lsp::lsp_types::*;
 use tower_lsp::{Client, LanguageServer, LspService, Server};
 
-use conundrum_lang::{ecosystem::modules::builtin::reference::{ReferenceKind, symbolic_reference}, parsers::conundrum::rhai::physical_constants};
+use conundrum_lang::{ecosystem::modules::builtin::reference::{ReferenceItem, ReferenceKind, array_reference, symbolic_reference}, parsers::conundrum::rhai::physical_constants};
 
 use crate::rhai_completion::{self, RhaiFunction};
 use crate::rhai_diagnostics::{import_errors, rhai_engine, rhai_errors, rhai_regions, whole_text};
@@ -139,6 +139,11 @@ fn member_item(member: &ModuleMember, range: Range) -> CompletionItem {
                      ..Default::default() }
 }
 
+/// Described functions that need no import.
+fn built_in() -> impl Iterator<Item = &'static ReferenceItem> {
+    symbolic_reference().iter().chain(array_reference())
+}
+
 /// `Const::`: the physical constants and the functions about them.
 fn constant_items(range: Range) -> Vec<CompletionItem> {
     let mut items: Vec<CompletionItem> =
@@ -223,6 +228,10 @@ impl Backend {
                 CompletionItem { sort_text: Some(format!("0{}", member.name)),
                                  ..item }
             }));
+            items.extend(array_reference().iter().filter(|item| item.kind == ReferenceKind::Property).map(|item| {
+                CompletionItem { sort_text: Some(format!("1{}", item.name())),
+                                 ..member_item(&item.into(), range) }
+            }));
         }
 
         let defined = rhai_completion::defined_functions(sources);
@@ -230,7 +239,7 @@ impl Backend {
         items.extend(functions.map(|function| {
             let signature = &function.signatures[0];
             // Rhai doesn't know what a function's arguments are called or what it's for.
-            let described = symbolic_reference().iter().find(|item| !function.from_note && item.name() == function.name);
+            let described = built_in().find(|item| !function.from_note && item.name() == function.name);
             if let Some(item) = described {
                 return CompletionItem { sort_text: Some(format!("1{}", function.name)),
                                         ..function_item(&function.name,
@@ -494,6 +503,29 @@ mod tests {
         let registered = rhai_completion::engine_functions(&rhai_engine());
         for item in symbolic_reference() {
             assert!(registered.iter().any(|f| f.name == item.name()), "{}", item.name());
+        }
+    }
+
+    #[tokio::test]
+    async fn completes_arrays_without_an_import() {
+        let names = offered("a.cdrm", "<Logic>\nlet a = arr|\n</Logic>\n", None).await;
+        assert!(has(&names, "array"), "{names:?}");
+        let names = offered("a.cdrm", "<Logic>\nlet a = array(\"x\");\na.sh|\n</Logic>\n", None).await;
+        assert!(has(&names, "shape"), "{names:?}");
+    }
+
+    /// Everything described is registered, so nothing described is a mistake.
+    #[test]
+    fn the_array_reference_describes_real_functions() {
+        let engine = rhai_engine();
+        let registered = rhai_completion::engine_functions(&engine);
+        let signatures = engine.gen_fn_signatures(true);
+        for item in array_reference() {
+            let found = match item.kind {
+                ReferenceKind::Property => signatures.iter().any(|s| s.contains(&format!("get${}(", item.name()))),
+                _ => registered.iter().any(|f| f.name == item.name()),
+            };
+            assert!(found, "{}", item.name());
         }
     }
 

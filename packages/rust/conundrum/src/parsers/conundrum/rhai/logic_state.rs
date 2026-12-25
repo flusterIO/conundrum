@@ -228,6 +228,9 @@ fn estimated_bytes(value: &Dynamic) -> usize {
     if let Some(matrix) = value.read_lock::<crate::ecosystem::modules::builtin::linear_algebra::Matrix>() {
         return VALUE + matrix.bytes();
     }
+    if let Some(array) = value.read_lock::<crate::ecosystem::arrays::nd_array::NdArray>() {
+        return VALUE + array.bytes();
+    }
     // Symbolic expressions and functions, which don't report their size.
     1024
 }

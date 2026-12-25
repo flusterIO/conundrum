@@ -57,6 +57,9 @@ fn format_value(value: &Dynamic, nested: bool) -> String {
             return column.shown(|v| format_value(v, true));
         }
     }
+    if let Some(array) = value.read_lock::<crate::ecosystem::arrays::nd_array::NdArray>() {
+        return if nested { array.to_string() } else { super::array_functions::shown(&array) };
+    }
     if let Some(text) = crate::ecosystem::modules::builtin::shown(value) {
         return text;
     }

@@ -2,6 +2,9 @@
 //! plot components (`lang/lib/ui/components/academic/plotting`): the per-document runtime they
 //! share and value formatting. See `docs/ai_notes/rhai_logic_and_plots.md` and
 //! `docs/ai_notes/plotting.md`.
+mod array_functions;
+#[cfg(test)]
+mod array_tests;
 pub mod logic_cell;
 pub mod logic_runtime;
 pub mod logic_state;

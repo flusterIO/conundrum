@@ -63,6 +63,17 @@ fn fetching(name: &str, url: Option<&str>) -> Option<impl FnOnce() -> Found<NdAr
     })
 }
 
+/// What a note shows when the array it names isn't there.
+pub(crate) fn missing_array_text(has_library: bool, name: &str) -> String {
+    if cfg!(target_arch = "wasm32") {
+        format!("The array `{name}` can't be loaded here. Open this note in Fluster to see it.")
+    } else if has_library {
+        format!("There's no array with the id `{name}`. Save it from Python with `save_array(values, \"{name}\")`, or import it in Assets → Arrays.")
+    } else {
+        format!("There's no array named `{name}`. Put `{name}.npy` next to the note, or save it to Fluster from Python and open the note there.")
+    }
+}
+
 #[cfg(test)]
 pub(crate) mod test_support {
     use std::{

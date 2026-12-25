@@ -112,6 +112,12 @@ impl NdArray {
     }
 }
 
+impl std::fmt::Display for NdArray {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{} array", shown_shape(self.shape()))
+    }
+}
+
 /// How many values a shape holds, or `None` if that's too many to count.
 pub fn count(shape: &[usize]) -> Option<usize> {
     if shape.contains(&0) {

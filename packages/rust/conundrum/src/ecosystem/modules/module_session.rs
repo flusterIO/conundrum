@@ -7,7 +7,11 @@ use parking_lot::Mutex;
 use rhai::{Dynamic, Engine, EvalAltResult, Module, ModuleResolver, NativeCallContext, Position, Scope, Shared};
 
 use crate::{
-    ecosystem::datasets::dataset_registry::{RegisteredDataset, get_dataset, missing_dataset_text},
+    ecosystem::{
+        arrays::{array_registry::{get_array, missing_array_text}, nd_array::NdArray},
+        datasets::dataset_registry::{RegisteredDataset, get_dataset, missing_dataset_text},
+        library_cache::Found,
+    },
     lang::runtime::state::ui_params::UIParams,
     ecosystem::modules::{
         builtin::{builtin, builtin_names},
@@ -55,12 +59,16 @@ pub(crate) struct ModuleSession {
     imports: Mutex<HashMap<String, Import>>,
     /// The datasets read so far, which like modules stay the same for the whole compile.
     datasets: Mutex<HashMap<String, (String, Option<Arc<RegisteredDataset>>)>>,
+    /// The arrays read so far, or why they can't be used.
+    arrays: Mutex<HashMap<String, Found<NdArray>>>,
     /// Where the host's asset library is, when it has one.
     library: Mutex<UIParams>,
 }
 
 /// Marks a dataset among [`Reads`]. No module's name has a `:`.
 const DATASET: &str = "dataset:";
+/// Marks an array among [`Reads`].
+const ARRAY: &str = "array:";
 
 impl ModuleSession {
     /// Whether everything in `reads` is still as it was.
@@ -69,8 +77,11 @@ impl ModuleSession {
     }
 
     fn version(&self, name: &str) -> Version {
-        match name.strip_prefix(DATASET) {
-            Some(dataset) => dataset_version(&self.dataset(dataset)),
+        if let Some(dataset) = name.strip_prefix(DATASET) {
+            return dataset_version(&self.dataset(dataset));
+        }
+        match name.strip_prefix(ARRAY) {
+            Some(array) => array_version(&self.array(array)),
             None => self.source(name).version(),
         }
     }
@@ -100,6 +111,17 @@ impl ModuleSession {
 
     pub fn missing_dataset(&self, name: &str) -> String {
         missing_dataset_text(self.library.lock().asset_url("dataset", name).is_some(), name)
+    }
+
+    /// The array with this name, ignoring case. `Err` says why one that's there can't be used.
+    pub fn array(&self, name: &str) -> Found<NdArray> {
+        let key = name.trim().to_lowercase();
+        if let Some(known) = self.arrays.lock().get(&key) {
+            return known.clone();
+        }
+        let url = self.library.lock().asset_url("array", name);
+        let found = get_array(name, url.as_deref());
+        self.arrays.lock().entry(key).or_insert(found).clone()
     }
 
     fn source(&self, name: &str) -> Fetched {
@@ -235,17 +257,25 @@ fn dataset_version(dataset: &Option<Arc<RegisteredDataset>>) -> Version {
     dataset.as_ref().map_or(Version::Missing, |d| Version::Found(d.fingerprint.into()))
 }
 
-/// Lets the code on an engine read datasets, and records which it read. Kept as the engine's tag,
+fn array_version(array: &Found<NdArray>) -> Version {
+    match array {
+        Ok(Some(array)) => Version::Found(array.fingerprint().into()),
+        Ok(None) => Version::Missing,
+        Err(_) => Version::Failed,
+    }
+}
+
+/// Lets the code on an engine read datasets and arrays, and records which it read. Kept as the engine's tag,
 /// where the built-in modules find it.
 #[derive(Clone, Default)]
-pub(crate) struct DatasetAccess {
+pub(crate) struct LibraryAccess {
     session: Arc<ModuleSession>,
     reads: Arc<Mutex<Reads>>,
 }
 
-impl DatasetAccess {
-    pub fn give(engine: &mut Engine, session: Arc<ModuleSession>) -> DatasetAccess {
-        let access = DatasetAccess { session,
+impl LibraryAccess {
+    pub fn give(engine: &mut Engine, session: Arc<ModuleSession>) -> LibraryAccess {
+        let access = LibraryAccess { session,
                                      reads: Arc::default() };
         engine.set_default_tag(Dynamic::from(access.clone()));
         access
@@ -259,13 +289,23 @@ impl DatasetAccess {
 
 /// A dataset, for the built-in function called with `context`.
 pub(crate) fn dataset_in(context: &NativeCallContext, name: &str) -> Result<Arc<RegisteredDataset>, String> {
-    let Some(access) = context.tag().and_then(|tag| tag.read_lock::<DatasetAccess>().map(|a| a.clone())) else {
+    let Some(access) = context.tag().and_then(|tag| tag.read_lock::<LibraryAccess>().map(|a| a.clone())) else {
         return Err(format!("`{}` can't be read here. Read datasets in a `Logic` block, or in a function that one calls.", name));
     };
     let dataset = access.session.dataset(name);
     let read = format!("{}{}", DATASET, name.trim());
     access.reads.lock().0.insert(read, dataset_version(&dataset));
     dataset.ok_or_else(|| access.session.missing_dataset(name))
+}
+
+/// A saved array, for the function called with `context`.
+pub(crate) fn array_in(context: &NativeCallContext, name: &str) -> Result<NdArray, String> {
+    let Some(access) = context.tag().and_then(|tag| tag.read_lock::<LibraryAccess>().map(|a| a.clone())) else {
+        return Err(format!("The array `{name}` can't be loaded here. Load it in a `Logic` block, like `let a = array(\"{name}\");`, and use `a`."));
+    };
+    let array = access.session.array(name);
+    access.reads.lock().0.insert(format!("{}{}", ARRAY, name.trim()), array_version(&array));
+    array?.ok_or_else(|| missing_array_text(access.session.library.lock().asset_url("array", name).is_some(), name))
 }
 
 fn refuse(message: String, position: Position) -> Box<EvalAltResult> {

@@ -30,7 +30,7 @@ use crate::{
     ecosystem::modules::{
         builtin::linear_algebra::Matrix,
         import_scanner::ImportStatement,
-        module_session::{DatasetAccess, ModuleSession, Reads, SessionResolver},
+        module_session::{LibraryAccess, ModuleSession, Reads, SessionResolver},
     },
     parsers::conundrum::rhai::{
         logic_cell::{CellHandle, CellRef, LogicCell},
@@ -88,7 +88,7 @@ struct LogicRuntimeInner {
     outcomes: HashMap<StateKey, LogicOutcome>,
     /// The last state saved, which may be too large for the cache.
     latest: Option<(StateKey, Arc<SavedState>)>,
-    /// The engine for properties, for the cells up to this key, when they import modules.
+    /// The engine for properties, for the cells up to this key. Key 0 is a note with no imports.
     property_engine: Option<(StateKey, Arc<Engine>)>,
     modules: Arc<ModuleSession>,
     cache: Arc<StateCache>,
@@ -323,8 +323,7 @@ impl LogicRuntime {
     pub fn eval_expression(&self, expression: &str) -> Result<Dynamic, String> {
         let notebook = self.notebook();
         let (mut scope, _) = self.variables_after(&notebook, notebook.cells.len());
-        let with_modules = self.property_engine(&notebook);
-        let engine = with_modules.as_deref().unwrap_or(&SILENT_ENGINE);
+        let engine = self.property_engine(&notebook);
         let ast = engine.compile_with_scope(&scope, expression)
                         .map_err(|e| format!("Couldn't read `{}`: {}", expression, e))?;
         let ast = notebook.library.merge(&ast);
@@ -332,25 +331,24 @@ impl LogicRuntime {
               .map_err(|e| format!("`{}` failed: {}", expression, e))
     }
 
-    /// An engine with the modules the cells so far import, or `None` when they import none.
-    fn property_engine(&self, notebook: &Notebook) -> Option<Arc<Engine>> {
-        if notebook.cells.iter().all(|cell| cell.imports.is_empty()) {
-            return None;
-        }
-        let key = notebook.keys.last().copied().unwrap_or_default();
+    /// An engine that can read the library's arrays, with the modules the cells so far import.
+    fn property_engine(&self, notebook: &Notebook) -> Arc<Engine> {
+        // Without imports, one engine does for the whole note.
+        let imports = notebook.cells.iter().any(|cell| !cell.imports.is_empty());
+        let key = if imports { notebook.keys.last().copied().unwrap_or_default() } else { StateKey::default() };
         if let Some((known, engine)) = &self.0.lock().property_engine {
             if *known == key {
-                return Some(Arc::clone(engine));
+                return Arc::clone(engine);
             }
         }
         let mut engine = build_engine(None);
         engine.set_module_resolver(SessionResolver(self.modules()));
         self.imports(notebook, notebook.cells.len(), None).register(&mut engine);
         // Nothing a property gives is kept for the next compile, so what it reads isn't recorded.
-        DatasetAccess::give(&mut engine, self.modules());
+        LibraryAccess::give(&mut engine, self.modules());
         let engine = Arc::new(engine);
         self.0.lock().property_engine = Some((key, Arc::clone(&engine)));
-        Some(engine)
+        engine
     }
 
     fn cache(&self) -> Arc<StateCache> {
@@ -499,7 +497,7 @@ struct CellRunner {
     engine: Engine,
     printed: Arc<Mutex<Vec<String>>>,
     cache: Arc<StateCache>,
-    datasets: DatasetAccess,
+    datasets: LibraryAccess,
 }
 
 impl CellRunner {
@@ -507,7 +505,7 @@ impl CellRunner {
         let printed = Arc::new(Mutex::new(Vec::new()));
         let mut engine = build_engine(Some(Arc::clone(&printed)));
         engine.set_module_resolver(SessionResolver(Arc::clone(&modules)));
-        let datasets = DatasetAccess::give(&mut engine, modules);
+        let datasets = LibraryAccess::give(&mut engine, modules);
         CellRunner { engine,
                      datasets,
                      printed,
@@ -575,7 +573,7 @@ fn off_the_render_threads<T: Send>(work: impl FnOnce() -> T + Send) -> T {
     work()
 }
 
-/// The engine for compiling, and for running expressions, whose printed output isn't shown.
+/// The engine for compiling.
 static SILENT_ENGINE: LazyLock<Engine> = LazyLock::new(|| build_engine(None));
 
 /// Compiles a block's code.
@@ -713,6 +711,8 @@ pub fn build_engine(printed: Option<Arc<Mutex<Vec<String>>>>) -> Engine {
     register_helpers(&mut engine);
     // Symbolic math: `expr`, `sym`, `diff`, `integrate`, `taylor`, `solve`, `latex`, `lambdify`, ….
     cdrm_math::register(&mut engine);
+    // N-dimensional arrays: `array("heat-grid")`.
+    super::array_functions::register(&mut engine);
     // Physical constants: `Const::c`, `Const::mu_0`, `Const::M_earth`, ….
     super::physical_constants::register(&mut engine);
     engine

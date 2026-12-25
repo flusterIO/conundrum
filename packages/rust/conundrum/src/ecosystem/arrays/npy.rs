@@ -320,6 +320,13 @@ pub(crate) mod tests {
         assert_eq!(values[3].to_bits(), (-0.0f64).to_bits());
     }
 
+    /// A `float64` file.
+    pub(crate) fn made(shape: &[usize], values: &[f64]) -> Vec<u8> {
+        let sides: String = shape.iter().map(|side| format!("{side},")).collect();
+        let data: Vec<u8> = values.iter().flat_map(|v| v.to_le_bytes()).collect();
+        file(&format!("{{'descr': '<f8', 'fortran_order': False, 'shape': ({sides}), }}"), &data)
+    }
+
     /// A version 1 file with this header and these values.
     fn file(header: &str, data: &[u8]) -> Vec<u8> {
         let mut bytes = b"\x93NUMPY\x01\x00".to_vec();

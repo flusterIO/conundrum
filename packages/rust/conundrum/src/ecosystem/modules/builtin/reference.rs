@@ -58,6 +58,15 @@ pub fn symbolic_reference() -> &'static [ReferenceItem] {
     SYMBOLIC
 }
 
+/// N-dimensional arrays, which every note has.
+pub fn array_reference() -> &'static [ReferenceItem] {
+    ARRAY
+}
+
+const ARRAY: &[ReferenceItem] =
+    &[function("array(name)", "An array you saved to Fluster, like `array(\"heat-grid\")`. Or make one from lists: `array([[1, 2], [3, 4]])`."),
+      property("NDArray", "shape", "How long each side is, like `[100, 100]`.")];
+
 const SYMBOLIC: &[ReferenceItem] =
     &[function("rational(numerator, denominator)", "An exact fraction: `rational(1, 3)` is 1/3, not 0.333. Also reads text, like `rational(\"0.1\")`."),
       method("Expr", "numerator()", "The top of the expression, written as one fraction."),
